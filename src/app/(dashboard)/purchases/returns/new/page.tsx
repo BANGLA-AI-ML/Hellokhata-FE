@@ -1,6 +1,3 @@
-// Hello Khata OS - Purchase Return Page
-// হ্যালো খাতা - নতুন ক্রয় ফেরত পেজ
-
 "use client";
 
 import { useState, useMemo, Suspense, useEffect } from "react";
@@ -964,7 +961,9 @@ function NewPurchaseReturnContent() {
             <Label className="text-xs font-semibold text-foreground flex items-center gap-1.5">
               <Receipt className="h-3.5 w-3.5 text-primary" />
               <span>
-                {isBangla ? "ক্রয় ইনভয়েস নির্বাচন" : "Select Purchase Invoice"}
+                {isBangla
+                  ? "ক্রয় ইনভয়েস নির্বাচন"
+                  : "Select Purchase Invoice"}
               </span>
             </Label>
             {purchase && (
@@ -1084,10 +1083,14 @@ function NewPurchaseReturnContent() {
                   type="button"
                   onClick={() => router.push(`/purchases/${purchase.id}`)}
                   className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:text-primary/80 transition-colors p-1 rounded-md hover:bg-primary/10 cursor-pointer shrink-0"
-                  title={isBangla ? "মূল ক্রয় দেখুন" : "View Original Purchase"}
+                  title={
+                    isBangla ? "মূল ক্রয় দেখুন" : "View Original Purchase"
+                  }
                 >
                   <ExternalLink className="h-3.5 w-3.5" />
-                  <span className="text-[10px]">{isBangla ? "দেখুন" : "View"}</span>
+                  <span className="text-[10px]">
+                    {isBangla ? "দেখুন" : "View"}
+                  </span>
                 </button>
               )}
             </div>
