@@ -1,6 +1,6 @@
 'use client';
 
-import  { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -28,6 +28,8 @@ import {
   ResponsiveContainer,
   AreaChart,
   Area,
+  BarChart,
+  Bar,
   PieChart,
   Pie,
   Cell,
@@ -50,6 +52,9 @@ import { useAppTranslation, useCurrency } from '@/hooks/useAppTranslation';
 import { useBranchStore } from '@/stores/branchStore';
 import { cn } from '@/lib/utils';
 import { useDashboardStats } from '@/hooks/api/useDashboard';
+import { useGetWhatDroveSales } from '@/hooks/api/useReports';
+import { useExpenseSummary, useGetExpenseCategories } from '@/hooks/api/useExpense';
+import { useGetItems } from '@/hooks/api/useItems';
 
 const STATIC_BRANCHES = [
   { id: 'main', name: 'Main Branch', code: 'MAIN', isDefault: true, isActive: true },
@@ -73,7 +78,8 @@ const dateRangeLabels: Record<DateRangeOption, { en: string; bn: string; rangeTe
   'this_year': { en: 'This Year', bn: 'চলতি বছর', rangeTextEn: 'Jan 01 – Dec 31, 2025', rangeTextBn: '০১ জানু – ৩১ ডিসে, ২০২৫' },
 };
 
-// Financial Performance Time-Series Data
+// Financial Performance Time-Series Data (mock - currently commented out)
+/*
 const performanceData: Record<PerformancePeriod, { date: string; dateBn: string; revenue: number; profit: number; expense: number }[]> = {
   weekly: [
     { date: 'May 11', dateBn: '১১ মে', revenue: 65000, profit: 42000, expense: 23000 },
@@ -103,68 +109,23 @@ const performanceData: Record<PerformancePeriod, { date: string; dateBn: string;
     { date: '2025 (YTD)', dateBn: '২০২৫', revenue: 14200000, profit: 9800000, expense: 4400000 },
   ],
 };
+*/
 
-// Sales by Category Data
-const salesCategoryData = [
-  { name: 'Medicine', nameBn: 'ঔষধ', value: 42, color: '#0FBF9F', amount: '৳1,04,370' },
-  { name: 'Grocery', nameBn: 'মুদিখানা', value: 28, color: '#3B82F6', amount: '৳69,580' },
-  { name: 'Cosmetics', nameBn: 'প্রসাধন সামগ্রী', value: 18, color: '#F59E0B', amount: '৳44,730' },
-  { name: 'Others', nameBn: 'অন্যান্য', value: 12, color: '#8B5CF6', amount: '৳29,820' },
+// Category Chart Color Palette
+const CATEGORY_COLORS = [
+  '#0FBF9F', // Emerald
+  '#3B82F6', // Blue
+  '#F59E0B', // Amber
+  '#8B5CF6', // Purple
+  '#EC4899', // Pink
+  '#06B6D4', // Cyan
+  '#10B981', // Green
+  '#F43F5E', // Rose
+  '#6366F1', // Indigo
+  '#14B8A6', // Teal
 ];
 
-// Expense Breakdown Data
-const expenseBreakdownData = [
-  { name: 'Purchase', nameBn: 'ক্রয়/সোর্সিং', value: 40, color: '#0FBF9F', amount: '৳30,480' },
-  { name: 'Utilities', nameBn: 'ইউটিলিটি ও বিল', value: 20, color: '#3B82F6', amount: '৳15,240' },
-  { name: 'Salary', nameBn: 'বেতন ও ভাতা', value: 18, color: '#F59E0B', amount: '৳13,716' },
-  { name: 'Others', nameBn: 'অন্যান্য খরচ', value: 22, color: '#8B5CF6', amount: '৳16,764' },
-];
 
-// Top Selling Products
-const topSellingProducts = [
-  { id: 1, name: 'Paracetamol 500mg', nameBn: 'প্যারাসিটামল ৫০০ মি.গ্রা.', percentage: 18, sales: '৳44,730', units: '890 pcs' },
-  { id: 2, name: 'ORS (Oral Rehydration Salts)', nameBn: 'ওআরএস স্যালাইন', percentage: 14, sales: '৳34,790', units: '1,240 pcs' },
-  { id: 3, name: 'Cough Syrup 100ml', nameBn: 'কাফ সিরাপ ১০০ মিলি', percentage: 12, sales: '৳29,820', units: '420 pcs' },
-  { id: 4, name: 'Vitamin C 500mg', nameBn: 'ভিটামিন সি ৫০০ মি.গ্রা.', percentage: 10, sales: '৳24,850', units: '650 pcs' },
-  { id: 5, name: 'Face Mask (Pack of 50)', nameBn: 'ফেস মাস্ক (৫০ প্যাক)', percentage: 8, sales: '৳19,880', units: '310 pcs' },
-];
-
-// Recent Generated Reports
-const recentReportsList = [
-  {
-    id: 'rep-01',
-    name: 'Sales Report – May 2025',
-    nameBn: 'বিক্রয় রিপোর্ট – মে ২০২৫',
-    type: 'Sales',
-    typeBn: 'বিক্রয়',
-    badgeVariant: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20',
-    date: 'May 18, 2025 10:24 AM',
-    dateBn: '১৮ মে, ২০২৫ ১০:২৪ পূর্বাহ্ণ',
-    path: '/reports/sales',
-  },
-  {
-    id: 'rep-02',
-    name: 'Expense Report – May 2025',
-    nameBn: 'ব্যয় রিপোর্ট – মে ২০২৫',
-    type: 'Expense',
-    typeBn: 'ব্যয়',
-    badgeVariant: 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20',
-    date: 'May 17, 2025 09:50 PM',
-    dateBn: '১৭ মে, ২০২৫ ০৯:৫০ অপরাহ্ণ',
-    path: '/reports/finance?tab=income-expense',
-  },
-  {
-    id: 'rep-03',
-    name: 'Inventory Report – May 2025',
-    nameBn: 'ইনভেন্টরি রিপোর্ট – মে ২০২৫',
-    type: 'Inventory',
-    typeBn: 'ইনভেন্টরি',
-    badgeVariant: 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20',
-    date: 'May 16, 2025 08:42 PM',
-    dateBn: '১৬ মে, ২০২৫ ০৮:৪২ অপরাহ্ণ',
-    path: '/reports/inventory',
-  },
-];
 
 // Quick Reports Links
 const quickReports = [
@@ -282,47 +243,116 @@ function MiniSparkline({
   );
 }
 
-// Custom Recharts Tooltip for Main Performance Chart
-const CustomAreaTooltip = ({ active, payload, label, isBangla, activeTab }: any) => {
-  if (active && payload && payload.length) {
-    const data = payload[0];
-    const rawVal = data.value;
-    const formattedVal = `৳${rawVal.toLocaleString('en-IN')}`;
-
-    let labelText = isBangla ? 'মোট আয়' : 'Total Revenue';
-    if (activeTab === 'profit') labelText = isBangla ? 'মোট লাভ' : 'Net Profit';
-    if (activeTab === 'expense') labelText = isBangla ? 'মোট ব্যয়' : 'Total Expense';
-
-    return (
-      <div className="bg-card/95 backdrop-blur-md px-3.5 py-2.5 rounded-xl border border-border/80 shadow-xl ring-1 ring-black/5 text-xs animate-in fade-in zoom-in-95 duration-150">
-        <p className="font-semibold text-foreground mb-1">{label}</p>
-        <div className="flex items-center gap-2">
-          <span
-            className="w-2 h-2 rounded-full"
-            style={{ backgroundColor: data.color || '#0FBF9F' }}
-          />
-          <span className="text-muted-foreground">{labelText}:</span>
-          <span className="font-bold text-foreground font-mono">{formattedVal}</span>
-        </div>
-      </div>
-    );
-  }
-  return null;
-};
 
 // ==========================================
 // MAIN COMPONENT
 // ==========================================
 
-export default function ReportsDashboardPage() {
+export default function DashboardPage() {
   const router = useRouter();
+  const { formatCurrency, formatNumber } = useCurrency();
   const { t, isBangla } = useAppTranslation();
   const { currentBranchId, setCurrentBranch, viewAllBranches, setViewAllBranches } = useBranchStore();
   const branches = STATIC_BRANCHES;
 
-  const {data:dashboardStats, isLoading:isLoadingDashboardStats}= useDashboardStats();
-  
-    // State
+  // api data
+  const { data: dashboardStats = { inventory: 0, purchases: 0, revenue: 0, sales: 0 }, isLoading: isLoadingDashboardStats } = useDashboardStats();
+  const { data: whatDroveSales1, isLoading: isLoadingCategories } = useGetWhatDroveSales({ driver: 'categories' });
+  const { data: whatDroveSales2, isLoading: isLoadingTopSelling } = useGetWhatDroveSales({ driver: 'products' });
+  const { data: expenseCategories = [], isLoading: isLoadingExpenseCategories } = useGetExpenseCategories();
+  const { data: expenseSummary } = useExpenseSummary();
+  const { data: items = [], isLoading: isLoadingItems } = useGetItems();
+  const { revenue, sales } = dashboardStats;
+  const salesCategories: any[] = whatDroveSales1?.categories?.data || [];
+  const topSelling: any[] = whatDroveSales2?.products?.data || [];
+  const toalExpense = expenseSummary?.alltime?.total || 0;
+
+  // Prepared Expense Breakdown Data
+  const expenseBreakdown = useMemo(() => {
+    if (!expenseCategories || !Array.isArray(expenseCategories) || expenseCategories.length === 0) {
+      return [];
+    }
+    const hasAmounts = expenseCategories.some((cat: any) => Number(cat.total ?? cat.amount ?? cat.value ?? 0) > 0);
+    const totalVal = Number(revenue?.totalExpenses || 0);
+
+    return expenseCategories.map((cat: any, index: number) => {
+      const rawVal = Number(cat.total ?? cat.amount ?? cat.value ?? 0);
+      const val = hasAmounts ? rawVal : 1;
+      const percentage = hasAmounts && totalVal > 0
+        ? Math.round((rawVal / totalVal) * 100)
+        : Math.round(100 / expenseCategories.length);
+      const amountStr = hasAmounts && rawVal > 0 ? formatCurrency(rawVal) : '';
+
+      return {
+        id: cat.id || `exp-cat-${index}`,
+        name: cat.name || 'Expense',
+        nameBn: cat.nameBn || cat.name || 'ব্যয়',
+        value: val,
+        percentage,
+        amount: amountStr,
+        color: cat.color || CATEGORY_COLORS[index % CATEGORY_COLORS.length],
+        icon: cat.icon,
+      };
+    });
+  }, [expenseCategories, revenue?.totalExpenses, formatCurrency]);
+
+  // Prepared Category Data for Chart
+  const categoryChartData = useMemo(() => {
+    if (!salesCategories || !Array.isArray(salesCategories) || salesCategories.length === 0) {
+      return [];
+    }
+    return salesCategories.map((cat: any, index: number) => ({
+      id: cat.id || `cat-${index}`,
+      name: cat.name || (isBangla ? 'অন্যান্য' : 'Other'),
+      value: Number(cat.share) || 0,
+      share: cat.share,
+      formattedShare: cat.formattedShare || `${cat.share}%`,
+      amount: formatCurrency(cat.totalSales || 0),
+      totalSales: Number(cat.totalSales) || 0,
+      quantity: cat.quantity,
+      color: CATEGORY_COLORS[index % CATEGORY_COLORS.length],
+    }));
+  }, [salesCategories, formatCurrency, isBangla]);
+
+  const totalCategorySales = useMemo(() => {
+    return salesCategories.reduce((acc: number, curr: any) => acc + (Number(curr.totalSales) || 0), 0);
+  }, [salesCategories]);
+
+  // Prepared Stock Status Metrics from real items
+  const stockStatusMetrics = useMemo(() => {
+    const list = Array.isArray(items) ? items : [];
+
+    let lowStockCount = 0;
+    let outOfStockCount = 0;
+    let totalStockValue = 0;
+
+    for (const item of list) {
+      const stock = Number(item.currentStock) || 0;
+      const minStock = Number(item.minStock) || 0;
+      const isLow = Boolean(item.isLowStock) || (minStock > 0 && stock <= minStock);
+
+      if (stock <= 0) {
+        outOfStockCount++;
+      } else if (isLow) {
+        lowStockCount++;
+      }
+
+      const val =
+        item.stockValue != null && !isNaN(Number(item.stockValue))
+          ? Number(item.stockValue)
+          : stock * (Number(item.costPrice) || 0);
+
+      totalStockValue += val;
+    }
+
+    return {
+      lowStockCount,
+      outOfStockCount,
+      totalProducts: list.length,
+      totalStockValue,
+    };
+  }, [items]);
+  // State
   const [dateRange, setDateRange] = useState<DateRangeOption>('7d');
   const [activePerformanceTab, setActivePerformanceTab] = useState<PerformanceTab>('revenue');
   const [performancePeriod, setPerformancePeriod] = useState<PerformancePeriod>('weekly');
@@ -349,15 +379,38 @@ export default function ReportsDashboardPage() {
     }
   }, [activePerformanceTab]);
 
-  const currentPerformanceSeries = useMemo(() => {
-    return performanceData[performancePeriod] || performanceData.weekly;
-  }, [performancePeriod]);
+  // Financial Performance comparison data from API
+  const financialPerformanceData = useMemo(() => {
+    return [
+      {
+        key: 'revenue',
+        name: isBangla ? 'মোট আয়' : 'Revenue',
+        value: Number(revenue?.totalRevenue) || 0,
+        amount: formatCurrency(revenue?.totalRevenue || 0),
+        color: '#0FBF9F',
+      },
+      {
+        key: 'expense',
+        name: isBangla ? 'মোট ব্যয়' : 'Expense',
+        value: Number(revenue?.totalExpenses) || 0,
+        amount: formatCurrency(revenue?.totalExpenses || 0),
+        color: '#F43F5E',
+      },
+      {
+        key: 'profit',
+        name: isBangla ? 'নিট লাভ' : 'Net Profit',
+        value: Number(revenue?.netProfit) || 0,
+        amount: formatCurrency(revenue?.netProfit || 0),
+        color: '#14B8A6',
+      },
+    ];
+  }, [revenue, isBangla, formatCurrency]);
 
-  // Open AI modal or trigger AI assistant
-  const handleOpenAiAssistant = () => {
-    const event = new CustomEvent('openVoiceModal');
-    window.dispatchEvent(event);
-  };
+  // Open AI modal or trigger AI assistant (commented out)
+  // const handleOpenAiAssistant = () => {
+  //   const event = new CustomEvent('openVoiceModal');
+  //   window.dispatchEvent(event);
+  // };
 
   return (
     <div className="min-h-screen bg-background/50 text-foreground pb-12 space-y-3 sm:space-y-6">
@@ -385,7 +438,7 @@ export default function ReportsDashboardPage() {
         {/* Right Controls: Date Range Selector & Branch Selector (single line on small devices) */}
         <div className="flex items-center gap-2 w-full sm:w-auto">
           {/* Date Range Dropdown */}
-          <DropdownMenu>
+          {/* <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="outline"
@@ -420,10 +473,10 @@ export default function ReportsDashboardPage() {
                 </DropdownMenuItem>
               ))}
             </DropdownMenuContent>
-          </DropdownMenu>
+          </DropdownMenu> */}
 
           {/* Branch Switcher Dropdown */}
-          <DropdownMenu>
+          {/* <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button
                 variant="outline"
@@ -484,7 +537,7 @@ export default function ReportsDashboardPage() {
                 </DropdownMenuItem>
               )}
             </DropdownMenuContent>
-          </DropdownMenu>
+          </DropdownMenu> */}
         </div>
       </div>
 
@@ -503,14 +556,14 @@ export default function ReportsDashboardPage() {
                 {isBangla ? 'মোট আয়' : 'Total Revenue'}
               </p>
             </div>
-            <span className="inline-flex items-center gap-0.5 text-[10px] sm:text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 shrink-0">
-              <span>+12.4%</span>
-            </span>
+            {/* <span className="inline-flex items-center gap-0.5 text-[10px] sm:text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 shrink-0">
+              <span>{revenue?.totalRevenue || 0}</span>
+            </span> */}
           </div>
 
           <div className="flex items-end justify-between gap-1 mt-2 sm:mt-3">
             <h3 className="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-foreground font-mono truncate leading-none">
-              {isBangla ? '৳২,৪৮,৫০০' : '৳2,48,500'}
+              {formatCurrency(revenue?.totalRevenue || 0)}
             </h3>
             <MiniSparkline data={[40, 52, 48, 65, 58, 80, 95]} color="#0FBF9F" gradientId="grad-revenue" className="w-10 h-4 sm:w-[84px] sm:h-[30px]" />
           </div>
@@ -527,14 +580,14 @@ export default function ReportsDashboardPage() {
                 {isBangla ? 'মোট ব্যয়' : 'Total Expense'}
               </p>
             </div>
-            <span className="inline-flex items-center gap-0.5 text-[10px] sm:text-[11px] font-semibold text-rose-600 dark:text-rose-400 shrink-0">
-              <span>-6.7%</span>
-            </span>
+            {/* <span className="inline-flex items-center gap-0.5 text-[10px] sm:text-[11px] font-semibold text-rose-600 dark:text-rose-400 shrink-0">
+              <span>{revenue?.totalExpenses || 0}</span>
+            </span> */}
           </div>
 
           <div className="flex items-end justify-between gap-1 mt-2 sm:mt-3">
             <h3 className="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-foreground font-mono truncate leading-none">
-              {isBangla ? '৳৭৬,২০০' : '৳76,200'}
+              {formatCurrency(toalExpense || 0)}
             </h3>
             <MiniSparkline data={[70, 65, 55, 60, 50, 48, 42]} color="#F43F5E" gradientId="grad-expense" className="w-10 h-4 sm:w-[84px] sm:h-[30px]" />
           </div>
@@ -548,17 +601,17 @@ export default function ReportsDashboardPage() {
                 <TrendingUp className="w-3.5 h-3.5 sm:w-4.5 sm:h-4.5" />
               </div>
               <p className="text-[11px] sm:text-xs font-medium text-muted-foreground truncate">
-                {isBangla ? 'নিট লাভ' : 'Net Profit'}
+                {isBangla ? 'মোট লাভ' : 'Total Profit'}
               </p>
             </div>
-            <span className="inline-flex items-center gap-0.5 text-[10px] sm:text-[11px] font-semibold text-teal-600 dark:text-teal-400 shrink-0">
+            {/* <span className="inline-flex items-center gap-0.5 text-[10px] sm:text-[11px] font-semibold text-teal-600 dark:text-teal-400 shrink-0">
               <span>+18.6%</span>
-            </span>
+            </span> */}
           </div>
 
           <div className="flex items-end justify-between gap-1 mt-2 sm:mt-3">
             <h3 className="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-foreground font-mono truncate leading-none">
-              {isBangla ? '৳১,৭২,৩০০' : '৳1,72,300'}
+              {formatCurrency(sales?.totalProfit || 0)}
             </h3>
             <MiniSparkline data={[30, 42, 38, 55, 62, 75, 88]} color="#14B8A6" gradientId="grad-profit" className="w-10 h-4 sm:w-[84px] sm:h-[30px]" />
           </div>
@@ -575,14 +628,14 @@ export default function ReportsDashboardPage() {
                 {isBangla ? 'বিক্রয় অর্ডার' : 'Sales Orders'}
               </p>
             </div>
-            <span className="inline-flex items-center gap-0.5 text-[10px] sm:text-[11px] font-semibold text-blue-600 dark:text-blue-400 shrink-0">
+            {/* <span className="inline-flex items-center gap-0.5 text-[10px] sm:text-[11px] font-semibold text-blue-600 dark:text-blue-400 shrink-0">
               <span>+14.2%</span>
-            </span>
+            </span> */}
           </div>
 
           <div className="flex items-end justify-between gap-1 mt-2 sm:mt-3">
             <h3 className="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-foreground font-mono truncate leading-none">
-              {isBangla ? '৩৪২' : '342'}
+              {formatCurrency(sales?.totalSales)}
             </h3>
             <MiniSparkline data={[45, 48, 55, 62, 58, 70, 85]} color="#3B82F6" gradientId="grad-orders" className="w-10 h-4 sm:w-[84px] sm:h-[30px]" />
           </div>
@@ -641,7 +694,8 @@ export default function ReportsDashboardPage() {
                   </button>
                 </div>
 
-                {/* Period Switcher Dropdown */}
+                {/* Period Switcher Dropdown (commented out) */}
+                {/*
                 <DropdownMenu>
                   <DropdownMenuTrigger asChild>
                     <button className="h-7 px-2 text-xs font-medium text-muted-foreground hover:text-foreground bg-muted/40 hover:bg-muted/70 rounded-lg border border-border flex items-center gap-1 transition-colors">
@@ -661,27 +715,59 @@ export default function ReportsDashboardPage() {
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
+                */}
               </div>
             </div>
 
+            {/* Active Metric Summary */}
+            <div className="flex items-baseline gap-2 mb-2">
+              <span className="text-xl sm:text-2xl font-bold font-mono tracking-tight text-foreground">
+                {formatCurrency(
+                  activePerformanceTab === 'revenue'
+                    ? (revenue?.totalRevenue || 0)
+                    : activePerformanceTab === 'expense'
+                      ? (revenue?.totalExpenses || 0)
+                      : (revenue?.netProfit || 0)
+                )}
+              </span>
+              <span className="text-xs font-medium text-muted-foreground">
+                {activePerformanceTab === 'revenue'
+                  ? (isBangla ? 'মোট আয়' : 'Total Revenue')
+                  : activePerformanceTab === 'expense'
+                    ? (isBangla ? 'মোট ব্যয়' : 'Total Expense')
+                    : (isBangla ? 'নিট লাভ' : 'Net Profit')}
+              </span>
+            </div>
+
             {/* Performance Chart Area */}
-            <div className="h-64 w-full relative pt-2">
-              {mounted && (
+            <div className="h-56 w-full relative pt-1">
+              {isLoadingDashboardStats ? (
+                <div className="w-full h-full flex items-center justify-center">
+                  <div className="w-7 h-7 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+                </div>
+              ) : mounted && (
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart
-                    data={currentPerformanceSeries}
-                    margin={{ top: 20, right: 10, left: -15, bottom: 0 }}
+                  <BarChart
+                    data={financialPerformanceData}
+                    margin={{ top: 12, right: 10, left: -15, bottom: 0 }}
                   >
                     <defs>
-                      <linearGradient id="performanceAreaGrad" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor={activeTabColor} stopOpacity={0.4} />
-                        <stop offset="60%" stopColor={activeTabColor} stopOpacity={0.12} />
-                        <stop offset="100%" stopColor={activeTabColor} stopOpacity={0.0} />
+                      <linearGradient id="barGradRevenue" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#0FBF9F" stopOpacity={0.9} />
+                        <stop offset="100%" stopColor="#0FBF9F" stopOpacity={0.4} />
+                      </linearGradient>
+                      <linearGradient id="barGradExpense" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#F43F5E" stopOpacity={0.9} />
+                        <stop offset="100%" stopColor="#F43F5E" stopOpacity={0.4} />
+                      </linearGradient>
+                      <linearGradient id="barGradProfit" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor="#14B8A6" stopOpacity={0.9} />
+                        <stop offset="100%" stopColor="#14B8A6" stopOpacity={0.4} />
                       </linearGradient>
                     </defs>
                     <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" opacity={0.6} />
                     <XAxis
-                      dataKey={isBangla ? 'dateBn' : 'date'}
+                      dataKey="name"
                       tickLine={false}
                       axisLine={false}
                       tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
@@ -698,23 +784,45 @@ export default function ReportsDashboardPage() {
                       }}
                     />
                     <Tooltip
-                      content={<CustomAreaTooltip isBangla={isBangla} activeTab={activePerformanceTab} />}
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey={activePerformanceTab}
-                      stroke={activeTabColor}
-                      strokeWidth={3}
-                      fillOpacity={1}
-                      fill="url(#performanceAreaGrad)"
-                      activeDot={{
-                        r: 6,
-                        fill: activeTabColor,
-                        stroke: '#FFFFFF',
-                        strokeWidth: 2,
+                      cursor={{ fill: 'var(--muted)', opacity: 0.15 }}
+                      formatter={(val: any, name: any, item: any) => [
+                        formatCurrency(val),
+                        item.payload.name,
+                      ]}
+                      contentStyle={{
+                        backgroundColor: 'var(--card)',
+                        borderColor: 'var(--border)',
+                        borderRadius: '12px',
+                        fontSize: '12px',
                       }}
                     />
-                  </AreaChart>
+                    <Bar
+                      dataKey="value"
+                      radius={[8, 8, 0, 0]}
+                      maxBarSize={52}
+                    >
+                      {financialPerformanceData.map((entry) => {
+                        const isSelected = activePerformanceTab === entry.key;
+                        const gradId =
+                          entry.key === 'revenue'
+                            ? 'url(#barGradRevenue)'
+                            : entry.key === 'expense'
+                              ? 'url(#barGradExpense)'
+                              : 'url(#barGradProfit)';
+                        return (
+                          <Cell
+                            key={entry.key}
+                            fill={gradId}
+                            stroke={entry.color}
+                            strokeWidth={isSelected ? 2 : 1}
+                            opacity={isSelected ? 1 : 0.6}
+                            className="cursor-pointer transition-all duration-200"
+                            onClick={() => setActivePerformanceTab(entry.key as PerformanceTab)}
+                          />
+                        );
+                      })}
+                    </Bar>
+                  </BarChart>
                 </ResponsiveContainer>
               )}
             </div>
@@ -722,9 +830,13 @@ export default function ReportsDashboardPage() {
 
           {/* Chart Footer Link */}
           <div className="flex items-center justify-between pt-3 mt-2 border-t border-border/50 text-xs">
-            <span className="text-emerald-600 dark:text-emerald-400 font-medium inline-flex items-center gap-1">
+            <span className="text-emerald-600 dark:text-emerald-400 font-medium inline-flex items-center gap-1 font-mono">
               <TrendingUp className="w-3.5 h-3.5" />
-              <span>{isBangla ? '↑ ১২.৪% পূর্বের সময়ের তুলনায়' : '↑ 12.4% vs previous period'}</span>
+              <span>
+                {revenue?.totalRevenue > 0
+                  ? `${(((revenue?.netProfit || 0) / revenue?.totalRevenue) * 100).toFixed(1)}% ${isBangla ? 'মার্জিন' : 'Net Margin'}`
+                  : (isBangla ? 'আর্থিক বিবরণী' : 'Financial Performance')}
+              </span>
             </span>
             <Link
               href="/reports/finance"
@@ -747,63 +859,88 @@ export default function ReportsDashboardPage() {
 
             {/* Donut Chart with Center Text */}
             <div className="h-44 w-full relative flex items-center justify-center my-1">
-              {mounted && (
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={salesCategoryData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={55}
-                      outerRadius={75}
-                      paddingAngle={3}
-                      dataKey="value"
-                      stroke="none"
-                    >
-                      {salesCategoryData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      formatter={(val: any, name: any, item: any) => [
-                        `${val}% (${item.payload.amount})`,
-                        isBangla ? item.payload.nameBn : name,
-                      ]}
-                      contentStyle={{
-                        backgroundColor: 'var(--card)',
-                        borderColor: 'var(--border)',
-                        borderRadius: '12px',
-                        fontSize: '12px',
-                      }}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
+              {isLoadingCategories ? (
+                <div className="w-full h-full flex items-center justify-center">
+                  <div className="w-7 h-7 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+                </div>
+              ) : categoryChartData.length === 0 ? (
+                <div className="w-full h-full flex flex-col items-center justify-center text-center p-3">
+                  <BarChart3 className="w-8 h-8 text-muted-foreground/30 mb-1" />
+                  <p className="text-xs text-muted-foreground">
+                    {isBangla ? 'কোনো ক্যাটাগরির বিক্রয়ের তথ্য নেই' : 'No category sales data'}
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {mounted && (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={categoryChartData}
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={55}
+                          outerRadius={75}
+                          paddingAngle={categoryChartData.length > 1 ? 3 : 0}
+                          dataKey="value"
+                          stroke="none"
+                        >
+                          {categoryChartData.map((entry) => (
+                            <Cell key={`cell-${entry.id}`} fill={entry.color} />
+                          ))}
+                        </Pie>
+                        <Tooltip
+                          formatter={(val: any, name: any, item: any) => [
+                            `${item.payload.formattedShare} (${item.payload.amount})`,
+                            item.payload.name || name,
+                          ]}
+                          contentStyle={{
+                            backgroundColor: 'var(--card)',
+                            borderColor: 'var(--border)',
+                            borderRadius: '12px',
+                            fontSize: '12px',
+                          }}
+                        />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  )}
+                  {/* Center Text Overlay */}
+                  <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
+                    <span className="text-base sm:text-lg font-bold text-foreground font-mono leading-tight">
+                      {formatCurrency(totalCategorySales || 0)}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground font-medium">
+                      {isBangla ? 'মোট বিক্রয়' : 'Total Sales'}
+                    </span>
+                  </div>
+                </>
               )}
-              {/* Center Text Overlay */}
-              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
-                <span className="text-lg font-bold text-foreground font-mono leading-tight">
-                  {isBangla ? '৳২.৪৮L' : '৳2.48L'}
-                </span>
-                <span className="text-[10px] text-muted-foreground font-medium">
-                  {isBangla ? 'মোট বিক্রয়' : 'Total Sales'}
-                </span>
-              </div>
             </div>
 
             {/* Category Breakdown Legend */}
-            <div className="space-y-2 mt-3 pt-3 border-t border-border/50">
-              {salesCategoryData.map((cat) => (
-                <div key={cat.name} className="flex items-center justify-between text-xs">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
-                    <span className="text-foreground font-medium">{isBangla ? cat.nameBn : cat.name}</span>
+            <div className="space-y-2 mt-3 pt-3 border-t border-border/50 max-h-48 overflow-y-auto pr-1">
+              {categoryChartData.length === 0 ? (
+                <p className="text-xs text-muted-foreground text-center py-2">
+                  {isBangla ? 'কোনো ক্যাটাগরি পাওয়া যায়নি' : 'No categories found'}
+                </p>
+              ) : (
+                categoryChartData.map((cat) => (
+                  <div key={cat.id} className="flex items-center justify-between text-xs">
+                    <div className="flex items-center gap-2 min-w-0 pr-2">
+                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
+                      <span className="text-foreground font-medium truncate" title={cat.name}>
+                        {cat.name}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <span className="text-muted-foreground font-mono text-[11px]">{cat.amount}</span>
+                      <span className="font-semibold text-foreground font-mono w-12 text-right">
+                        {cat.formattedShare}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <span className="text-muted-foreground font-mono text-[11px]">{cat.amount}</span>
-                    <span className="font-semibold text-foreground font-mono w-8 text-right">{cat.value}%</span>
-                  </div>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
         </div>
@@ -878,26 +1015,77 @@ export default function ReportsDashboardPage() {
               </Link>
             </div>
 
-            <div className="space-y-3.5">
-              {topSellingProducts.map((prod) => (
-                <div key={prod.id} className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <span className="font-medium text-foreground truncate max-w-[180px]">
-                      {prod.id}. {isBangla ? prod.nameBn : prod.name}
-                    </span>
-                    <span className="font-bold text-emerald-600 dark:text-emerald-400 font-mono text-xs">
-                      {prod.percentage}%
-                    </span>
+            {isLoadingTopSelling ? (
+              <div className="space-y-3">
+                {[1, 2, 3, 4, 5].map((i) => (
+                  <div key={i} className="animate-pulse space-y-1.5">
+                    <div className="flex justify-between">
+                      <div className="h-3.5 bg-muted rounded w-36" />
+                      <div className="h-3.5 bg-muted rounded w-10" />
+                    </div>
+                    <div className="h-2 bg-muted/60 rounded-full" />
                   </div>
-                  <div className="w-full bg-muted/60 h-2 rounded-full overflow-hidden">
-                    <div
-                      className="bg-emerald-500 h-full rounded-full transition-all duration-500"
-                      style={{ width: `${prod.percentage * 4}%` }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            ) : topSelling.length === 0 ? (
+              <div className="py-8 text-center text-xs text-muted-foreground">
+                {isBangla ? 'কোনো পণ্য বিক্রয়ের তথ্য পাওয়া যায়নি' : 'No top selling products found'}
+              </div>
+            ) : (
+              <div className="space-y-3.5">
+                {topSelling.slice(0, 5).map((prod: any, idx: number) => {
+                  const shareVal = Number(prod.share) || 0;
+                  return (
+                    <div key={prod.id || idx} className="space-y-1.5">
+                      <div className="flex items-start justify-between gap-2 text-xs">
+                        <div className="flex items-center gap-2 min-w-0 flex-1">
+                          {prod.imageUrl ? (
+                            <img
+                              src={prod.imageUrl}
+                              alt={prod.name}
+                              className="w-7 h-7 rounded-md object-cover border border-border/60 shrink-0 bg-muted"
+                              onError={(e) => {
+                                (e.target as HTMLElement).style.display = 'none';
+                              }}
+                            />
+                          ) : (
+                            <span className="w-5 h-5 rounded flex items-center justify-center text-[10px] font-bold text-muted-foreground bg-muted shrink-0 font-mono">
+                              {prod.rankNumber || idx + 1}
+                            </span>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <span className="font-medium text-foreground truncate block leading-snug" title={prod.name}>
+                              {prod.name}
+                            </span>
+                            {prod.subtitle && (
+                              <span className="text-[10px] text-muted-foreground truncate block leading-tight">
+                                {prod.subtitle}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="text-right shrink-0">
+                          <span className="font-bold text-emerald-600 dark:text-emerald-400 font-mono text-xs block">
+                            {prod.formattedShare || `${shareVal}%`}
+                          </span>
+                          <span className="text-[10px] text-muted-foreground font-mono block">
+                            {formatCurrency(prod.totalSales || 0)}
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="w-full bg-muted/60 h-2 rounded-full overflow-hidden">
+                        <div
+                          className="bg-emerald-500 h-full rounded-full transition-all duration-500"
+                          style={{ width: `${Math.min(Math.max(shareVal, 0), 100)}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
           </div>
         </div>
 
@@ -913,58 +1101,77 @@ export default function ReportsDashboardPage() {
 
             {/* Expense Donut Chart */}
             <div className="h-36 w-full relative flex items-center justify-center my-1">
-              {mounted && (
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={expenseBreakdownData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={48}
-                      outerRadius={65}
-                      paddingAngle={3}
-                      dataKey="value"
-                      stroke="none"
-                    >
-                      {expenseBreakdownData.map((entry, index) => (
-                        <Cell key={`exp-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip
-                      formatter={(val: any, name: any, item: any) => [
-                        `${val}% (${item.payload.amount})`,
-                        isBangla ? item.payload.nameBn : name,
-                      ]}
-                      contentStyle={{
-                        backgroundColor: 'var(--card)',
-                        borderColor: 'var(--border)',
-                        borderRadius: '12px',
-                        fontSize: '12px',
-                      }}
-                    />
-                  </PieChart>
-                </ResponsiveContainer>
+              {isLoadingExpenseCategories ? (
+                <div className="w-full h-full flex items-center justify-center">
+                  <div className="w-7 h-7 rounded-full border-2 border-rose-500 border-t-transparent animate-spin" />
+                </div>
+              ) : expenseBreakdown.length === 0 ? (
+                <div className="w-full h-full flex flex-col items-center justify-center text-center p-3">
+                  <Receipt className="w-8 h-8 text-muted-foreground/30 mb-1" />
+                  <p className="text-xs text-muted-foreground">
+                    {isBangla ? 'কোনো ব্যয়ের ক্যাটাগরি নেই' : 'No expense categories'}
+                  </p>
+                </div>
+              ) : (
+                <>
+                  {mounted && (
+                    <ResponsiveContainer width="100%" height="100%">
+                      <PieChart>
+                        <Pie
+                          data={expenseBreakdown}
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={48}
+                          outerRadius={65}
+                          paddingAngle={expenseBreakdown.length > 1 ? 3 : 0}
+                          dataKey="value"
+                          stroke="none"
+                        >
+                          {expenseBreakdown.map((entry) => (
+                            <Cell key={`exp-${entry.id}`} fill={entry.color} />
+                          ))}
+                        </Pie>
+                        <Tooltip
+                          formatter={(val: any, name: any, item: any) => [
+                            item.payload.amount ? `${item.payload.percentage}% (${item.payload.amount})` : `${item.payload.percentage}%`,
+                            isBangla ? item.payload.nameBn : item.payload.name,
+                          ]}
+                          contentStyle={{
+                            backgroundColor: 'var(--card)',
+                            borderColor: 'var(--border)',
+                            borderRadius: '12px',
+                            fontSize: '12px',
+                          }}
+                        />
+                      </PieChart>
+                    </ResponsiveContainer>
+                  )}
+                  {/* Center Text Overlay */}
+                  <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
+                    <span className="text-base font-bold text-foreground font-mono leading-tight">
+                      {formatCurrency(toalExpense || 0)}
+                    </span>
+                    <span className="text-[9px] text-muted-foreground font-medium">
+                      {isBangla ? 'মোট ব্যয়' : 'Total Expense'}
+                    </span>
+                  </div>
+                </>
               )}
-              {/* Center Text Overlay */}
-              <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
-                <span className="text-base font-bold text-foreground font-mono leading-tight">
-                  {isBangla ? '৳৭৬,২০০' : '৳76,200'}
-                </span>
-                <span className="text-[9px] text-muted-foreground font-medium">
-                  {isBangla ? 'মোট ব্যয়' : 'Total Expense'}
-                </span>
-              </div>
             </div>
 
             {/* Legend */}
-            <div className="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-border/50">
-              {expenseBreakdownData.map((item) => (
-                <div key={item.name} className="flex items-center justify-between text-[11px] p-1 rounded-lg bg-muted/30">
-                  <div className="flex items-center gap-1.5">
+            <div className="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-border/50 max-h-40 overflow-y-auto pr-1">
+              {expenseBreakdown.map((item) => (
+                <div key={item.id} className="flex items-center justify-between text-[11px] p-1.5 rounded-lg bg-muted/30">
+                  <div className="flex items-center gap-1.5 min-w-0 pr-1">
                     <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
-                    <span className="text-muted-foreground truncate">{isBangla ? item.nameBn : item.name}</span>
+                    <span className="text-muted-foreground truncate" title={isBangla ? item.nameBn : item.name}>
+                      {isBangla ? item.nameBn : item.name}
+                    </span>
                   </div>
-                  <span className="font-bold text-foreground font-mono">{item.value}%</span>
+                  <span className="font-bold text-foreground font-mono shrink-0">
+                    {item.amount ? item.amount : `${item.percentage}%`}
+                  </span>
                 </div>
               ))}
             </div>
@@ -973,7 +1180,6 @@ export default function ReportsDashboardPage() {
 
         {/* Card 3: Stock Status & Business Health (Spans 4 cols on lg) */}
         <div className="lg:col-span-4 flex flex-col gap-4">
-          {/* Stock Status Box */}
           <div className="bg-card border border-border/80 rounded-2xl p-4.5 shadow-xs">
             <div className="flex items-center gap-2 mb-3">
               <Package className="w-4 h-4 text-amber-500" />
@@ -988,7 +1194,11 @@ export default function ReportsDashboardPage() {
                   {isBangla ? 'লো স্টক' : 'Low Stock'}
                 </span>
                 <Badge variant="outline" className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 font-bold px-2 py-0.5 text-xs">
-                  {isBangla ? '৬' : '6'}
+                  {isLoadingItems ? (
+                    <span className="w-4 h-3 bg-amber-500/20 animate-pulse rounded inline-block" />
+                  ) : (
+                    formatNumber(stockStatusMetrics.lowStockCount)
+                  )}
                 </Badge>
               </div>
               <div className="flex items-center justify-between">
@@ -997,22 +1207,37 @@ export default function ReportsDashboardPage() {
                   {isBangla ? 'আউট অফ স্টক' : 'Out of Stock'}
                 </span>
                 <Badge variant="outline" className="bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20 font-bold px-2 py-0.5 text-xs">
-                  {isBangla ? '২' : '2'}
+                  {isLoadingItems ? (
+                    <span className="w-4 h-3 bg-rose-500/20 animate-pulse rounded inline-block" />
+                  ) : (
+                    formatNumber(stockStatusMetrics.outOfStockCount)
+                  )}
                 </Badge>
               </div>
               <div className="flex items-center justify-between pt-1 border-t border-border/40">
                 <span className="text-muted-foreground">{isBangla ? 'মোট পণ্য আইটেম' : 'Total Products'}</span>
-                <span className="font-bold text-foreground font-mono">{isBangla ? '১,২৪৮' : '1,248'}</span>
+                <span className="font-bold text-foreground font-mono">
+                  {isLoadingItems ? (
+                    <span className="w-10 h-3.5 bg-muted animate-pulse rounded inline-block" />
+                  ) : (
+                    formatNumber(stockStatusMetrics.totalProducts)
+                  )}
+                </span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">{isBangla ? 'বর্তমান স্টক মূল্য' : 'Stock Value'}</span>
-                <span className="font-bold text-emerald-600 dark:text-emerald-400 font-mono">{isBangla ? '৳৪,৩২,০০০' : '৳4,32,000'}</span>
+                <span className="font-bold text-emerald-600 dark:text-emerald-400 font-mono">
+                  {isLoadingItems ? (
+                    <span className="w-16 h-3.5 bg-muted animate-pulse rounded inline-block" />
+                  ) : (
+                    formatCurrency(stockStatusMetrics.totalStockValue)
+                  )}
+                </span>
               </div>
             </div>
           </div>
 
-          {/* Business Health Gauge */}
-          <div className="bg-card border border-border/80 rounded-2xl p-4.5 shadow-xs">
+          {/* <div className="bg-card border border-border/80 rounded-2xl p-4.5 shadow-xs">
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2">
                 <span className="text-rose-500 text-sm">❤️</span>
@@ -1022,7 +1247,6 @@ export default function ReportsDashboardPage() {
               </div>
             </div>
             <div className="flex items-center gap-4">
-              {/* Radial Circle */}
               <div className="relative w-16 h-16 rounded-full border-4 border-emerald-500/20 flex items-center justify-center shrink-0">
                 <div className="absolute inset-0 rounded-full border-4 border-emerald-500 border-t-transparent animate-spin-slow" />
                 <div className="text-center">
@@ -1032,7 +1256,6 @@ export default function ReportsDashboardPage() {
                   <span className="text-[8px] text-muted-foreground block">/100</span>
                 </div>
               </div>
-              {/* Health checklist items */}
               <div className="grid grid-cols-2 gap-x-2 gap-y-1.5 text-[11px]">
                 <div className="flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-medium">
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
@@ -1052,10 +1275,11 @@ export default function ReportsDashboardPage() {
                 </div>
               </div>
             </div>
-          </div>
+          </div> */}
         </div>
 
-        {/* Card 4: Recent Generated Reports Table (Spans 7 cols on lg) */}
+        {/* Card 4: Recent Generated Reports Table (Commented Out) */}
+        {/*
         <div className="lg:col-span-7 bg-card border border-border/80 rounded-2xl p-5 shadow-xs flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between mb-4">
@@ -1084,43 +1308,15 @@ export default function ReportsDashboardPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border/40">
-                  {recentReportsList.map((row) => (
-                    <tr key={row.id} className="hover:bg-muted/30 transition-colors">
-                      <td className="py-3 font-medium text-foreground">
-                        {isBangla ? row.nameBn : row.name}
-                      </td>
-                      <td className="py-3">
-                        <Badge
-                          variant="outline"
-                          className={cn('text-[10px] font-semibold px-2 py-0.5', row.badgeVariant)}
-                        >
-                          {isBangla ? row.typeBn : row.type}
-                        </Badge>
-                      </td>
-                      <td className="py-3 text-muted-foreground text-[11px] font-mono">
-                        {isBangla ? row.dateBn : row.date}
-                      </td>
-                      <td className="py-3 text-right">
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          asChild
-                          className="h-6 px-2.5 text-[11px] rounded-lg border-border hover:bg-primary/10 hover:text-primary hover:border-primary/30 transition-colors"
-                        >
-                          <Link href={row.path}>
-                            {isBangla ? 'দেখুন' : 'View'}
-                          </Link>
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
                 </tbody>
               </table>
             </div>
           </div>
         </div>
+        */}
 
-        {/* Card 5: AI Insights Card (Spans 5 cols on lg) */}
+        {/* Card 5: AI Insights Card (Commented Out) */}
+        {/*
         <div className="lg:col-span-5 bg-gradient-to-br from-card via-card to-emerald-500/5 border border-emerald-500/20 rounded-2xl p-5 shadow-xs flex flex-col justify-between relative overflow-hidden">
           <div>
             <div className="flex items-center gap-2 mb-3.5">
@@ -1136,7 +1332,7 @@ export default function ReportsDashboardPage() {
             </div>
 
             <div className="space-y-3">
-              {/* Insight 1: Sales */}
+              // Insight 1: Sales
               <div className="flex items-start gap-3 p-2.5 rounded-xl bg-muted/40 border border-border/50">
                 <div className="w-7 h-7 rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
                   <TrendingUp className="w-3.5 h-3.5" />
@@ -1151,7 +1347,7 @@ export default function ReportsDashboardPage() {
                 </div>
               </div>
 
-              {/* Insight 2: Low Stock */}
+              // Insight 2: Low Stock
               <div className="flex items-start gap-3 p-2.5 rounded-xl bg-muted/40 border border-border/50">
                 <div className="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center shrink-0 mt-0.5">
                   <AlertTriangle className="w-3.5 h-3.5" />
@@ -1166,7 +1362,7 @@ export default function ReportsDashboardPage() {
                 </div>
               </div>
 
-              {/* Insight 3: Profit Margin */}
+              // Insight 3: Profit Margin
               <div className="flex items-start gap-3 p-2.5 rounded-xl bg-muted/40 border border-border/50">
                 <div className="w-7 h-7 rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400 flex items-center justify-center shrink-0 mt-0.5">
                   <Info className="w-3.5 h-3.5" />
@@ -1183,7 +1379,7 @@ export default function ReportsDashboardPage() {
             </div>
           </div>
 
-          {/* AI CTA Button */}
+          // AI CTA Button
           <div className="mt-4 pt-3 border-t border-border/50">
             <Button
               onClick={handleOpenAiAssistant}
@@ -1194,6 +1390,7 @@ export default function ReportsDashboardPage() {
             </Button>
           </div>
         </div>
+        */}
       </div>
     </div>
   );

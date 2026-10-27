@@ -11,16 +11,16 @@ export const getItems = async (params?: {
   branchId?: string;
   lowStock?: boolean;
   outOfStock?: boolean;
-  inStock?:boolean;
-  sortBy?:string;
+  inStock?: boolean;
+  sortBy?: string;
   page?: number;
   limit?: number;
 }) => {
   const res = await client.get("/api/items", {
     params: {
       ...params,
-      //   page: params?.page ?? 1,
-      //   limit: params?.limit ?? 50,
+      page: params?.page ?? 1,
+      limit: params?.limit ?? 50,
     },
   });
   return res.data;
@@ -31,7 +31,7 @@ export const getSingleItem = async (id: string) => {
   return res.data;
 };
 
-export const getItemBatches = async(id:string)=>{
+export const getItemBatches = async (id: string) => {
   const res = await client.get(`/api/items/${id}/batches`);
   return res.data;
 }
