@@ -49,6 +49,7 @@ import {
   InvoicePreviewDialog,
 } from "@/components/invoice/InvoiceActions";
 import { InvoiceData, InvoiceItem } from "@/types/invoice";
+import { amountToWords } from "@/utils/numberToWords";
 import { cn } from "@/lib/utils";
 
 const METHODS = [
@@ -105,8 +106,9 @@ function SaleDetailsContent() {
     }
   }, []);
 
-  // Business and branch stores for fallback invoice info
+  // Business, user and branch stores for fallback invoice info
   const sessionBusiness = useSessionStore((state) => state.business);
+  const sessionUser = useSessionStore((state) => state.user);
   const currentBranch = useBranchStore((state) => state.currentBranch);
 
   // Fetch real sale details from API
@@ -226,15 +228,17 @@ function SaleDetailsContent() {
       name:
         invoiceSettings?.businessName ||
         sessionBusiness?.name ||
-        (isBangla ? "স্মার্টস্টোর" : "SmartStore"),
+        currentBranch?.name ||
+        "",
       address:
         invoiceSettings?.businessAddress ||
         currentBranch?.address ||
-        (isBangla ? "ঢাকা, বাংলাদেশ" : "Dhaka, Bangladesh"),
+        "",
       phone:
         invoiceSettings?.businessPhone ||
         currentBranch?.phone ||
-        "01XXXXXXXXX",
+        sessionUser?.phone ||
+        "",
       logoUrl: invoiceSettings?.logoUrl ?? sessionBusiness?.logo ?? null,
     };
 
@@ -255,6 +259,9 @@ function SaleDetailsContent() {
     const statusStr: "PAID" | "DUE" | "PARTIAL" =
       due <= 0 ? "PAID" : paidAmount > 0 ? "PARTIAL" : "DUE";
 
+    const paidBn = paidAmount > 0 ? amountToWords(paidAmount, true) : undefined;
+    const paidEn = paidAmount > 0 ? amountToWords(paidAmount, false) : undefined;
+
     return {
       invoiceNumber: invoiceNo,
       date: format(invoiceDate, "dd MMM yyyy"),
@@ -263,11 +270,12 @@ function SaleDetailsContent() {
       customer,
       items,
       subtotal: rawSubtotal,
-      discount: totalDiscount,
-      tax: taxVal,
+      discount: totalDiscount > 0 ? totalDiscount : undefined,
+      tax: taxVal > 0 ? taxVal : undefined,
+      additionalCharges: additionalChargeVal > 0 ? additionalChargeVal : undefined,
       paidAmount,
       dueAmount: due,
-      changeAmount: changeReturned,
+      changeAmount: changeReturned > 0 ? changeReturned : undefined,
       returnPolicy:
         invoiceSettings?.returnPolicy ||
         (isBangla
@@ -278,7 +286,9 @@ function SaleDetailsContent() {
         (isBangla ? "ধন্যবাদ আপনার কেনাকাটার জন্য!" : "Thank you for your business!"),
       paperSize: (invoiceSettings?.paperSize as "A4" | "A5") || "A4",
       printerType: (invoiceSettings?.printerType as "normal" | "thermal") || "normal",
-      inWords: undefined,
+      inWords: isBangla ? paidBn : paidEn,
+      inWordsBn: paidBn,
+      inWordsEn: paidEn,
     };
   }, [
     txData,

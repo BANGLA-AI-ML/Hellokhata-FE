@@ -35,6 +35,11 @@ import {
   TableHead,
   TableCell,
 } from "@/components/ui/table";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { Switch } from "@/components/ui/switch";
 import {
   Banknote,
@@ -79,6 +84,11 @@ import {
   calculateBundleOffer,
 } from "@/types/offer.types";
 import Image from "next/image";
+import { useSessionStore } from "@/stores/sessionStore";
+import { useBranchStore } from "@/stores/branchStore";
+import { InvoicePreviewDialog } from "@/components/invoice/InvoiceActions";
+import { InvoiceData, InvoiceItem } from "@/types/invoice";
+import { amountToWords } from "@/utils/numberToWords";
 
 interface PaymentRow {
   id: string;
@@ -150,6 +160,30 @@ function NewSaleContent() {
   const { t, isBangla } = useAppTranslation();
   const { formatCurrency } = useCurrency();
   const { mutate, isPending } = useCreateSales();
+
+  // Invoice Preview State after creating a sale
+  const [createdInvoiceData, setCreatedInvoiceData] =
+    useState<InvoiceData | null>(null);
+  const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(false);
+  const [invoiceSettings, setInvoiceSettings] = useState<any>({});
+
+  // Synchronize invoice settings from localStorage
+  useEffect(() => {
+    try {
+      if (typeof window !== "undefined") {
+        const saved = localStorage.getItem("hk_invoice_settings");
+        if (saved) {
+          setInvoiceSettings(JSON.parse(saved));
+        }
+      }
+    } catch (e) {
+      console.error("Error reading saved invoice settings:", e);
+    }
+  }, []);
+
+  const sessionBusiness = useSessionStore((state) => state.business);
+  const sessionUser = useSessionStore((state) => state.user);
+  const currentBranch = useBranchStore((state) => state.currentBranch);
 
   // API Data
   const [phoneSearchQuery, setPhoneSearchQuery] = useState("");
@@ -394,10 +428,10 @@ function NewSaleContent() {
     return Math.max(
       0,
       rawSubtotal -
-        mobileDiscountAmount +
-        totalTax +
-        vatVal +
-        additionalChargeVal,
+      mobileDiscountAmount +
+      totalTax +
+      vatVal +
+      additionalChargeVal,
     );
   }, [
     rawSubtotal,
@@ -603,12 +637,12 @@ function NewSaleContent() {
     const costPrice = batch?.costPrice || product.costPrice || 0;
     const taxRate = Number(
       batch?.taxRate ??
-        batch?.taxPercent ??
-        product?.taxRate ??
-        product?.taxPercent ??
-        product?.taxCategory?.rate ??
-        product?.tax ??
-        0,
+      batch?.taxPercent ??
+      product?.taxRate ??
+      product?.taxPercent ??
+      product?.taxCategory?.rate ??
+      product?.tax ??
+      0,
     );
 
     setSelectedItems((prev) => {
@@ -946,12 +980,12 @@ function NewSaleContent() {
     const costPrice = batch?.costPrice || product.costPrice || 0;
     const taxRate = Number(
       batch?.taxRate ??
-        batch?.taxPercent ??
-        product?.taxRate ??
-        product?.taxPercent ??
-        product?.taxCategory?.rate ??
-        product?.tax ??
-        0,
+      batch?.taxPercent ??
+      product?.taxRate ??
+      product?.taxPercent ??
+      product?.taxCategory?.rate ??
+      product?.tax ??
+      0,
     );
 
     setSelectedItems((prev) => {
@@ -1060,21 +1094,21 @@ function NewSaleContent() {
     const effectivePayments =
       paymentList.length > 0
         ? paymentList.map((p) => ({
-            paymentId:
-              p.accountId ||
-              accounts.find((a: any) => a.type === p.method)?.id ||
-              p.id,
-            paymentType: p.method,
-            amount: p.amount || 0,
-          }))
+          paymentId:
+            p.accountId ||
+            accounts.find((a: any) => a.type === p.method)?.id ||
+            p.id,
+          paymentType: p.method,
+          amount: p.amount || 0,
+        }))
         : [
-            {
-              paymentId:
-                accounts.find((a: any) => a.type === "cash")?.id || "cash",
-              paymentType: "cash",
-              amount: effectiveTotal,
-            },
-          ];
+          {
+            paymentId:
+              accounts.find((a: any) => a.type === "cash")?.id || "cash",
+            paymentType: "cash",
+            amount: effectiveTotal,
+          },
+        ];
 
     const payload = {
       customerPhone: selectedParty?.phone || phoneSearchQuery || undefined,
@@ -1094,13 +1128,98 @@ function NewSaleContent() {
     };
 
     mutate(payload, {
-      onSuccess: () => {
+      onSuccess: (res: any) => {
         toast.success(
           isBangla
             ? "বিক্রি সফলভাবে সম্পন্ন হয়েছে"
             : "Sale completed successfully",
         );
-        router.push("/sales");
+
+        const createdSale = res?.data || res;
+        const invNo =
+          createdSale?.invoiceNo ||
+          createdSale?.invoiceNumber ||
+          (createdSale?.id
+            ? `INV-${createdSale.id.slice(-6)}`
+            : `INV-${Date.now().toString().slice(-6)}`);
+
+        const business = {
+          name:
+            invoiceSettings?.businessName ||
+            sessionBusiness?.name ||
+            currentBranch?.name ||
+            "",
+          address:
+            invoiceSettings?.businessAddress ||
+            currentBranch?.address ||
+            "",
+          phone:
+            invoiceSettings?.businessPhone ||
+            currentBranch?.phone ||
+            sessionUser?.phone ||
+            "",
+          logoUrl: invoiceSettings?.logoUrl ?? sessionBusiness?.logo ?? null,
+        };
+
+        const customer = {
+          name: selectedParty?.name || defaultCustomerName,
+          phone:
+            selectedParty?.phone ||
+            (phoneSearchQuery.trim() ? phoneSearchQuery : undefined),
+          address: selectedParty?.address || undefined,
+        };
+
+        const invoiceItems: InvoiceItem[] = validItems.map((item, idx) => ({
+          id: item.itemId || item.id || idx,
+          name: item.itemName,
+          qty: item.quantity,
+          price: item.unitPrice,
+          unit: "pc",
+        }));
+
+        const finalPaid = paymentList.length > 0 ? totalPaid : effectiveTotal;
+        const finalDue = Math.max(0, effectiveTotal - finalPaid);
+        const statusStr: "PAID" | "DUE" | "PARTIAL" =
+          finalDue <= 0 ? "PAID" : finalPaid > 0 ? "PARTIAL" : "DUE";
+
+        const paidBn = finalPaid > 0 ? amountToWords(finalPaid, true) : undefined;
+        const paidEn = finalPaid > 0 ? amountToWords(finalPaid, false) : undefined;
+        const calculatedTax = parseFloat(totalTax.toFixed(2)) + vatVal;
+
+        const invData: InvoiceData = {
+          invoiceNumber: invNo,
+          date: format(invoiceDate, "dd MMM yyyy"),
+          status: statusStr,
+          business,
+          customer,
+          items: invoiceItems,
+          subtotal: rawSubtotal,
+          discount: effectiveDiscount > 0 ? effectiveDiscount : undefined,
+          tax: calculatedTax > 0 ? calculatedTax : undefined,
+          additionalCharges: additionalChargeVal > 0 ? additionalChargeVal : undefined,
+          paidAmount: finalPaid,
+          dueAmount: finalDue,
+          changeAmount: changeReturned > 0 ? changeReturned : undefined,
+          returnPolicy:
+            invoiceSettings?.returnPolicy ||
+            (isBangla
+              ? "পণ্য বিক্রয়ের ৭ দিনের মধ্যে ক্যাশ মেমোসহ পরিবর্তনযোগ্য। ব্যবহৃত বা ক্ষতিগ্রস্ত পণ্য ফেরতযোগ্য নয়।"
+              : "Exchangeable within 7 days of purchase with cash memo. Used or damaged goods are not returnable."),
+          footerNote:
+            invoiceSettings?.footerNote ||
+            (isBangla
+              ? "ধন্যবাদ আপনার কেনাকাটার জন্য!"
+              : "Thank you for your business!"),
+          paperSize: (invoiceSettings?.paperSize as "A4" | "A5") || "A4",
+          printerType:
+            (invoiceSettings?.printerType as "normal" | "thermal") || "normal",
+          inWords: isBangla ? paidBn : paidEn,
+          inWordsBn: paidBn,
+          inWordsEn: paidEn,
+        };
+
+        setCreatedInvoiceData(invData);
+        setIsInvoiceModalOpen(true);
       },
     });
   };
@@ -1175,24 +1294,24 @@ function NewSaleContent() {
                           </span>
                           {Number(
                             product.taxRate ??
-                              product.taxPercent ??
-                              product.tax ??
-                              0,
+                            product.taxPercent ??
+                            product.tax ??
+                            0,
                           ) > 0 && (
-                            <>
-                              <span>•</span>
-                              <span className="text-amber-600 dark:text-amber-400 font-medium">
-                                Tax:{" "}
-                                {Number(
-                                  product.taxRate ??
+                              <>
+                                <span>•</span>
+                                <span className="text-amber-600 dark:text-amber-400 font-medium">
+                                  Tax:{" "}
+                                  {Number(
+                                    product.taxRate ??
                                     product.taxPercent ??
                                     product.tax ??
                                     0,
-                                )}
-                                %
-                              </span>
-                            </>
-                          )}
+                                  )}
+                                  %
+                                </span>
+                              </>
+                            )}
                         </div>
                       </div>
                     </div>
@@ -1256,11 +1375,11 @@ function NewSaleContent() {
                         : null;
                       const bTax = Number(
                         batch?.taxRate ??
-                          batch?.taxPercent ??
-                          selectedProductForBatch?.taxRate ??
-                          selectedProductForBatch?.taxPercent ??
-                          selectedProductForBatch?.tax ??
-                          0,
+                        batch?.taxPercent ??
+                        selectedProductForBatch?.taxRate ??
+                        selectedProductForBatch?.taxPercent ??
+                        selectedProductForBatch?.tax ??
+                        0,
                       );
 
                       return (
@@ -1568,14 +1687,25 @@ function NewSaleContent() {
                           </TableCell>
 
                           {/* Product Name */}
-                          <TableCell className="px-4 py-3 align-middle font-medium">
+                          <TableCell className="px-4 py-3 align-middle font-medium max-w-[180px] md:max-w-[220px] lg:max-w-[280px] xl:max-w-[360px] 2xl:max-w-[420px] min-w-0">
                             {item.itemName ? (
-                              <div>
-                                <p className="font-semibold text-foreground text-sm">
-                                  {item.itemName}
-                                </p>
+                              <div className="min-w-0 max-w-full">
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <p className="font-semibold text-foreground text-sm truncate cursor-default">
+                                      {item.itemName}
+                                    </p>
+                                  </TooltipTrigger>
+                                  <TooltipContent
+                                    side="top"
+                                    sideOffset={4}
+                                    className="break-words"
+                                  >
+                                    {item.itemName}
+                                  </TooltipContent>
+                                </Tooltip>
                                 {item.batchNo && (
-                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-muted text-muted-foreground text-[10px] font-mono border border-border/60 mt-0.5">
+                                  <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-border/60 text-muted-foreground text-[10px] font-mono mt-0.5 truncate max-w-full">
                                     Batch: {item.batchNo}
                                   </span>
                                 )}
@@ -2097,7 +2227,7 @@ function NewSaleContent() {
                   {(() => {
                     const activePayment = splitMode
                       ? payments.find((p) => p.method === activeSplitMethod) ||
-                        payments[0]
+                      payments[0]
                       : payments[0];
 
                     if (!activePayment) return null;
@@ -2184,30 +2314,30 @@ function NewSaleContent() {
                         {!["cash", "bank", "mobile_banking"].includes(
                           p.method,
                         ) && (
-                          <div className="mb-3">
-                            <div className="flex items-center bg-background/50 rounded-xl border border-border/60 px-3.5 py-2 focus-within:border-primary">
-                              <span className="text-muted-foreground text-sm mr-1.5">
-                                {"\u09F3"}
-                              </span>
-                              <input
-                                type="number"
-                                min={0}
-                                max={maxAllowedForActive}
-                                step="any"
-                                value={p.amount || ""}
-                                onChange={(e) =>
-                                  handlePaymentFieldChange(
-                                    p.id,
-                                    "amount",
-                                    parseFloat(e.target.value) || 0,
-                                  )
-                                }
-                                className="bg-transparent text-foreground text-sm font-mono outline-none w-full"
-                                placeholder={isBangla ? "পরিমাণ" : "Amount"}
-                              />
+                            <div className="mb-3">
+                              <div className="flex items-center bg-background/50 rounded-xl border border-border/60 px-3.5 py-2 focus-within:border-primary">
+                                <span className="text-muted-foreground text-sm mr-1.5">
+                                  {"\u09F3"}
+                                </span>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={maxAllowedForActive}
+                                  step="any"
+                                  value={p.amount || ""}
+                                  onChange={(e) =>
+                                    handlePaymentFieldChange(
+                                      p.id,
+                                      "amount",
+                                      parseFloat(e.target.value) || 0,
+                                    )
+                                  }
+                                  className="bg-transparent text-foreground text-sm font-mono outline-none w-full"
+                                  placeholder={isBangla ? "পরিমাণ" : "Amount"}
+                                />
+                              </div>
                             </div>
-                          </div>
-                        )}
+                          )}
 
                         {/* Fields for Cash */}
                         {p.method === "cash" && (
@@ -3107,7 +3237,7 @@ function NewSaleContent() {
                 className={cn(
                   "w-full text-left p-3 hover:bg-muted/50 transition-colors flex items-center justify-between text-xs",
                   selectedParty?.id === party.id &&
-                    "bg-primary/10 font-semibold text-primary",
+                  "bg-primary/10 font-semibold text-primary",
                 )}
               >
                 <div>
@@ -3264,7 +3394,7 @@ function NewSaleContent() {
             {(() => {
               const activePayment = splitMode
                 ? payments.find((p) => p.method === activeSplitMethod) ||
-                  payments[0]
+                payments[0]
                 : payments[0];
               if (!activePayment) return null;
 
@@ -3613,6 +3743,26 @@ function NewSaleContent() {
           </div>
         </DialogContent>
       </Dialog>
+
+      {/* Invoice Preview Modal shown after creating a sale */}
+      {createdInvoiceData && (
+        <InvoicePreviewDialog
+          open={isInvoiceModalOpen}
+          onOpenChange={(open) => {
+            setIsInvoiceModalOpen(open);
+            if (!open) {
+              router.push("/sales");
+            }
+          }}
+          data={createdInvoiceData}
+          isBangla={isBangla}
+          onDone={() => {
+            setIsInvoiceModalOpen(false);
+            router.push("/sales");
+          }}
+          doneText={isBangla ? "বিক্রয় তালিকায় যান" : "Go to Sales"}
+        />
+      )}
     </div>
   );
 }

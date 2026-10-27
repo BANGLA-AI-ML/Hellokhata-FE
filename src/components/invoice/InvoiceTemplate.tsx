@@ -23,17 +23,40 @@ export const InvoiceTemplate = forwardRef<HTMLDivElement, InvoiceTemplateProps>(
       subtotal,
       discount = 0,
       tax = 0,
+      additionalCharges = 0,
       paidAmount = 0,
-      dueAmount = subtotal,
+      dueAmount = 0,
       changeAmount = 0,
       returnPolicy,
       footerNote,
       paperSize = "A4",
       printerType = "normal",
-      inWords = "Twenty Six Thousand Taka Only",
+      inWords,
+      inWordsBn,
+      inWordsEn,
     } = data;
 
     const isThermal = printerType === "thermal";
+    const netTotal = Math.max(0, subtotal - discount + tax + (additionalCharges || 0));
+
+    const statusConfig = {
+      PAID: {
+        bg: "bg-[#ecfdf5] text-[#059669] border-[#a7f3d0]",
+        thermalText: "text-[#059669]",
+        label: isBangla ? "পরিশোধিত" : "PAID",
+      },
+      PARTIAL: {
+        bg: "bg-[#fffbeb] text-[#d97706] border-[#fde68a]",
+        thermalText: "text-[#d97706]",
+        label: isBangla ? "আংশিক" : "PARTIAL",
+      },
+      DUE: {
+        bg: "bg-[#fff1f2] text-[#e11d48] border-[#fecdd3]",
+        thermalText: "text-[#e11d48]",
+        label: isBangla ? "বকেয়া" : "DUE",
+      },
+    };
+    const currentStatus = statusConfig[status] || statusConfig.DUE;
 
     if (isThermal) {
       return (
@@ -56,13 +79,17 @@ export const InvoiceTemplate = forwardRef<HTMLDivElement, InvoiceTemplateProps>(
             <h2 className="font-bold text-sm text-[#0f172a] uppercase tracking-tight">
               {business.name || (isBangla ? "ব্যবসার নাম" : "Business Name")}
             </h2>
-            <p className="text-[10px] text-[#475569] font-sans">
-              {business.address || (isBangla ? "ঠিকানা" : "Address")}
-            </p>
-            <p className="text-[10px] text-[#475569] font-sans">
-              {isBangla ? "মোবাইল: " : "Tel: "}
-              {business.phone || "01XXXXXXXXX"}
-            </p>
+            {business.address && (
+              <p className="text-[10px] text-[#475569] font-sans">
+                {business.address}
+              </p>
+            )}
+            {business.phone && (
+              <p className="text-[10px] text-[#475569] font-sans">
+                {isBangla ? "মোবাইল: " : "Tel: "}
+                {business.phone}
+              </p>
+            )}
           </div>
 
           {/* Metadata */}
@@ -77,7 +104,9 @@ export const InvoiceTemplate = forwardRef<HTMLDivElement, InvoiceTemplateProps>(
             </div>
             <div className="flex justify-between">
               <span className="text-[#64748b]">{isBangla ? "অবস্থা:" : "Status:"}</span>
-              <span className="font-bold text-[#e11d48] uppercase">{status}</span>
+              <span className={cn("font-bold uppercase", currentStatus.thermalText)}>
+                {currentStatus.label}
+              </span>
             </div>
           </div>
 
@@ -148,19 +177,59 @@ export const InvoiceTemplate = forwardRef<HTMLDivElement, InvoiceTemplateProps>(
                 <span>৳{tax.toLocaleString()}</span>
               </div>
             )}
+            {additionalCharges > 0 && (
+              <div className="flex justify-between text-[#0f172a]">
+                <span>{isBangla ? "অতিরিক্ত চার্জ:" : "Additional:"}</span>
+                <span>+৳{additionalCharges.toLocaleString()}</span>
+              </div>
+            )}
             <div className="flex justify-between font-bold text-xs pt-1 border-t border-[#cbd5e1] text-[#0f172a]">
               <span>{isBangla ? "সর্বমোট:" : "NET TOTAL:"}</span>
-              <span>৳{(subtotal - discount + tax).toLocaleString()}</span>
+              <span>৳{netTotal.toLocaleString()}</span>
             </div>
             <div className="flex justify-between text-[#475569]">
               <span>{isBangla ? "পরিশোধ:" : "Paid:"}</span>
-              <span>৳{paidAmount.toLocaleString()}</span>
+              <span className="font-semibold text-[#059669]">৳{paidAmount.toLocaleString()}</span>
             </div>
             <div className="flex justify-between font-semibold text-[#e11d48]">
               <span>{isBangla ? "বকেয়া:" : "Due:"}</span>
               <span>৳{dueAmount.toLocaleString()}</span>
             </div>
+            {changeAmount > 0 && (
+              <div className="flex justify-between text-[#d97706]">
+                <span>{isBangla ? "ফেরত:" : "Change:"}</span>
+                <span>৳{changeAmount.toLocaleString()}</span>
+              </div>
+            )}
           </div>
+
+          {/* Paid in Words in Thermal */}
+          {(inWordsBn || inWordsEn || inWords) && (
+            <div className="pt-1.5 border-t border-dashed border-[#cbd5e1] space-y-0.5 text-[9.5px]">
+              {inWordsBn && (
+                <div className="text-[#334155] leading-tight">
+                  <span className="text-[#64748b] font-medium">
+                    {isBangla ? "পরিশোধ (বাংলা): " : "Paid (BN): "}
+                  </span>
+                  <span className="font-semibold">{inWordsBn}</span>
+                </div>
+              )}
+              {inWordsEn && (
+                <div className="text-[#334155] leading-tight">
+                  <span className="text-[#64748b] font-medium">
+                    {isBangla ? "পরিশোধ (ইংরেজি): " : "Paid (EN): "}
+                  </span>
+                  <span className="italic">{inWordsEn}</span>
+                </div>
+              )}
+              {!inWordsBn && !inWordsEn && inWords && (
+                <div className="text-[#334155] leading-tight">
+                  <span className="text-[#64748b]">{isBangla ? "কথায়: " : "In Words: "}</span>
+                  <span className="italic">{inWords}</span>
+                </div>
+              )}
+            </div>
+          )}
 
           <div className="border-b border-dashed border-[#cbd5e1] my-2" />
 
@@ -227,14 +296,18 @@ export const InvoiceTemplate = forwardRef<HTMLDivElement, InvoiceTemplateProps>(
             {business.name || (isBangla ? "ব্যবসার নাম" : "Business Name")}
           </h2>
           <div className="text-[11px] text-[#64748b] flex items-center justify-center gap-3 flex-wrap">
-            <span className="flex items-center gap-1">
-              <MapPin className="h-3 w-3 shrink-0 text-[#94a3b8]" />
-              {business.address || (isBangla ? "ঠিকানা" : "Address")}
-            </span>
-            <span className="flex items-center gap-1">
-              <Phone className="h-3 w-3 shrink-0 text-[#94a3b8]" />
-              {business.phone || "01XXXXXXXXX"}
-            </span>
+            {business.address && (
+              <span className="flex items-center gap-1">
+                <MapPin className="h-3 w-3 shrink-0 text-[#94a3b8]" />
+                {business.address}
+              </span>
+            )}
+            {business.phone && (
+              <span className="flex items-center gap-1">
+                <Phone className="h-3 w-3 shrink-0 text-[#94a3b8]" />
+                {business.phone}
+              </span>
+            )}
           </div>
         </div>
 
@@ -246,7 +319,7 @@ export const InvoiceTemplate = forwardRef<HTMLDivElement, InvoiceTemplateProps>(
               {isBangla ? "গ্রাহকের তথ্য:" : "Bill To / Customer:"}
             </h3>
             <p className="font-medium text-[#0f172a]">
-              {customer?.name || (isBangla ? "গ্রাহকের নাম" : "Customer Name")}
+              {customer?.name || (isBangla ? "সাধারণ গ্রাহক" : "Walk-in Customer")}
             </p>
             {customer?.phone && (
               <p className="text-[#475569] flex items-center gap-1 text-[10.5px]">
@@ -274,8 +347,13 @@ export const InvoiceTemplate = forwardRef<HTMLDivElement, InvoiceTemplateProps>(
               <span className="text-[#94a3b8] text-[10.5px]">
                 {isBangla ? "স্ট্যাটাস:" : "Status:"}
               </span>
-              <span className="bg-[#fff1f2] text-[#e11d48] font-medium px-1.5 py-0.5 rounded text-[9.5px] border border-[#fecdd3] uppercase">
-                {status}
+              <span
+                className={cn(
+                  "font-medium px-2 py-0.5 rounded text-[9.5px] border uppercase",
+                  currentStatus.bg
+                )}
+              >
+                {currentStatus.label}
               </span>
             </div>
             <p className="text-[#64748b] text-[10.5px]">
@@ -344,24 +422,24 @@ export const InvoiceTemplate = forwardRef<HTMLDivElement, InvoiceTemplateProps>(
               <span>৳{tax.toLocaleString()}</span>
             </div>
           )}
+          {additionalCharges > 0 && (
+            <div className="flex justify-between text-[#475569]">
+              <span>{isBangla ? "অতিরিক্ত চার্জ" : "Additional Charge"}</span>
+              <span>+৳{additionalCharges.toLocaleString()}</span>
+            </div>
+          )}
 
           <div className="flex justify-between font-bold text-[#0f172a] text-sm pt-2 mt-1 border-t border-[#e2e8f0]">
             <span>{isBangla ? "সর্বমোট" : "Grand Total"}</span>
             <span className="text-[#0f172a]">
-              ৳{(subtotal - discount + tax).toLocaleString()}
+              ৳{netTotal.toLocaleString()}
             </span>
           </div>
 
           <div className="pt-1.5 space-y-1 border-t border-[#f1f5f9] text-[10.5px]">
-            {inWords && (
-              <div className="flex justify-between text-[#64748b]">
-                <span>{isBangla ? "কথায়:" : "In Words:"}</span>
-                <span className="italic font-medium text-[#334155]">{inWords}</span>
-              </div>
-            )}
             <div className="flex justify-between text-[#475569]">
               <span>{isBangla ? "পরিশোধিত:" : "Paid Amount:"}</span>
-              <span className="text-[#059669] font-semibold">
+              <span className="text-[#059669] font-semibold text-xs">
                 ৳{paidAmount.toLocaleString()}
               </span>
             </div>
@@ -374,10 +452,46 @@ export const InvoiceTemplate = forwardRef<HTMLDivElement, InvoiceTemplateProps>(
             {changeAmount > 0 && (
               <div className="flex justify-between text-[#475569]">
                 <span>{isBangla ? "ফেরত দেওয়া পরিমাণ:" : "Change Amount:"}</span>
-                <span className="text-[#d97706]">৳{changeAmount.toLocaleString()}</span>
+                <span className="text-[#d97706] font-semibold">৳{changeAmount.toLocaleString()}</span>
               </div>
             )}
           </div>
+
+          {/* Paid in words in both Bangla and English */}
+          {(inWordsBn || inWordsEn || inWords) && (
+            <div className="pt-2 mt-1 border-t border-[#f1f5f9] space-y-1 bg-[#f8fafc] p-2 rounded border border-[#e2e8f0]">
+              {inWordsBn && (
+                <div className="flex flex-col sm:flex-row sm:justify-between text-[10.5px] gap-0.5">
+                  <span className="font-medium text-[#64748b] shrink-0">
+                    {isBangla ? "পরিশোধিত কথায় (বাংলা):" : "Paid in Words (BN):"}
+                  </span>
+                  <span className="font-semibold text-emerald-800 text-right">
+                    {inWordsBn}
+                  </span>
+                </div>
+              )}
+              {inWordsEn && (
+                <div className="flex flex-col sm:flex-row sm:justify-between text-[10.5px] gap-0.5">
+                  <span className="font-medium text-[#64748b] shrink-0">
+                    {isBangla ? "পরিশোধিত কথায় (ইংরেজি):" : "Paid in Words (EN):"}
+                  </span>
+                  <span className="italic font-medium text-emerald-800 text-right">
+                    {inWordsEn}
+                  </span>
+                </div>
+              )}
+              {!inWordsBn && !inWordsEn && inWords && (
+                <div className="flex flex-col sm:flex-row sm:justify-between text-[10.5px] gap-0.5">
+                  <span className="font-medium text-[#64748b] shrink-0">
+                    {isBangla ? "কথায়:" : "In Words:"}
+                  </span>
+                  <span className="italic font-medium text-[#334155] text-right">
+                    {inWords}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Policy */}
