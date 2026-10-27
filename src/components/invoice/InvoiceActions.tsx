@@ -115,7 +115,8 @@ export function useInvoiceActions(data?: InvoiceData) {
       await downloadInvoiceAsPdf(
         invoiceRef.current,
         data?.invoiceNumber || "Invoice",
-        data?.paperSize || "A4"
+        data?.paperSize || "A4",
+        data?.printerType || "normal"
       );
     } catch (error) {
       console.error("PDF Download Error:", error);
@@ -163,11 +164,12 @@ export function InvoiceOffscreen({
       style={{
         position: "fixed",
         top: 0,
-        left: 0,
+        left: "-9999px",
         width: data.printerType === "thermal" ? "320px" : "600px",
         pointerEvents: "none",
-        opacity: 0,
-        zIndex: -100,
+        opacity: 1,
+        visibility: "visible",
+        zIndex: -9999,
         backgroundColor: "#ffffff",
       }}
     >

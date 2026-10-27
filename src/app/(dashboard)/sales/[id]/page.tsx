@@ -194,8 +194,20 @@ function SaleDetailsContent() {
   const grandTotal = Number(
     txData?.total ?? rawSubtotal - totalDiscount + taxVal + additionalChargeVal,
   );
-  const paidAmount = Number(txData?.paidAmount ?? txData?.paid ?? 0);
-  const due = Number(txData?.dueAmount ?? Math.max(0, grandTotal - paidAmount));
+  const rawPaymentsTotal = Array.isArray(txData?.payments)
+    ? txData.payments.reduce((sum: number, p: any) => sum + Number(p.amount || 0), 0)
+    : Array.isArray(txData?.paymentMethods)
+    ? txData.paymentMethods.reduce((sum: number, p: any) => sum + Number(p.amount || 0), 0)
+    : 0;
+
+  const paidAmount = Number(
+    txData?.paidAmount ?? txData?.paid ?? (rawPaymentsTotal > 0 ? rawPaymentsTotal : 0)
+  );
+  const due = Number(
+    txData?.dueAmount !== undefined && txData?.dueAmount !== null
+      ? txData.dueAmount
+      : Math.max(0, grandTotal - paidAmount)
+  );
   const changeReturned = Math.max(0, paidAmount - grandTotal);
 
   const paymentMethod = (txData?.paymentMethod || "cash").toLowerCase();

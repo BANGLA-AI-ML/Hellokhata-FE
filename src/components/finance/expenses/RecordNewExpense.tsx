@@ -2,14 +2,7 @@
 
 import React, { useState } from "react";
 import { format } from "date-fns";
-import {
-  Calendar,
-  Save,
-  Loader2,
-  Upload,
-  Camera,
-  Plus,
-} from "lucide-react";
+import { Calendar, Save, Loader2, Upload, Camera, Plus } from "lucide-react";
 import { Button, Input } from "@/components/ui/premium";
 import { Label } from "@/components/ui/label";
 import {
@@ -93,7 +86,9 @@ export const RecordNewExpense: React.FC<RecordNewExpenseProps> = ({
 
   // Form State
   const [payeeName, setPayeeName] = useState("");
-  const [paymentStatus, setPaymentStatus] = useState<"paid" | "partial" | "unpaid">("paid");
+  const [paymentStatus, setPaymentStatus] = useState<
+    "paid" | "partial" | "unpaid"
+  >("paid");
   const [dueAmount, setDueAmount] = useState("");
   const [amount, setAmount] = useState("");
   const [entryDate, setEntryDate] = useState<Date>(new Date());
@@ -106,20 +101,32 @@ export const RecordNewExpense: React.FC<RecordNewExpenseProps> = ({
   const [receiptFile, setReceiptFile] = useState<File | null>(null);
   const [attachmentName, setAttachmentName] = useState<string | null>(null);
 
-  const selectedCategoryObj = expenseCategories?.find((c: any) => c.id === selectedCategoryId);
+  const selectedCategoryObj = expenseCategories?.find(
+    (c: any) => c.id === selectedCategoryId,
+  );
   const isSalaryCategory = Boolean(
     selectedCategoryObj &&
-      ((selectedCategoryObj.name || selectedCategoryObj.nameEn || "").toLowerCase().includes("salary") ||
-        (selectedCategoryObj.name || selectedCategoryObj.nameEn || "").toLowerCase().includes("wage") ||
-        (selectedCategoryObj.nameBn || "").includes("বেতন"))
+    ((selectedCategoryObj.name || selectedCategoryObj.nameEn || "")
+      .toLowerCase()
+      .includes("salary") ||
+      (selectedCategoryObj.name || selectedCategoryObj.nameEn || "")
+        .toLowerCase()
+        .includes("wage") ||
+      (selectedCategoryObj.nameBn || "").includes("বেতন")),
   );
   const isUtilityCategory = Boolean(
     selectedCategoryObj &&
-      ((selectedCategoryObj.name || selectedCategoryObj.nameEn || "").toLowerCase().includes("utility") ||
-        (selectedCategoryObj.name || selectedCategoryObj.nameEn || "").toLowerCase().includes("electric") ||
-        (selectedCategoryObj.name || selectedCategoryObj.nameEn || "").toLowerCase().includes("bill") ||
-        (selectedCategoryObj.nameBn || "").includes("বিল") ||
-        (selectedCategoryObj.nameBn || "").includes("বিদ্যুৎ"))
+    ((selectedCategoryObj.name || selectedCategoryObj.nameEn || "")
+      .toLowerCase()
+      .includes("utility") ||
+      (selectedCategoryObj.name || selectedCategoryObj.nameEn || "")
+        .toLowerCase()
+        .includes("electric") ||
+      (selectedCategoryObj.name || selectedCategoryObj.nameEn || "")
+        .toLowerCase()
+        .includes("bill") ||
+      (selectedCategoryObj.nameBn || "").includes("বিল") ||
+      (selectedCategoryObj.nameBn || "").includes("বিদ্যুৎ")),
   );
 
   const handleCancelForm = () => {
@@ -183,7 +190,8 @@ export const RecordNewExpense: React.FC<RecordNewExpenseProps> = ({
     }
 
     const parsedAmount = parseFloat(amount);
-    const parsedDueAmount = paymentStatus === "partial" ? parseFloat(dueAmount) || 0 : undefined;
+    const parsedDueAmount =
+      paymentStatus === "partial" ? parseFloat(dueAmount) || 0 : undefined;
     const formattedDate = format(entryDate, "yyyy-MM-dd");
 
     let generatedDescription = expenseNote.trim();
@@ -193,7 +201,9 @@ export const RecordNewExpense: React.FC<RecordNewExpenseProps> = ({
       }`;
     } else if (isUtilityCategory) {
       const utilLabel =
-        UTILITY_TYPES.find((u) => u.value === utilityType)?.[isBangla ? "labelBn" : "labelEn"] || utilityType;
+        UTILITY_TYPES.find((u) => u.value === utilityType)?.[
+          isBangla ? "labelBn" : "labelEn"
+        ] || utilityType;
       generatedDescription = `${utilLabel}${expenseNote.trim() ? ` — ${expenseNote.trim()}` : ""}`;
     } else if (payeeName.trim()) {
       generatedDescription = `${isBangla ? "প্রাপক" : "Payee"}: ${payeeName.trim()}${
@@ -206,9 +216,10 @@ export const RecordNewExpense: React.FC<RecordNewExpenseProps> = ({
       categoryId: selectedCategoryId,
       accountId: selectedAccountId,
       branchId: selectedBranchId,
-      status: paymentStatus,
+      // status: paymentStatus,
       dueAmount: parsedDueAmount,
-      description: generatedDescription || selectedCategoryObj?.nameEn || undefined,
+      description:
+        generatedDescription || selectedCategoryObj?.nameEn || undefined,
       date: formattedDate,
     };
 
@@ -218,7 +229,9 @@ export const RecordNewExpense: React.FC<RecordNewExpenseProps> = ({
           ? selectedCategoryObj?.nameBn || "ব্যয়"
           : selectedCategoryObj?.nameEn || "Expense";
         toast({
-          title: isBangla ? "ব্যয় সফলভাবে সংরক্ষিত হয়েছে" : "Expense Recorded",
+          title: isBangla
+            ? "ব্যয় সফলভাবে সংরক্ষিত হয়েছে"
+            : "Expense Recorded",
           description: isBangla
             ? `৳${toBnNum(parsedAmount.toLocaleString())} (${catName})`
             : `৳${parsedAmount.toLocaleString()} under ${catName}`,
@@ -228,7 +241,9 @@ export const RecordNewExpense: React.FC<RecordNewExpenseProps> = ({
       },
       onError: (err: any) => {
         toast({
-          title: isBangla ? "ব্যয় সংরক্ষণ ব্যর্থ হয়েছে" : "Failed to record expense",
+          title: isBangla
+            ? "ব্যয় সংরক্ষণ ব্যর্থ হয়েছে"
+            : "Failed to record expense",
           description:
             err?.response?.data?.message ||
             err?.message ||
@@ -246,7 +261,7 @@ export const RecordNewExpense: React.FC<RecordNewExpenseProps> = ({
         "space-y-5",
         isModal
           ? "p-1"
-          : "lg:col-span-7 rounded-2xl border border-border/80 bg-card/95 p-6 shadow-sm backdrop-blur-sm"
+          : "lg:col-span-7 rounded-2xl border border-border/80 bg-card/95 p-6 shadow-sm backdrop-blur-sm",
       )}
     >
       {!isModal && (
@@ -263,7 +278,8 @@ export const RecordNewExpense: React.FC<RecordNewExpenseProps> = ({
         <div className="space-y-1.5 w-full">
           <div className="flex items-center justify-between">
             <Label className="text-xs font-semibold text-muted-foreground">
-              {isBangla ? "ক্যাটাগরি" : "Category"} <span className="text-destructive">*</span>
+              {isBangla ? "ক্যাটাগরি" : "Category"}{" "}
+              <span className="text-destructive">*</span>
             </Label>
             <button
               type="button"
@@ -280,7 +296,11 @@ export const RecordNewExpense: React.FC<RecordNewExpenseProps> = ({
             required
           >
             <SelectTrigger className="w-full h-10 text-xs bg-muted/20 border-border">
-              <SelectValue placeholder={isBangla ? "ক্যাটাগরি নির্বাচন করুন" : "Select Category"} />
+              <SelectValue
+                placeholder={
+                  isBangla ? "ক্যাটাগরি নির্বাচন করুন" : "Select Category"
+                }
+              />
             </SelectTrigger>
             <SelectContent className="bg-card border-border max-h-60">
               {expenseCategories?.map((c: any) => (
@@ -292,7 +312,9 @@ export const RecordNewExpense: React.FC<RecordNewExpenseProps> = ({
                         style={{ backgroundColor: c.color }}
                       />
                     )}
-                    <span>{isBangla ? (c.nameBn || c.name) : (c.name || c.nameBn)}</span>
+                    <span>
+                      {isBangla ? c.nameBn || c.name : c.name || c.nameBn}
+                    </span>
                   </div>
                 </SelectItem>
               ))}
@@ -304,11 +326,14 @@ export const RecordNewExpense: React.FC<RecordNewExpenseProps> = ({
         {isSalaryCategory ? (
           <div className="space-y-1.5 w-full">
             <Label className="text-xs font-semibold text-muted-foreground">
-              {isBangla ? "কর্মচারীর নাম" : "Employee Name"} <span className="text-destructive">*</span>
+              {isBangla ? "কর্মচারীর নাম" : "Employee Name"}{" "}
+              <span className="text-destructive">*</span>
             </Label>
             <Input
               type="text"
-              placeholder={isBangla ? "যেমন: মো: রফিকুল ইসলাম" : "e.g. Md. Rafiqul Islam"}
+              placeholder={
+                isBangla ? "যেমন: মো: রফিকুল ইসলাম" : "e.g. Md. Rafiqul Islam"
+              }
               value={employeeName}
               onChange={(e) => setEmployeeName(e.target.value)}
               className="w-full h-10 text-xs bg-muted/20 border-border focus:border-primary"
@@ -318,11 +343,14 @@ export const RecordNewExpense: React.FC<RecordNewExpenseProps> = ({
         ) : isUtilityCategory ? (
           <div className="space-y-1.5 w-full">
             <Label className="text-xs font-semibold text-muted-foreground">
-              {isBangla ? "ইউটিলিটির ধরণ" : "Utility Type"} <span className="text-destructive">*</span>
+              {isBangla ? "ইউটিলিটির ধরণ" : "Utility Type"}{" "}
+              <span className="text-destructive">*</span>
             </Label>
             <Select value={utilityType} onValueChange={setUtilityType} required>
               <SelectTrigger className="w-full h-10 text-xs bg-muted/20 border-border">
-                <SelectValue placeholder={isBangla ? "ধরণ নির্বাচন করুন" : "Select Type"} />
+                <SelectValue
+                  placeholder={isBangla ? "ধরণ নির্বাচন করুন" : "Select Type"}
+                />
               </SelectTrigger>
               <SelectContent className="bg-card border-border">
                 {UTILITY_TYPES.map((u) => (
@@ -340,7 +368,11 @@ export const RecordNewExpense: React.FC<RecordNewExpenseProps> = ({
             </Label>
             <Input
               type="text"
-              placeholder={isBangla ? "যেমন: করিম এন্টারপ্রাইজ / রহিম" : "e.g. Karim Enterprise, Rahim"}
+              placeholder={
+                isBangla
+                  ? "যেমন: করিম এন্টারপ্রাইজ / রহিম"
+                  : "e.g. Karim Enterprise, Rahim"
+              }
               value={payeeName}
               onChange={(e) => setPayeeName(e.target.value)}
               className="w-full h-10 text-xs bg-muted/20 border-border focus:border-primary"
@@ -354,15 +386,30 @@ export const RecordNewExpense: React.FC<RecordNewExpenseProps> = ({
         {/* Payment Method / Account Dropdown */}
         <div className="space-y-1.5 w-full">
           <Label className="text-xs font-semibold text-muted-foreground">
-            {isBangla ? "পেমেন্ট মাধ্যম" : "Payment Method"} <span className="text-destructive">*</span>
+            {isBangla ? "পেমেন্ট মাধ্যম" : "Payment Method"}{" "}
+            <span className="text-destructive">*</span>
           </Label>
-          <Select value={selectedAccountId} onValueChange={setSelectedAccountId} required>
+          <Select
+            value={selectedAccountId}
+            onValueChange={setSelectedAccountId}
+            required
+          >
             <SelectTrigger className="w-full h-10 text-xs bg-muted/20 border-border">
-              <SelectValue placeholder={isBangla ? "পদ্ধতি নির্বাচন করুন" : "Select Payment Method"} />
+              <SelectValue
+                placeholder={
+                  isBangla ? "পদ্ধতি নির্বাচন করুন" : "Select Payment Method"
+                }
+              />
             </SelectTrigger>
             <SelectContent className="bg-card border-border max-h-60">
               {paymentMethodsData?.map((pm: any) => {
-                const labelEn = pm.name || pm.bankName || pm.provider || pm.accountNumber || pm.type || "Account";
+                const labelEn =
+                  pm.name ||
+                  pm.bankName ||
+                  pm.provider ||
+                  pm.accountNumber ||
+                  pm.type ||
+                  "Account";
                 const labelBn = pm.nameBn || labelEn;
                 return (
                   <SelectItem key={pm.id} value={pm.id}>
@@ -384,16 +431,25 @@ export const RecordNewExpense: React.FC<RecordNewExpenseProps> = ({
         {/* Branch Select */}
         <div className="space-y-1.5 w-full">
           <Label className="text-xs font-semibold text-muted-foreground">
-            {isBangla ? "ব্রাঞ্চ / শাখা" : "Branch"} <span className="text-destructive">*</span>
+            {isBangla ? "ব্রাঞ্চ / শাখা" : "Branch"}{" "}
+            <span className="text-destructive">*</span>
           </Label>
-          <Select value={selectedBranchId} onValueChange={setSelectedBranchId} required>
+          <Select
+            value={selectedBranchId}
+            onValueChange={setSelectedBranchId}
+            required
+          >
             <SelectTrigger className="w-full h-10 text-xs bg-muted/20 border-border">
-              <SelectValue placeholder={isBangla ? "ব্রাঞ্চ নির্বাচন করুন" : "Select Branch"} />
+              <SelectValue
+                placeholder={
+                  isBangla ? "ব্রাঞ্চ নির্বাচন করুন" : "Select Branch"
+                }
+              />
             </SelectTrigger>
             <SelectContent className="bg-card border-border max-h-60">
               {branchesData?.map((b: any) => (
                 <SelectItem key={b.id} value={b.id}>
-                  {isBangla ? (b.nameBn || b.name) : b.name}
+                  {isBangla ? b.nameBn || b.name : b.name}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -406,11 +462,21 @@ export const RecordNewExpense: React.FC<RecordNewExpenseProps> = ({
         {/* Payment Status Dropdown */}
         <div className="space-y-1.5 w-full">
           <Label className="text-xs font-semibold text-muted-foreground">
-            {isBangla ? "পেমেন্ট স্ট্যাটাস" : "Payment Status"} <span className="text-destructive">*</span>
+            {isBangla ? "পেমেন্ট স্ট্যাটাস" : "Payment Status"}{" "}
+            <span className="text-destructive">*</span>
           </Label>
-          <Select value={paymentStatus} onValueChange={(v: "paid" | "partial" | "unpaid") => setPaymentStatus(v)}>
+          <Select
+            value={paymentStatus}
+            onValueChange={(v: "paid" | "partial" | "unpaid") =>
+              setPaymentStatus(v)
+            }
+          >
             <SelectTrigger className="w-full h-10 text-xs bg-muted/20 border-border">
-              <SelectValue placeholder={isBangla ? "স্ট্যাটাস নির্বাচন করুন" : "Select Status"} />
+              <SelectValue
+                placeholder={
+                  isBangla ? "স্ট্যাটাস নির্বাচন করুন" : "Select Status"
+                }
+              />
             </SelectTrigger>
             <SelectContent className="bg-card border-border">
               <SelectItem value="paid">
@@ -442,7 +508,11 @@ export const RecordNewExpense: React.FC<RecordNewExpenseProps> = ({
           </Label>
           <Input
             type="text"
-            placeholder={isBangla ? "ভাউচার / রসিদের বিবরণ (ঐচ্ছিক)" : "Voucher / receipt details (optional)"}
+            placeholder={
+              isBangla
+                ? "ভাউচার / রসিদের বিবরণ (ঐচ্ছিক)"
+                : "Voucher / receipt details (optional)"
+            }
             value={expenseNote}
             onChange={(e) => setExpenseNote(e.target.value)}
             className="w-full h-10 text-xs bg-muted/20 border-border"
@@ -456,7 +526,8 @@ export const RecordNewExpense: React.FC<RecordNewExpenseProps> = ({
           {/* Amount / Paid Amount */}
           <div className="space-y-1.5 w-full">
             <Label className="text-xs font-semibold text-muted-foreground">
-              {isBangla ? "পরিশোধিত পরিমাণ" : "Paid Amount"} <span className="text-destructive">*</span>
+              {isBangla ? "পরিশোধিত পরিমাণ" : "Paid Amount"}{" "}
+              <span className="text-destructive">*</span>
             </Label>
             <div className="relative flex items-center w-full">
               <span className="absolute left-3 text-sm font-bold text-muted-foreground select-none">
@@ -477,7 +548,8 @@ export const RecordNewExpense: React.FC<RecordNewExpenseProps> = ({
           {/* Due Amount */}
           <div className="space-y-1.5 w-full">
             <Label className="text-xs font-semibold text-amber-500">
-              {isBangla ? "বকেয়া পরিমাণ" : "Due Amount"} <span className="text-destructive">*</span>
+              {isBangla ? "বকেয়া পরিমাণ" : "Due Amount"}{" "}
+              <span className="text-destructive">*</span>
             </Label>
             <div className="relative flex items-center w-full">
               <span className="absolute left-3 text-sm font-bold text-amber-500 select-none">
@@ -498,7 +570,8 @@ export const RecordNewExpense: React.FC<RecordNewExpenseProps> = ({
           {/* Date Field with Popover and Calendar */}
           <div className="space-y-1.5 w-full">
             <Label className="text-xs font-semibold text-muted-foreground">
-              {isBangla ? "তারিখ" : "Date"} <span className="text-destructive">*</span>
+              {isBangla ? "তারিখ" : "Date"}{" "}
+              <span className="text-destructive">*</span>
             </Label>
             <Popover>
               <PopoverTrigger asChild>
@@ -513,13 +586,16 @@ export const RecordNewExpense: React.FC<RecordNewExpenseProps> = ({
                         ? formatBnDate(entryDate)
                         : format(entryDate, "dd MMM yyyy")
                       : isBangla
-                      ? "তারিখ নির্বাচন করুন"
-                      : "Select date"}
+                        ? "তারিখ নির্বাচন করুন"
+                        : "Select date"}
                   </span>
                   <Calendar className="h-4 w-4 text-muted-foreground shrink-0" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-auto p-0 border-border bg-card shadow-lg" align="start">
+              <PopoverContent
+                className="w-auto p-0 border-border bg-card shadow-lg"
+                align="start"
+              >
                 <CalendarPicker
                   mode="single"
                   selected={entryDate}
@@ -535,7 +611,8 @@ export const RecordNewExpense: React.FC<RecordNewExpenseProps> = ({
           {/* Unpaid Amount */}
           <div className="space-y-1.5 w-full">
             <Label className="text-xs font-semibold text-rose-500">
-              {isBangla ? "অপরিশোধিত পরিমাণ" : "Unpaid Amount"} <span className="text-destructive">*</span>
+              {isBangla ? "অপরিশোধিত পরিমাণ" : "Unpaid Amount"}{" "}
+              <span className="text-destructive">*</span>
             </Label>
             <div className="relative flex items-center w-full">
               <span className="absolute left-3 text-sm font-bold text-rose-500 select-none">
@@ -556,7 +633,8 @@ export const RecordNewExpense: React.FC<RecordNewExpenseProps> = ({
           {/* Date Field with Popover and Calendar */}
           <div className="space-y-1.5 w-full">
             <Label className="text-xs font-semibold text-muted-foreground">
-              {isBangla ? "তারিখ" : "Date"} <span className="text-destructive">*</span>
+              {isBangla ? "তারিখ" : "Date"}{" "}
+              <span className="text-destructive">*</span>
             </Label>
             <Popover>
               <PopoverTrigger asChild>
@@ -571,13 +649,16 @@ export const RecordNewExpense: React.FC<RecordNewExpenseProps> = ({
                         ? formatBnDate(entryDate)
                         : format(entryDate, "dd MMM yyyy")
                       : isBangla
-                      ? "তারিখ নির্বাচন করুন"
-                      : "Select date"}
+                        ? "তারিখ নির্বাচন করুন"
+                        : "Select date"}
                   </span>
                   <Calendar className="h-4 w-4 text-muted-foreground shrink-0" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-auto p-0 border-border bg-card shadow-lg" align="start">
+              <PopoverContent
+                className="w-auto p-0 border-border bg-card shadow-lg"
+                align="start"
+              >
                 <CalendarPicker
                   mode="single"
                   selected={entryDate}
@@ -593,7 +674,8 @@ export const RecordNewExpense: React.FC<RecordNewExpenseProps> = ({
           {/* Amount Field with Prefix */}
           <div className="space-y-1.5 w-full">
             <Label className="text-xs font-semibold text-muted-foreground">
-              {isBangla ? "পরিমাণ" : "Amount"} <span className="text-destructive">*</span>
+              {isBangla ? "পরিমাণ" : "Amount"}{" "}
+              <span className="text-destructive">*</span>
             </Label>
             <div className="relative flex items-center w-full">
               <span className="absolute left-3 text-sm font-bold text-muted-foreground select-none">
@@ -614,7 +696,8 @@ export const RecordNewExpense: React.FC<RecordNewExpenseProps> = ({
           {/* Date Field with Popover and Calendar */}
           <div className="space-y-1.5 w-full">
             <Label className="text-xs font-semibold text-muted-foreground">
-              {isBangla ? "তারিখ" : "Date"} <span className="text-destructive">*</span>
+              {isBangla ? "তারিখ" : "Date"}{" "}
+              <span className="text-destructive">*</span>
             </Label>
             <Popover>
               <PopoverTrigger asChild>
@@ -629,13 +712,16 @@ export const RecordNewExpense: React.FC<RecordNewExpenseProps> = ({
                         ? formatBnDate(entryDate)
                         : format(entryDate, "dd MMM yyyy")
                       : isBangla
-                      ? "তারিখ নির্বাচন করুন"
-                      : "Select date"}
+                        ? "তারিখ নির্বাচন করুন"
+                        : "Select date"}
                   </span>
                   <Calendar className="h-4 w-4 text-muted-foreground shrink-0" />
                 </Button>
               </PopoverTrigger>
-              <PopoverContent className="w-auto p-0 border-border bg-card shadow-lg" align="start">
+              <PopoverContent
+                className="w-auto p-0 border-border bg-card shadow-lg"
+                align="start"
+              >
                 <CalendarPicker
                   mode="single"
                   selected={entryDate}
@@ -695,7 +781,9 @@ export const RecordNewExpense: React.FC<RecordNewExpenseProps> = ({
               setAttachmentName("voucher_camera_photo.jpg");
               toast({
                 title: isBangla ? "ছবি তোলা হয়েছে" : "Photo Captured",
-                description: isBangla ? "রসিদের ছবি সফলভাবে গৃহীত।" : "Receipt image snapped successfully.",
+                description: isBangla
+                  ? "রসিদের ছবি সফলভাবে গৃহীত।"
+                  : "Receipt image snapped successfully.",
               });
             }}
             className="sm:col-span-4 h-11 px-4 rounded-xl border border-border/80 bg-card hover:bg-muted/40 text-xs font-medium text-foreground flex items-center justify-center gap-2 transition-colors cursor-pointer"

@@ -24,11 +24,15 @@ export default function WarehouseOverviewPage() {
   const router = useRouter();
 
   // API Hook
-  const { data: warehouses, isLoading: isWarehousesLoading } = useGetWarehouses();
+  const { data: warehouses, isLoading: isWarehousesLoading } =
+    useGetWarehouses();
 
   // State Management
-  const [transfers, setTransfers] = useState<WarehouseTransfer[]>(MOCK_TRANSFERS);
-  const [selectedWarehouse, setSelectedWarehouse] = useState<Warehouse | null>(null);
+  const [transfers, setTransfers] =
+    useState<WarehouseTransfer[]>(MOCK_TRANSFERS);
+  const [selectedWarehouse, setSelectedWarehouse] = useState<Warehouse | null>(
+    null,
+  );
   const [selectedBranchId, setSelectedBranchId] = useState<string>("all");
 
   // Details Modal State
@@ -38,20 +42,32 @@ export default function WarehouseOverviewPage() {
   // Modal State
   const [isNewModalOpen, setIsNewModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
-  const [editingWarehouse, setEditingWarehouse] = useState<Warehouse | null>(null);
+  const [editingWarehouse, setEditingWarehouse] = useState<Warehouse | null>(
+    null,
+  );
 
   // Branch Filtered Warehouses
-  const displayedWarehouses = selectedBranchId === "all"
-    ? warehouses
-    : warehouses.filter((w) => w.branchId === selectedBranchId);
-
+  const displayedWarehouses =
+    selectedBranchId === "all"
+      ? warehouses
+      : warehouses.filter((w) => w.branchId === selectedBranchId);
 
   const handleOpenNewModal = () => {
     setIsNewModalOpen(true);
   };
   // CSV Export Helper
   const handleExportCsv = () => {
-    const headers = ["Name", "Code", "Type", "Branch", "Manager", "City", "Status", "Stock Value", "Available Units"];
+    const headers = [
+      "Name",
+      "Code",
+      "Type",
+      "Branch",
+      "Manager",
+      "City",
+      "Status",
+      "Stock Value",
+      "Available Units",
+    ];
     const rows = warehouses.map((w) => [
       `"${w.name}"`,
       `"${w.code}"`,
@@ -64,15 +80,24 @@ export default function WarehouseOverviewPage() {
       w.totalStockUnits,
     ]);
 
-    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
+    const csvContent =
+      "data:text/csv;charset=utf-8," +
+      [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `Hellokhata_Warehouses_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute(
+      "download",
+      `Hellokhata_Warehouses_${new Date().toISOString().slice(0, 10)}.csv`,
+    );
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    toast.success(isBangla ? "ওয়্যারহাউস ডেটা CSV ফাইল হিসাবে এক্সপোর্ট হয়েছে!" : "Warehouses exported to CSV file!");
+    toast.success(
+      isBangla
+        ? "ওয়্যারহাউস ডেটা CSV ফাইল হিসাবে এক্সপোর্ট হয়েছে!"
+        : "Warehouses exported to CSV file!",
+    );
   };
 
   const handleOpenEditModal = () => {
@@ -80,7 +105,6 @@ export default function WarehouseOverviewPage() {
   };
   return (
     <div className="space-y-5 pb-12">
-
       {/* 2. Compact Header with Switchers & Overflow Action Menu */}
       <WarehouseHeader
         warehouses={warehouses}
@@ -90,9 +114,15 @@ export default function WarehouseOverviewPage() {
         onSelectWarehouse={setSelectedWarehouse}
         onOpenNewModal={handleOpenNewModal}
         onOpenEditModal={handleOpenEditModal}
-        onNavigateTransfer={() => router.push("/inventory/warehouse/transfers/new")}
+        onNavigateTransfer={() =>
+          router.push("/inventory/warehouse/transfers/new")
+        }
         onExportCsv={handleExportCsv}
-        onImportModal={() => toast.info(isBangla ? "CSV ইম্পোর্ট মডিউল..." : "Opening CSV import wizard...")}
+        onImportModal={() =>
+          toast.info(
+            isBangla ? "CSV ইম্পোর্ট মডিউল..." : "Opening CSV import wizard...",
+          )
+        }
         isBangla={isBangla}
       />
 
@@ -111,14 +141,12 @@ export default function WarehouseOverviewPage() {
       />
 
       {/* 5. Recent Stock Transfers Log */}
-      <StockTransferTable
+      {/* <StockTransferTable
         transfers={transfers}
         onNavigateNewTransfer={() => router.push("/inventory/warehouse/transfers/new")}
         onNavigateAllTransfers={() => router.push("/inventory/warehouse/transfers")}
         isBangla={isBangla}
-      />
-
- 
+      /> */}
 
       {/* WAREHOUSE DETAILS MODAL */}
       <WarehouseDetailsModal
