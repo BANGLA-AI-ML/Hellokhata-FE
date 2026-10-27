@@ -4,10 +4,9 @@ import { toast } from "sonner";
 import { erpApiEndpoint } from "@/lib/api-url";
 
 const NotificatoinProvider = ({ children }: { children: React.ReactNode }) => {
-
   useEffect(() => {
     const eventSource = new EventSource(
-      erpApiEndpoint("api/notifications/stream"),
+      erpApiEndpoint(`/notifications/stream`),
       {
         withCredentials: true,
       },
@@ -15,7 +14,7 @@ const NotificatoinProvider = ({ children }: { children: React.ReactNode }) => {
 
     eventSource.onmessage = (event) => {
       try {
-        const notification = JSON.parse(event.data); 
+        const notification = JSON.parse(event.data);
         toast(`🔔 ${notification.title}\n${notification.message}`);
       } catch (error) {
         console.error("Parse error:", error);

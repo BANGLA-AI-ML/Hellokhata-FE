@@ -1,6 +1,6 @@
 import axios from "axios";
 import { toast } from "sonner";
-import {  ERP_API_ORIGIN } from "@/lib/api-url";
+import { ERP_API_ORIGIN } from "./api-url";
 
 
 const client = axios.create({
