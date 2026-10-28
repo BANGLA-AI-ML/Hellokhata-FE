@@ -27,9 +27,6 @@ function ResetPasswordContent() {
 
   const { phone: storedPhone, otp: storedOtp } = useForgotPasswordStore();
   const phone = searchParams.get("phone") || storedPhone || "";
-  const initialOtp = searchParams.get("otp") || storedOtp || "";
-
-  const [otp, setOtp] = useState(initialOtp);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -46,12 +43,12 @@ function ResetPasswordContent() {
       return;
     }
 
-    if (!otp || otp.length !== 6) {
-      toast.error("Invalid reset code", {
-        description: "Please enter the 6-digit reset code sent to your phone",
-      });
-      return;
-    }
+    // if (!otp || otp.length !== 6) {
+    //   toast.error("Invalid reset code", {
+    //     description: "Please enter the 6-digit reset code sent to your phone",
+    //   });
+    //   return;
+    // }
 
     if (!password || password.length < 8) {
       toast.error("Invalid password", {
@@ -266,7 +263,6 @@ function ResetPasswordContent() {
                 type="submit"
                 disabled={
                   isPending ||
-                  otp.length !== 6 ||
                   password.length < 8 ||
                   password !== confirmPassword
                 }
