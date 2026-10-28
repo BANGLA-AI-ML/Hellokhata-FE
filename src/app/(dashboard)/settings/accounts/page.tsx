@@ -45,7 +45,6 @@ export default function AccountSettingsPage() {
   const [personalForm, setPersonalForm] = useState({
     name: user?.name || "",
     email: user?.email || "",
-    phone: user?.phone || "",
   });
   const [isEditingPersonal, setIsEditingPersonal] = useState(false);
 
@@ -56,7 +55,7 @@ export default function AccountSettingsPage() {
     phone: business?.phone || "",
     address: business?.address || "",
   });
-  
+
   const [isEditingBusiness, setIsEditingBusiness] = useState(false);
 
   // Sync with sessionStore on load when not actively editing
@@ -65,7 +64,6 @@ export default function AccountSettingsPage() {
       setPersonalForm({
         name: user?.name || "",
         email: user?.email || "",
-        phone: user?.phone || "",
       });
       setPreviewImage((user as any)?.image || null);
     }
@@ -104,7 +102,6 @@ export default function AccountSettingsPage() {
     setPersonalForm({
       name: user?.name || "",
       email: user?.email || "",
-      phone: user?.phone || "",
     });
     setPreviewImage((user as any)?.image || null);
     if (fileInputRef.current) {
@@ -312,8 +309,8 @@ export default function AccountSettingsPage() {
             </Label>
             <Input
               type="text"
-              disabled={!isEditingPersonal}
-              value={personalForm.phone}
+              disabled={true}
+              value={user?.phone || ""}
               onChange={(e) =>
                 setPersonalForm((prev) => ({ ...prev, phone: e.target.value }))
               }

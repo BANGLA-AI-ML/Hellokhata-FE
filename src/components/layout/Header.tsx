@@ -430,9 +430,9 @@ export function Header({ onOpenCommandPalette, onOpenVoice }: HeaderProps) {
             </DropdownMenuLabel>
             <DropdownMenuSeparator className="bg-border-subtle" />
             <DropdownMenuItem asChild className="cursor-pointer hover:bg-muted focus:bg-muted">
-              <a href="/settings#profile" className="flex items-center gap-2">
+              <Link href="/settings/accounts" className="flex items-center gap-2">
                 <span>{t('settings.profile')}</span>
-              </a>
+              </Link>
             </DropdownMenuItem>
 
             <DropdownMenuItem asChild className="cursor-pointer hover:bg-muted focus:bg-muted">

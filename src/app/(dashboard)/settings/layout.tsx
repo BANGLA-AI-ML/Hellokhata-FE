@@ -17,6 +17,8 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useLogout } from '@/hooks/api/useUser';
+import { toast } from 'sonner';
 
 export default function Layout({
   children,
@@ -27,7 +29,7 @@ export default function Layout({
   const { t, isBangla, changeLanguage } = useAppTranslation();
   const { theme, setTheme, language } = useUiStore();
   const logout = useSessionStore((state) => state.logout);
-
+  const { mutate: logoutMutate } = useLogout()
   // Settings items consolidated for top tab navigation
   const settingsItems = [
     { id: 'profile', labelEn: 'Account Settings', labelBn: 'অ্যাকাউন্ট সেটিংস', href: '/settings/accounts', icon: User },
@@ -37,6 +39,12 @@ export default function Layout({
     { id: 'connected-devices', labelEn: 'Connected Devices', labelBn: 'সংযুক্ত ডিভাইস', href: '/settings/connected-devices', icon: Laptop, isPro: true },
     { id: 'inventory-settings', labelEn: 'Inventory Settings', labelBn: 'ইনভেন্টরি সেটিংস', href: '/settings/inventory', icon: Laptop, isPro: true },
   ];
+
+  const handleLogout = () => {
+    logoutMutate()
+    logout();
+    toast.success(isBangla ? 'লগআউট হয়েছে' : 'Logged out')
+  };
 
   return (
     <div className="space-y-6">
@@ -89,7 +97,7 @@ export default function Layout({
 
             {/* Logout Button */}
             <button
-              onClick={logout}
+              onClick={handleLogout}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium text-destructive hover:bg-destructive/10 border border-transparent hover:border-destructive/20 transition-all cursor-pointer"
             >
               <LogOut className="h-3.5 w-3.5" />
