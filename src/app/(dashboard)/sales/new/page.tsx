@@ -428,10 +428,10 @@ function NewSaleContent() {
     return Math.max(
       0,
       rawSubtotal -
-        mobileDiscountAmount +
-        totalTax +
-        vatVal +
-        additionalChargeVal,
+      mobileDiscountAmount +
+      totalTax +
+      vatVal +
+      additionalChargeVal,
     );
   }, [
     rawSubtotal,
@@ -640,12 +640,12 @@ function NewSaleContent() {
     const costPrice = batch?.costPrice || product.costPrice || 0;
     const taxRate = Number(
       batch?.taxRate ??
-        batch?.taxPercent ??
-        product?.taxRate ??
-        product?.taxPercent ??
-        product?.taxCategory?.rate ??
-        product?.tax ??
-        0,
+      batch?.taxPercent ??
+      product?.taxRate ??
+      product?.taxPercent ??
+      product?.taxCategory?.rate ??
+      product?.tax ??
+      0,
     );
 
     setSelectedItems((prev) => {
@@ -983,12 +983,12 @@ function NewSaleContent() {
     const costPrice = batch?.costPrice || product.costPrice || 0;
     const taxRate = Number(
       batch?.taxRate ??
-        batch?.taxPercent ??
-        product?.taxRate ??
-        product?.taxPercent ??
-        product?.taxCategory?.rate ??
-        product?.tax ??
-        0,
+      batch?.taxPercent ??
+      product?.taxRate ??
+      product?.taxPercent ??
+      product?.taxCategory?.rate ??
+      product?.tax ??
+      0,
     );
 
     setSelectedItems((prev) => {
@@ -1097,13 +1097,13 @@ function NewSaleContent() {
     const effectivePayments =
       paymentList.length > 0
         ? paymentList.map((p) => ({
-            paymentId:
-              p.accountId ||
-              accounts.find((a: any) => a.type === p.method)?.id ||
-              p.id,
-            paymentType: p.method,
-            amount: p.amount || 0,
-          }))
+          paymentId:
+            p.accountId ||
+            accounts.find((a: any) => a.type === p.method)?.id ||
+            p.id,
+          paymentType: p.method,
+          amount: p.amount || 0,
+        }))
         : [];
 
     const payload = {
@@ -1294,24 +1294,24 @@ function NewSaleContent() {
                           </span>
                           {Number(
                             product.taxRate ??
-                              product.taxPercent ??
-                              product.tax ??
-                              0,
+                            product.taxPercent ??
+                            product.tax ??
+                            0,
                           ) > 0 && (
-                            <>
-                              <span>•</span>
-                              <span className="text-amber-600 dark:text-amber-400 font-medium">
-                                Tax:{" "}
-                                {Number(
-                                  product.taxRate ??
+                              <>
+                                <span>•</span>
+                                <span className="text-amber-600 dark:text-amber-400 font-medium">
+                                  Tax:{" "}
+                                  {Number(
+                                    product.taxRate ??
                                     product.taxPercent ??
                                     product.tax ??
                                     0,
-                                )}
-                                %
-                              </span>
-                            </>
-                          )}
+                                  )}
+                                  %
+                                </span>
+                              </>
+                            )}
                         </div>
                       </div>
                     </div>
@@ -1375,11 +1375,11 @@ function NewSaleContent() {
                         : null;
                       const bTax = Number(
                         batch?.taxRate ??
-                          batch?.taxPercent ??
-                          selectedProductForBatch?.taxRate ??
-                          selectedProductForBatch?.taxPercent ??
-                          selectedProductForBatch?.tax ??
-                          0,
+                        batch?.taxPercent ??
+                        selectedProductForBatch?.taxRate ??
+                        selectedProductForBatch?.taxPercent ??
+                        selectedProductForBatch?.tax ??
+                        0,
                       );
 
                       return (
@@ -1604,11 +1604,11 @@ function NewSaleContent() {
           </div>
         </div>
 
-        {/* 75% / 25% Split Layout Container */}
+        {/* 70% / 30% Split Layout Container */}
         <div className="flex flex-col lg:flex-row gap-4 sm:gap-6 items-start w-full">
           {/* left side */}
           {/* Row 3 Layout: Notes, Attachments — stacked vertically */}
-          <div className="w-full flex flex-col gap-4 sm:gap-5 bg-card border border-border/50 rounded-xl p-3.5 sm:p-5 shadow-sm">
+          <div className="w-full lg:flex-1 min-w-0 flex flex-col gap-4 sm:gap-5 bg-card border border-border/50 rounded-xl p-3.5 sm:p-5 shadow-sm">
             {/* Row 2: Billing Items Table (Desktop & Mid Screens) */}
             <div className="hidden md:block w-full border border-border rounded-xl bg-card overflow-x-auto shadow-sm">
               <Table>
@@ -1687,7 +1687,7 @@ function NewSaleContent() {
                           </TableCell>
 
                           {/* Product Name */}
-                          <TableCell className="px-4 py-3 align-middle font-medium max-w-[180px] md:max-w-[220px] lg:max-w-[280px] xl:max-w-[360px] 2xl:max-w-[420px] min-w-0">
+                          <TableCell className="px-4 py-3 align-middle font-medium max-w-[150px] md:max-w-[120px] min-w-0">
                             {item.itemName ? (
                               <div className="min-w-0 max-w-full">
                                 <Tooltip>
@@ -1740,16 +1740,14 @@ function NewSaleContent() {
                           {/* Rate */}
                           <TableCell className="px-4 py-3 align-middle">
                             <div className="relative flex items-center">
-                              <span className="absolute left-3 text-xs text-muted-foreground font-medium">
-                                Tk.
-                              </span>
+
                               <Input
                                 type="number"
                                 value={item.unitPrice || ""}
                                 onChange={(e) =>
                                   handleRateChange(item.id, e.target.value)
                                 }
-                                className="pl-9 bg-background/30 h-9 border-input focus:ring-1 focus-visible:ring-1"
+                                className="min-w-16 bg-background/30 h-9 border-input focus:ring-1 focus-visible:ring-1"
                                 min="0"
                               />
                             </div>
@@ -2042,8 +2040,8 @@ function NewSaleContent() {
             </div>
           </div>
 
-          {/* Right Side: Sticky Order Details Card (25% on Desktop) */}
-          <div className="w-full lg:flex-[1] lg:min-w-[460px] lg:max-w-[320px] lg:sticky lg:top-6">
+          {/* Right Side: Sticky Order Details Card (30% on Desktop) */}
+          <div className="w-full lg:w-[30%] lg:flex-none lg:sticky lg:top-6">
             <div className="bg-card border border-border/80 rounded-2xl shadow-md p-4 sm:p-6 space-y-4 sm:space-y-5">
               <h2 className="text-lg font-bold tracking-tight text-foreground border-b border-border/50 pb-2">
                 {isBangla ? "অর্ডার সারাংশ" : "Order Summary"}
@@ -2227,7 +2225,7 @@ function NewSaleContent() {
                   {(() => {
                     const activePayment = splitMode
                       ? payments.find((p) => p.method === activeSplitMethod) ||
-                        payments[0]
+                      payments[0]
                       : payments[0];
 
                     if (!activePayment) return null;
@@ -2314,30 +2312,30 @@ function NewSaleContent() {
                         {!["cash", "bank", "mobile_banking"].includes(
                           p.method,
                         ) && (
-                          <div className="mb-3">
-                            <div className="flex items-center bg-background/50 rounded-xl border border-border/60 px-3.5 py-2 focus-within:border-primary">
-                              <span className="text-muted-foreground text-sm mr-1.5">
-                                {"\u09F3"}
-                              </span>
-                              <input
-                                type="number"
-                                min={0}
-                                max={maxAllowedForActive}
-                                step="any"
-                                value={p.amount || ""}
-                                onChange={(e) =>
-                                  handlePaymentFieldChange(
-                                    p.id,
-                                    "amount",
-                                    parseFloat(e.target.value) || 0,
-                                  )
-                                }
-                                className="bg-transparent text-foreground text-sm font-mono outline-none w-full"
-                                placeholder={isBangla ? "পরিমাণ" : "Amount"}
-                              />
+                            <div className="mb-3">
+                              <div className="flex items-center bg-background/50 rounded-xl border border-border/60 px-3.5 py-2 focus-within:border-primary">
+                                <span className="text-muted-foreground text-sm mr-1.5">
+                                  {"\u09F3"}
+                                </span>
+                                <input
+                                  type="number"
+                                  min={0}
+                                  max={maxAllowedForActive}
+                                  step="any"
+                                  value={p.amount || ""}
+                                  onChange={(e) =>
+                                    handlePaymentFieldChange(
+                                      p.id,
+                                      "amount",
+                                      parseFloat(e.target.value) || 0,
+                                    )
+                                  }
+                                  className="bg-transparent text-foreground text-sm font-mono outline-none w-full"
+                                  placeholder={isBangla ? "পরিমাণ" : "Amount"}
+                                />
+                              </div>
                             </div>
-                          </div>
-                        )}
+                          )}
 
                         {/* Fields for Cash */}
                         {p.method === "cash" && (
@@ -3252,7 +3250,7 @@ function NewSaleContent() {
                 className={cn(
                   "w-full text-left p-3 hover:bg-muted/50 transition-colors flex items-center justify-between text-xs",
                   selectedParty?.id === party.id &&
-                    "bg-primary/10 font-semibold text-primary",
+                  "bg-primary/10 font-semibold text-primary",
                 )}
               >
                 <div>
@@ -3409,7 +3407,7 @@ function NewSaleContent() {
             {(() => {
               const activePayment = splitMode
                 ? payments.find((p) => p.method === activeSplitMethod) ||
-                  payments[0]
+                payments[0]
                 : payments[0];
               if (!activePayment) return null;
 
