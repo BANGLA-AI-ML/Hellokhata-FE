@@ -1,4 +1,4 @@
-import { forgotPassword, loginUser, registerUser, resendOTP, resetPassword, verifyForgetOTP, verifyOTP } from "@/services/user.services"
+import { forgotPassword, loginUser, logoutUser, registerUser, resendOTP, resetPassword, verifyForgetOTP, verifyOTP } from "@/services/user.services"
 import { useMutation } from "@tanstack/react-query"
 
 export const useRegisterUser = () => {
@@ -45,5 +45,17 @@ export const useVerifyForgetOTP = () => {
 export const useResetPassword = () => {
     return useMutation({
         mutationFn: resetPassword
+    })
+};
+
+
+export const useLogout = () => {
+    return useMutation({
+        mutationFn: logoutUser,
+        onSuccess(data) {
+            if (data.success) {
+                localStorage.removeItem('hello-khata-session');
+            }
+        }
     })
 }

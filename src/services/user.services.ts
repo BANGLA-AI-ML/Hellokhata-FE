@@ -42,4 +42,9 @@ export const verifyForgetOTP = async (otp: string) => {
 export const resetPassword = async (newPassword: string) => {
   const res = await client.post("/api/auth/reset-password", { newPassword });
   return res.data;
-}
+};
+
+export const logoutUser = async () => {
+  const res = await client.post("/api/auth/logout");
+  return res.data;
+};

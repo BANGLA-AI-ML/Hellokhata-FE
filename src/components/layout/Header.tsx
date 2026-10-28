@@ -25,6 +25,7 @@ import { BranchSwitcher, BackButton, ThemeToggle } from '@/components/common';
 import { useGetMyFeatures } from '@/hooks/api/useFeaturesPlan';
 import Link from 'next/link';
 import AIChatWidget from '../AIWidget';
+import { useLogout } from '@/hooks/api/useUser';
 
 interface HeaderProps {
   onOpenCommandPalette?: () => void;
@@ -33,24 +34,26 @@ interface HeaderProps {
 
 export function Header({ onOpenCommandPalette, onOpenVoice }: HeaderProps) {
 
-  const { user, logout } = useSessionStore();
+  const { user } = useSessionStore();
+  const { mutate: logoutMutate } = useLogout();
+  const { logout } = useSessionStore();
   const { setMobileMenuOpen, unreadNotifications, sidebarCollapsed } = useUiStore();
   const business = useBusiness()
 
   const { t, isBangla, changeLanguage } = useAppTranslation();
   const { data: notificationsData } = useNotifications();
-  
-  const {data: featuresData,isLoading:isLoadingFeatures} = useGetMyFeatures();
-  const plan =  featuresData && featuresData?.plan
+
+  const { data: featuresData, isLoading: isLoadingFeatures } = useGetMyFeatures();
+  const plan = featuresData && featuresData?.plan
   const notifications = Array.isArray(notificationsData)
-    ? notificationsData 
+    ? notificationsData
     : (Array.isArray((notificationsData as any)?.data) ? (notificationsData as any).data : []);
 
   const [localNotifications, setLocalNotifications] = useState<any[]>([]);
   const [filter, setFilter] = useState<'all' | 'read' | 'unread'>('all');
 
   const { mutate: readAllNotifications, isPending: isReadingAll } = useReadAllNotifications();
-  const {mutate: markAsReadNotification} = useMarkAsReadNotification();
+  const { mutate: markAsReadNotification } = useMarkAsReadNotification();
   useEffect(() => {
     if (notifications) {
       setLocalNotifications(notifications);
@@ -58,16 +61,16 @@ export function Header({ onOpenCommandPalette, onOpenVoice }: HeaderProps) {
   }, [notificationsData]);
 
   const handleMarkAsRead = (id: string) => {
-  markAsReadNotification(id,{
-    onSuccess: data =>{
-      if(data.success){
-        setLocalNotifications(prev =>
-      prev.map(n => n.id === id ? { ...n, read: true } : n)
-    );
+    markAsReadNotification(id, {
+      onSuccess: data => {
+        if (data.success) {
+          setLocalNotifications(prev =>
+            prev.map(n => n.id === id ? { ...n, read: true } : n)
+          );
+        }
       }
-    }
 
-  })
+    })
   };
 
   const handleReadAll = () => {
@@ -78,6 +81,10 @@ export function Header({ onOpenCommandPalette, onOpenVoice }: HeaderProps) {
     });
   };
 
+  const handleLogout = () => {
+    logoutMutate();
+    logout();
+  }
   const unreadCount = localNotifications.filter(n => !n.isRead).length;
 
   const filteredNotifications = localNotifications.filter(n => {
@@ -87,10 +94,10 @@ export function Header({ onOpenCommandPalette, onOpenVoice }: HeaderProps) {
   });
 
   const [scrolled, setScrolled] = useState(false);
-  
+
   // Use useSyncExternalStore for safe client-side only rendering
   const mounted = useSyncExternalStore(
-    () => () => {},
+    () => () => { },
     () => true,
     () => false
   );
@@ -126,15 +133,15 @@ export function Header({ onOpenCommandPalette, onOpenVoice }: HeaderProps) {
 
 
   return (
-    <header 
+    <header
       className={cn(
         "fixed top-0 right-0 z-30",
         "left-0 md:left-64",
         sidebarCollapsed && "md:left-16",
         "hidden md:flex h-16 items-center gap-3 px-4 md:px-6",
         "transition-all duration-300 ease-smooth",
-        scrolled 
-          ? "bg-background/95 backdrop-blur-xl border-b border-border shadow-sm" 
+        scrolled
+          ? "bg-background/95 backdrop-blur-xl border-b border-border shadow-sm"
           : "bg-background/90 backdrop-blur-md border-b border-border-subtle"
       )}
     >
@@ -160,8 +167,8 @@ export function Header({ onOpenCommandPalette, onOpenVoice }: HeaderProps) {
         <BranchSwitcher compact />
       </div> */}
       <div className="hidden md:block">
-        {business?business.name:""}
-      </div>  
+        {business ? business.name : ""}
+      </div>
       {/* Search Bar / Command Palette Trigger - Takes remaining space */}
       <div className="flex-1 flex justify-center md:justify-start">
         <button
@@ -200,7 +207,7 @@ export function Header({ onOpenCommandPalette, onOpenVoice }: HeaderProps) {
           <SquarePlus className="h-4 w-4" />
           <span className="text-xs font-bold">POS</span>
         </button>
-        
+
         {/* Voice Mic (Primary CTA) */}
         <button
           onClick={() => {
@@ -280,12 +287,12 @@ export function Header({ onOpenCommandPalette, onOpenVoice }: HeaderProps) {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator className="bg-border-subtle shrink-0" />
-            
+
             {/* Filter Tabs */}
             <div className="flex gap-1 p-1 bg-muted/40 border-b border-border-subtle shrink-0">
-              <Button 
-                variant={filter === 'all' ? 'secondary' : 'ghost'} 
-                size="sm" 
+              <Button
+                variant={filter === 'all' ? 'secondary' : 'ghost'}
+                size="sm"
                 className="flex-1 text-[11px] h-7 rounded-md font-medium"
                 onClick={(e) => {
                   e.stopPropagation();
@@ -294,9 +301,9 @@ export function Header({ onOpenCommandPalette, onOpenVoice }: HeaderProps) {
               >
                 {isBangla ? 'সব' : 'All'}
               </Button>
-              <Button 
-                variant={filter === 'unread' ? 'secondary' : 'ghost'} 
-                size="sm" 
+              <Button
+                variant={filter === 'unread' ? 'secondary' : 'ghost'}
+                size="sm"
                 className="flex-1 text-[11px] h-7 rounded-md font-medium"
                 onClick={(e) => {
                   e.stopPropagation();
@@ -305,9 +312,9 @@ export function Header({ onOpenCommandPalette, onOpenVoice }: HeaderProps) {
               >
                 {isBangla ? 'অপঠিত' : 'Unread'}
               </Button>
-              <Button 
-                variant={filter === 'read' ? 'secondary' : 'ghost'} 
-                size="sm" 
+              <Button
+                variant={filter === 'read' ? 'secondary' : 'ghost'}
+                size="sm"
                 className="flex-1 text-[11px] h-7 rounded-md font-medium"
                 onClick={(e) => {
                   e.stopPropagation();
@@ -322,8 +329,8 @@ export function Header({ onOpenCommandPalette, onOpenVoice }: HeaderProps) {
               {filteredNotifications && filteredNotifications.length > 0 ? (
                 <div className="py-1">
                   {filteredNotifications.map((notification: any) => (
-                    <div 
-                      key={notification.id} 
+                    <div
+                      key={notification.id}
                       className={cn(
                         "px-4 py-3 border-b border-border-subtle last:border-0 transition-colors flex flex-col gap-2",
                         notification.read ? "bg-card hover:bg-muted/10" : "bg-primary/5 hover:bg-primary/10"
@@ -342,7 +349,7 @@ export function Header({ onOpenCommandPalette, onOpenVoice }: HeaderProps) {
                           <span className="h-2 w-2 rounded-full bg-primary shrink-0 mt-1.5" />
                         )}
                       </div>
-                      
+
                       <div className="flex items-center justify-between mt-1">
                         {notification.createdAt ? (
                           <p className="text-[10px] text-muted-foreground/60">
@@ -354,7 +361,7 @@ export function Header({ onOpenCommandPalette, onOpenVoice }: HeaderProps) {
                             })}
                           </p>
                         ) : <div />}
-                        
+
                         {!notification.isRead && (
                           <Button
                             variant="ghost"
@@ -427,7 +434,7 @@ export function Header({ onOpenCommandPalette, onOpenVoice }: HeaderProps) {
                 <span>{t('settings.profile')}</span>
               </a>
             </DropdownMenuItem>
-            
+
             <DropdownMenuItem asChild className="cursor-pointer hover:bg-muted focus:bg-muted">
               <Link href="/plans" className="flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-primary" />
@@ -435,9 +442,9 @@ export function Header({ onOpenCommandPalette, onOpenVoice }: HeaderProps) {
               </Link>
             </DropdownMenuItem>
             <DropdownMenuSeparator className="bg-border-subtle" />
-            <DropdownMenuItem 
+            <DropdownMenuItem
               className="text-destructive focus:text-destructive cursor-pointer hover:bg-destructive-subtle focus:bg-destructive-subtle"
-              onClick={logout}
+              onClick={handleLogout}
             >
               <LogOut className="h-4 w-4 mr-2" />
               {t('settings.logout')}

@@ -67,16 +67,6 @@ export interface AuthResponse {
   };
 }
 
-// Shape returned by /api/auth/refresh-session
-export interface RefreshSessionResponse {
-  success: boolean;
-  data: {
-    plan: PlanType;
-    features?: FeatureFlags;
-    business?: Business;
-    user?: User;
-  };
-}
 
 // ─── Store Interface ──────────────────────────────────────────────────────────
 
@@ -98,7 +88,6 @@ interface SessionState {
   setFeatures: (features: FeatureFlags) => void;
   logout: () => void;
   setLoading: (loading: boolean) => void;
-  refreshSession: () => Promise<void>;
 }
 
 const getDefaultFeatures = (plan: PlanType): FeatureFlags => {
@@ -193,10 +182,7 @@ export const useSessionStore = create<SessionState>()(
       isAuthenticated: false,
       isLoading: true,
 
-      // ✅ Primary action — call this right after a successful login/verify response
       setSessionFromAuthResponse: (response: AuthResponse) => {
-        // Server doesn't return plan — keep existing plan or default to 'free'.
-        // Call refreshSession() afterward if you need the real plan from the server.
         const currentPlan = get().plan ?? 'free';
 
         set({
@@ -254,34 +240,7 @@ export const useSessionStore = create<SessionState>()(
       setLoading: (loading: boolean) => set({ isLoading: loading }),
 
       // Call this after setSessionFromAuthResponse to sync real plan & features from server
-      refreshSession: async () => {
-        const state = get();
-        if (!state.business?.id) return;
 
-        try {
-          const response = await fetch('/api/auth/refresh-session', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-business-id': state.business.id,
-              'x-user-id': state.user?.id || '',
-            },
-          });
-
-          const data: RefreshSessionResponse = await response.json();
-
-          if (data.success && data.data) {
-            set({
-              plan: data.data.plan,
-              features: data.data.features ?? getDefaultFeatures(data.data.plan),
-              business: data.data.business ?? state.business,
-              user: data.data.user ?? state.user,
-            });
-          }
-        } catch (error) {
-          console.error('Failed to refresh session:', error);
-        }
-      },
     }),
     {
       name: 'hello-khata-session',
