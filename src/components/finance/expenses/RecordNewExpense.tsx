@@ -196,19 +196,17 @@ export const RecordNewExpense: React.FC<RecordNewExpenseProps> = ({
 
     let generatedDescription = expenseNote.trim();
     if (isSalaryCategory && employeeName.trim()) {
-      generatedDescription = `${isBangla ? "কর্মচারী" : "Staff"}: ${employeeName.trim()}${
-        expenseNote.trim() ? ` — ${expenseNote.trim()}` : ""
-      }`;
+      generatedDescription = `${isBangla ? "কর্মচারী" : "Staff"}: ${employeeName.trim()}${expenseNote.trim() ? ` — ${expenseNote.trim()}` : ""
+        }`;
     } else if (isUtilityCategory) {
       const utilLabel =
         UTILITY_TYPES.find((u) => u.value === utilityType)?.[
-          isBangla ? "labelBn" : "labelEn"
+        isBangla ? "labelBn" : "labelEn"
         ] || utilityType;
       generatedDescription = `${utilLabel}${expenseNote.trim() ? ` — ${expenseNote.trim()}` : ""}`;
     } else if (payeeName.trim()) {
-      generatedDescription = `${isBangla ? "প্রাপক" : "Payee"}: ${payeeName.trim()}${
-        expenseNote.trim() ? ` — ${expenseNote.trim()}` : ""
-      }`;
+      generatedDescription = `${isBangla ? "প্রাপক" : "Payee"}: ${payeeName.trim()}${expenseNote.trim() ? ` — ${expenseNote.trim()}` : ""
+        }`;
     }
 
     const payload: any = {
@@ -466,6 +464,7 @@ export const RecordNewExpense: React.FC<RecordNewExpenseProps> = ({
             <span className="text-destructive">*</span>
           </Label>
           <Select
+            disabled
             value={paymentStatus}
             onValueChange={(v: "paid" | "partial" | "unpaid") =>
               setPaymentStatus(v)

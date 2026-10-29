@@ -57,6 +57,7 @@ export default function PurchaseReturnsPage() {
     ? returnsData
     : (returnsData as any)?.data || [];
 
+  console.log('return data', purchaseReturns)
   const filteredReturns = useMemo(() => {
     if (!purchaseReturns) return [];
     return purchaseReturns.filter((ret: any) => {
@@ -76,6 +77,7 @@ export default function PurchaseReturnsPage() {
     });
   }, [purchaseReturns, searchTerm, statusFilter]);
 
+  console.log(filteredReturns)
   // Calculate summary stats
   const stats = useMemo(() => {
     if (!purchaseReturns || purchaseReturns.length === 0) {

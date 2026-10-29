@@ -78,12 +78,12 @@ export const navGroups: NavItem[] = [
         labelKey: "Sales List",
         labelBn: "বিক্রয় তালিকা",
       },
-      {
-        page: "/sales/quotations",
-        icon: FileText,
-        labelKey: "Quotations",
-        labelBn: "কোটেশন",
-      },
+      // {
+      //   page: "/sales/quotations",
+      //   icon: FileText,
+      //   labelKey: "Quotations",
+      //   labelBn: "কোটেশন",
+      // },
       {
         page: "/sales/returns",
         icon: RotateCcw,
