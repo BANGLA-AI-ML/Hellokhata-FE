@@ -765,9 +765,9 @@ function SaleDetailsContent() {
           )}
 
           {/* ========================================================= */}
-          {/* MOBILE SALE SUMMARY (< lg)                                */}
+          {/* MOBILE SALE SUMMARY (< md)                                */}
           {/* ========================================================= */}
-          <div className="lg:hidden bg-card dark:bg-zinc-900/20 border border-border rounded-xl p-4 space-y-3.5 shadow-xs">
+          <div className="md:hidden bg-card dark:bg-zinc-900/20 border border-border rounded-xl p-4 space-y-3.5 shadow-xs">
             <h3 className="text-sm font-semibold text-foreground border-b border-border pb-2">
               {isBangla ? "বিক্রয় সারাংশ" : "Sale Summary"}
             </h3>
@@ -848,6 +848,250 @@ function SaleDetailsContent() {
                   <span className="font-mono">{formatCurrency(changeReturned)}</span>
                 </div>
               )}
+            </div>
+          </div>
+
+          {/* ========================================================= */}
+          {/* MD SCREENS ONLY (768px - 1024px): PAYMENT METHODS & SUMMARY */}
+          {/* ========================================================= */}
+          <div className="hidden md:grid md:grid-cols-2 lg:hidden gap-4 md:gap-6 items-start">
+            {/* Left Side: Payment Methods */}
+            <div className="bg-card dark:bg-zinc-900/20 border border-border rounded-xl p-4 md:p-5 space-y-4 shadow-xs">
+              <div className="flex items-center justify-between border-b border-border pb-2.5">
+                <div className="flex items-center gap-2">
+                  <CreditCard className="h-4 w-4 text-primary shrink-0" />
+                  <h3 className="text-sm font-semibold text-foreground">
+                    {isBangla ? "পেমেন্ট পদ্ধতি" : "Payment Methods"}
+                  </h3>
+                </div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-primary capitalize font-mono">
+                  {paymentMethod}
+                </span>
+              </div>
+
+              {/* Payment Method Badges */}
+              <div className="space-y-1.5">
+                <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                  {isBangla ? "পেমেন্ট মাধ্যম" : "Payment Method"}
+                </Label>
+                <div className="grid grid-cols-3 gap-2">
+                  {METHODS.map((m) => {
+                    const Icon = m.icon;
+                    const active = paymentMethod.includes(m.id);
+                    return (
+                      <div
+                        key={m.id}
+                        className={cn(
+                          "flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-xl border text-xs font-semibold transition-all",
+                          active
+                            ? cn(
+                                m.bgClass,
+                                m.borderClass,
+                                m.colorClass,
+                                "ring-1 ring-primary/20 shadow-xs",
+                              )
+                            : "border-border/40 bg-muted/20 opacity-40 text-muted-foreground",
+                        )}
+                      >
+                        <Icon size={14} className="shrink-0" />
+                        <span className="truncate">{isBangla ? m.labelBn : m.label}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Multiple Payment Breakdown if available */}
+              {Array.isArray(txData?.payments) && txData.payments.length > 0 ? (
+                <div className="pt-2 border-t border-border/40 space-y-2">
+                  <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                    {isBangla ? "পেমেন্ট বিবরণী" : "Payment Breakdown"}
+                  </Label>
+                  <div className="space-y-1.5">
+                    {txData.payments.map((p: any, idx: number) => (
+                      <div
+                        key={p.id || idx}
+                        className="flex justify-between items-center text-xs bg-muted/20 px-2.5 py-1.5 rounded-lg border border-border/40"
+                      >
+                        <span className="capitalize text-muted-foreground font-medium flex items-center gap-1.5">
+                          <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                          {p.paymentType || p.method || (isBangla ? "পেমেন্ট" : "Payment")}
+                        </span>
+                        <span className="font-mono font-bold text-foreground">
+                          {formatCurrency(p.amount || 0)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : Array.isArray(txData?.paymentMethods) && txData.paymentMethods.length > 0 ? (
+                <div className="pt-2 border-t border-border/40 space-y-2">
+                  <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
+                    {isBangla ? "পেমেন্ট বিবরণী" : "Payment Breakdown"}
+                  </Label>
+                  <div className="space-y-1.5">
+                    {txData.paymentMethods.map((p: any, idx: number) => (
+                      <div
+                        key={p.id || idx}
+                        className="flex justify-between items-center text-xs bg-muted/20 px-2.5 py-1.5 rounded-lg border border-border/40"
+                      >
+                        <span className="capitalize text-muted-foreground font-medium flex items-center gap-1.5">
+                          <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+                          {p.paymentType || p.method || (isBangla ? "পেমেন্ট" : "Payment")}
+                        </span>
+                        <span className="font-mono font-bold text-foreground">
+                          {formatCurrency(p.amount || 0)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {/* Payment Summary Box */}
+              <div className="bg-muted/30 dark:bg-background/40 rounded-xl p-3 border border-border/40 space-y-2">
+                <div className="flex justify-between items-center text-xs">
+                  <span className="text-muted-foreground font-medium">
+                    {isBangla ? "পরিশোধিত টাকা" : "Paid Amount"}
+                  </span>
+                  <span className="font-bold text-foreground font-mono">
+                    {formatCurrency(paidAmount)}
+                  </span>
+                </div>
+
+                {due > 0 ? (
+                  <div className="flex justify-between items-center text-xs text-rose-500 font-bold border-t border-border/40 pt-2">
+                    <span>{isBangla ? "বাকি পরিমাণ" : "Due Amount"}</span>
+                    <span className="font-mono">{formatCurrency(due)}</span>
+                  </div>
+                ) : (
+                  <div className="flex justify-between items-center text-xs text-emerald-600 dark:text-emerald-400 font-bold border-t border-border/40 pt-2">
+                    <span>{isBangla ? "অবস্থা" : "Status"}</span>
+                    <span>{isBangla ? "সম্পূর্ণ পরিশোধিত" : "Fully Paid"}</span>
+                  </div>
+                )}
+
+                {changeReturned > 0 && (
+                  <div className="flex justify-between items-center text-xs text-blue-500 font-bold border-t border-border/40 pt-2">
+                    <span>{isBangla ? "ফেরত (Change)" : "Change Return"}</span>
+                    <span className="font-mono">{formatCurrency(changeReturned)}</span>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Right Side: Order Summary */}
+            <div className="bg-card dark:bg-zinc-900/20 border border-border rounded-xl p-4 md:p-5 space-y-3.5 shadow-xs">
+              <div className="flex items-center justify-between border-b border-border pb-2.5">
+                <div className="flex items-center gap-2">
+                  <Receipt className="h-4 w-4 text-primary shrink-0" />
+                  <h3 className="text-sm font-semibold text-foreground">
+                    {isBangla ? "অর্ডার সারাংশ" : "Order Summary"}
+                  </h3>
+                </div>
+              </div>
+
+              <div className="space-y-2.5 text-xs">
+                <div className="flex justify-between items-center text-muted-foreground">
+                  <span>{isBangla ? "আইটেম উপমোট" : "Item Subtotal"}</span>
+                  <span className="font-semibold text-foreground font-mono">
+                    {formatCurrency(rawSubtotal)}
+                  </span>
+                </div>
+
+                {totalDiscount > 0 && (
+                  <div className="flex justify-between items-center text-amber-600 dark:text-amber-400">
+                    <span>{isBangla ? "ছাড়" : "Discount"}</span>
+                    <span className="font-semibold font-mono">
+                      -{formatCurrency(totalDiscount)}
+                    </span>
+                  </div>
+                )}
+
+                {totalOfferSavings > 0 && (
+                  <div className="flex justify-between items-center text-purple-600 dark:text-purple-400">
+                    <span className="flex items-center gap-1">
+                      <Sparkles className="h-3 w-3" />
+                      {isBangla ? "অফার সাশ্রয়" : "Offer Savings"}
+                    </span>
+                    <span className="font-semibold font-mono">
+                      -{formatCurrency(totalOfferSavings)}
+                    </span>
+                  </div>
+                )}
+
+                {taxVal > 0 && (
+                  <div className="flex justify-between items-center text-muted-foreground">
+                    <span>{isBangla ? "ট্যাক্স (VAT)" : "Tax (VAT)"}</span>
+                    <span className="font-semibold text-foreground font-mono">
+                      +{formatCurrency(taxVal)}
+                    </span>
+                  </div>
+                )}
+
+                {additionalChargeVal > 0 && (
+                  <div className="flex justify-between items-center text-muted-foreground">
+                    <span>{isBangla ? "অতিরিক্ত চার্জ" : "Additional Charges"}</span>
+                    <span className="font-semibold text-foreground font-mono">
+                      +{formatCurrency(additionalChargeVal)}
+                    </span>
+                  </div>
+                )}
+
+                {/* Grand Total */}
+                <div className="flex justify-between items-center border-t border-border pt-2.5 text-sm font-bold">
+                  <span className="text-foreground">{isBangla ? "সর্বমোট" : "Grand Total"}</span>
+                  <span className="text-primary text-base font-mono">
+                    {formatCurrency(grandTotal)}
+                  </span>
+                </div>
+
+                {/* Payment Overview */}
+                <div className="flex justify-between items-center text-muted-foreground pt-2 border-t border-border/40">
+                  <span>{isBangla ? "পরিশোধিত" : "Paid Amount"}</span>
+                  <span className="font-bold text-foreground font-mono">
+                    {formatCurrency(paidAmount)}
+                  </span>
+                </div>
+
+                {due > 0 && (
+                  <div className="flex justify-between items-center text-rose-500 font-bold">
+                    <span>{isBangla ? "বাকি পরিমাণ" : "Due Amount"}</span>
+                    <span className="font-mono">{formatCurrency(due)}</span>
+                  </div>
+                )}
+
+                {changeReturned > 0 && (
+                  <div className="flex justify-between items-center text-blue-500 font-bold">
+                    <span>{isBangla ? "ফেরত (Change)" : "Change Return"}</span>
+                    <span className="font-mono">{formatCurrency(changeReturned)}</span>
+                  </div>
+                )}
+              </div>
+
+              {/* Action Buttons for md screens */}
+              <div className="space-y-2 pt-2 border-t border-border flex flex-col">
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setIsPreviewOpen(true)}
+                    className="flex-1 h-9 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Eye className="h-3.5 w-3.5" />
+                    <span>{isBangla ? "প্রিভিউ" : "Preview"}</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={handlePrint}
+                    className="flex-1 h-9 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Printer className="h-3.5 w-3.5" />
+                    <span>{isBangla ? "প্রিন্ট" : "Print"}</span>
+                  </Button>
+                </div>
+              </div>
             </div>
           </div>
         </div>
