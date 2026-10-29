@@ -1578,33 +1578,24 @@ function SalesReturnContent() {
       {/* ========================================================= */}
       {!!selectedSaleId && (
         <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur-md border-t border-border/80 p-3 pb-safe shadow-xl">
-          <div className="flex items-center justify-between gap-3 max-w-lg mx-auto">
+          <div className="flex items-center justify-between gap-3 w-full max-w-full">
             <Button
               type="button"
               variant="outline"
               onClick={() => router.push("/sales/returns")}
-              className="h-10 px-3 bg-secondary/60 hover:bg-secondary text-secondary-foreground border-border text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+              className="h-10 px-4 bg-secondary/60 hover:bg-secondary text-secondary-foreground border-border text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
             >
               <ArrowLeft className="h-4 w-4" />
-              <span className="hidden sm:inline">
+              <span>
                 {isBangla ? "বাতিল" : "Cancel"}
               </span>
             </Button>
-
-            <div className="flex flex-col text-right min-w-0">
-              <span className="text-[10px] text-muted-foreground">
-                {selectedItemsCount} {isBangla ? "টি আইটেম" : "items"}
-              </span>
-              <span className="text-sm font-bold font-mono text-primary truncate">
-                {formatCurrency(grandTotalRefund)}
-              </span>
-            </div>
 
             <Button
               type="button"
               onClick={handleSubmit}
               disabled={isPending || selectedItemsCount === 0}
-              className="flex-1 max-w-[190px] h-10 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50"
+              className="h-10 px-5 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs disabled:opacity-50 shrink-0"
             >
               {isPending ? (
                 <>
