@@ -428,10 +428,10 @@ function NewSaleContent() {
     return Math.max(
       0,
       rawSubtotal -
-      mobileDiscountAmount +
-      totalTax +
-      vatVal +
-      additionalChargeVal,
+        mobileDiscountAmount +
+        totalTax +
+        vatVal +
+        additionalChargeVal,
     );
   }, [
     rawSubtotal,
@@ -640,12 +640,12 @@ function NewSaleContent() {
     const costPrice = batch?.costPrice || product.costPrice || 0;
     const taxRate = Number(
       batch?.taxRate ??
-      batch?.taxPercent ??
-      product?.taxRate ??
-      product?.taxPercent ??
-      product?.taxCategory?.rate ??
-      product?.tax ??
-      0,
+        batch?.taxPercent ??
+        product?.taxRate ??
+        product?.taxPercent ??
+        product?.taxCategory?.rate ??
+        product?.tax ??
+        0,
     );
 
     setSelectedItems((prev) => {
@@ -983,12 +983,12 @@ function NewSaleContent() {
     const costPrice = batch?.costPrice || product.costPrice || 0;
     const taxRate = Number(
       batch?.taxRate ??
-      batch?.taxPercent ??
-      product?.taxRate ??
-      product?.taxPercent ??
-      product?.taxCategory?.rate ??
-      product?.tax ??
-      0,
+        batch?.taxPercent ??
+        product?.taxRate ??
+        product?.taxPercent ??
+        product?.taxCategory?.rate ??
+        product?.tax ??
+        0,
     );
 
     setSelectedItems((prev) => {
@@ -1097,13 +1097,13 @@ function NewSaleContent() {
     const effectivePayments =
       paymentList.length > 0
         ? paymentList.map((p) => ({
-          paymentId:
-            p.accountId ||
-            accounts.find((a: any) => a.type === p.method)?.id ||
-            p.id,
-          paymentType: p.method,
-          amount: p.amount || 0,
-        }))
+            paymentId:
+              p.accountId ||
+              accounts.find((a: any) => a.type === p.method)?.id ||
+              p.id,
+            paymentType: p.method,
+            amount: p.amount || 0,
+          }))
         : [];
 
     const payload = {
@@ -1146,9 +1146,7 @@ function NewSaleContent() {
             currentBranch?.name ||
             "",
           address:
-            invoiceSettings?.businessAddress ||
-            currentBranch?.address ||
-            "",
+            invoiceSettings?.businessAddress || currentBranch?.address || "",
           phone:
             invoiceSettings?.businessPhone ||
             currentBranch?.phone ||
@@ -1174,16 +1172,20 @@ function NewSaleContent() {
         }));
 
         const finalPaid = Number(
-          createdSale?.paidAmount ?? createdSale?.paid ?? totalPaid
+          createdSale?.paidAmount ?? createdSale?.paid ?? totalPaid,
         );
         const finalDue = Number(
-          createdSale?.dueAmount ?? createdSale?.due ?? Math.max(0, effectiveTotal - finalPaid)
+          createdSale?.dueAmount ??
+            createdSale?.due ??
+            Math.max(0, effectiveTotal - finalPaid),
         );
         const statusStr: "PAID" | "DUE" | "PARTIAL" =
           finalDue <= 0 ? "PAID" : finalPaid > 0 ? "PARTIAL" : "DUE";
 
-        const paidBn = finalPaid > 0 ? amountToWords(finalPaid, true) : undefined;
-        const paidEn = finalPaid > 0 ? amountToWords(finalPaid, false) : undefined;
+        const paidBn =
+          finalPaid > 0 ? amountToWords(finalPaid, true) : undefined;
+        const paidEn =
+          finalPaid > 0 ? amountToWords(finalPaid, false) : undefined;
         const calculatedTax = parseFloat(totalTax.toFixed(2)) + vatVal;
 
         const invData: InvoiceData = {
@@ -1196,7 +1198,8 @@ function NewSaleContent() {
           subtotal: rawSubtotal,
           discount: effectiveDiscount > 0 ? effectiveDiscount : undefined,
           tax: calculatedTax > 0 ? calculatedTax : undefined,
-          additionalCharges: additionalChargeVal > 0 ? additionalChargeVal : undefined,
+          additionalCharges:
+            additionalChargeVal > 0 ? additionalChargeVal : undefined,
           paidAmount: finalPaid,
           dueAmount: finalDue,
           changeAmount: changeReturned > 0 ? changeReturned : undefined,
@@ -1294,24 +1297,24 @@ function NewSaleContent() {
                           </span>
                           {Number(
                             product.taxRate ??
-                            product.taxPercent ??
-                            product.tax ??
-                            0,
+                              product.taxPercent ??
+                              product.tax ??
+                              0,
                           ) > 0 && (
-                              <>
-                                <span>•</span>
-                                <span className="text-amber-600 dark:text-amber-400 font-medium">
-                                  Tax:{" "}
-                                  {Number(
-                                    product.taxRate ??
+                            <>
+                              <span>•</span>
+                              <span className="text-amber-600 dark:text-amber-400 font-medium">
+                                Tax:{" "}
+                                {Number(
+                                  product.taxRate ??
                                     product.taxPercent ??
                                     product.tax ??
                                     0,
-                                  )}
-                                  %
-                                </span>
-                              </>
-                            )}
+                                )}
+                                %
+                              </span>
+                            </>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -1375,11 +1378,11 @@ function NewSaleContent() {
                         : null;
                       const bTax = Number(
                         batch?.taxRate ??
-                        batch?.taxPercent ??
-                        selectedProductForBatch?.taxRate ??
-                        selectedProductForBatch?.taxPercent ??
-                        selectedProductForBatch?.tax ??
-                        0,
+                          batch?.taxPercent ??
+                          selectedProductForBatch?.taxRate ??
+                          selectedProductForBatch?.taxPercent ??
+                          selectedProductForBatch?.tax ??
+                          0,
                       );
 
                       return (
@@ -1538,9 +1541,7 @@ function NewSaleContent() {
             {isBangla ? "অতিরিক্ত চার্জ" : "Additional Charge"}
           </span>
           <span className="text-[10px] text-muted-foreground">
-            {isBangla
-              ? "শিপিং, ডেলিভারি ইত্যাদি"
-              : "Shipping, Delivery etc."}
+            {isBangla ? "শিপিং, ডেলিভারি ইত্যাদি" : "Shipping, Delivery etc."}
           </span>
         </div>
         <div className="relative w-28">
@@ -1664,18 +1665,14 @@ function NewSaleContent() {
                       <Icon
                         size={18}
                         className={
-                          active
-                            ? m.colorClass
-                            : "text-muted-foreground"
+                          active ? m.colorClass : "text-muted-foreground"
                         }
                         strokeWidth={2}
                       />
                       <span
                         className={cn(
                           "text-[10px] font-medium leading-tight text-center",
-                          active
-                            ? m.colorClass
-                            : "text-muted-foreground",
+                          active ? m.colorClass : "text-muted-foreground",
                         )}
                       >
                         {m.label}
@@ -1746,7 +1743,9 @@ function NewSaleContent() {
                         )
                       }
                       className="bg-transparent text-foreground text-sm font-mono outline-none w-full"
-                      placeholder={isBangla ? "পরিমাণ (ঐচ্ছিক)" : "Amount (optional)"}
+                      placeholder={
+                        isBangla ? "পরিমাণ (ঐচ্ছিক)" : "Amount (optional)"
+                      }
                     />
                     {maxAllowedForActive > 0 && (
                       <button
@@ -1794,7 +1793,11 @@ function NewSaleContent() {
                   <Select
                     value={activePayment.accountId}
                     onValueChange={(val) =>
-                      handlePaymentFieldChange(activePayment.id, "accountId", val)
+                      handlePaymentFieldChange(
+                        activePayment.id,
+                        "accountId",
+                        val,
+                      )
                     }
                   >
                     <SelectTrigger className="h-10 text-xs bg-background/50 border-input w-full rounded-xl">
@@ -1825,7 +1828,11 @@ function NewSaleContent() {
                   <Select
                     value={activePayment.accountId}
                     onValueChange={(val) =>
-                      handlePaymentFieldChange(activePayment.id, "accountId", val)
+                      handlePaymentFieldChange(
+                        activePayment.id,
+                        "accountId",
+                        val,
+                      )
                     }
                   >
                     <SelectTrigger className="h-10 text-xs bg-background/50 border-input w-full rounded-xl">
@@ -1839,9 +1846,7 @@ function NewSaleContent() {
                     </SelectTrigger>
                     <SelectContent>
                       {accounts
-                        .filter(
-                          (a: any) => a.type === "mobile_banking",
-                        )
+                        .filter((a: any) => a.type === "mobile_banking")
                         .map((acc: any) => (
                           <SelectItem key={acc.id} value={acc.id}>
                             {acc.name} (Tk.{acc.balance})
@@ -1880,9 +1885,7 @@ function NewSaleContent() {
                         e.target.value,
                       )
                     }
-                    placeholder={
-                      isBangla ? "লেনদেন আইডি" : "TXN ID (optional)"
-                    }
+                    placeholder={isBangla ? "লেনদেন আইডি" : "TXN ID (optional)"}
                     className="w-full h-10 bg-background/50 rounded-xl border border-border/60 px-3.5 py-2.5 text-foreground text-xs outline-none placeholder:text-muted-foreground focus:border-primary"
                   />
                   <input
@@ -1895,9 +1898,7 @@ function NewSaleContent() {
                         e.target.value,
                       )
                     }
-                    placeholder={
-                      isBangla ? "রেফারেন্স" : "Ref no (optional)"
-                    }
+                    placeholder={isBangla ? "রেফারেন্স" : "Ref no (optional)"}
                     className="w-full h-10 bg-background/50 rounded-xl border border-border/60 px-3.5 py-2.5 text-foreground text-xs outline-none placeholder:text-muted-foreground focus:border-primary"
                   />
                 </div>
@@ -2267,7 +2268,6 @@ function NewSaleContent() {
                           {/* Rate */}
                           <TableCell className="px-4 py-3 align-middle">
                             <div className="relative flex items-center">
-
                               <Input
                                 type="number"
                                 value={item.unitPrice || ""}
@@ -3045,13 +3045,13 @@ function NewSaleContent() {
             <h2 className="text-base font-bold text-foreground">
               {isBangla ? "সকল পণ্য" : "All Product"}
             </h2>
-            <button
+            {/* <button
               type="button"
               onClick={() => setIsProductModalOpen(false)}
               className="rounded-full p-1 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
             >
               <X className="h-5 w-5" />
-            </button>
+            </button> */}
           </div>
 
           {/* Search Row + Barcode Icon */}
@@ -3268,7 +3268,7 @@ function NewSaleContent() {
                 className={cn(
                   "w-full text-left p-3 hover:bg-muted/50 transition-colors flex items-center justify-between text-xs",
                   selectedParty?.id === party.id &&
-                  "bg-primary/10 font-semibold text-primary",
+                    "bg-primary/10 font-semibold text-primary",
                 )}
               >
                 <div>
@@ -3425,7 +3425,7 @@ function NewSaleContent() {
             {(() => {
               const activePayment = splitMode
                 ? payments.find((p) => p.method === activeSplitMethod) ||
-                payments[0]
+                  payments[0]
                 : payments[0];
               if (!activePayment) return null;
 

@@ -127,13 +127,12 @@ function SaleDetailsContent() {
     (isBangla ? "খুচরা গ্রাহক" : "Retail Customer");
 
   const customerPhone =
-    txData?.customerPhone ||
-    txData?.phone ||
-    party?.phone ||
-    "—";
+    txData?.customerPhone || txData?.phone || party?.phone || "—";
 
   const invoiceNo = txData?.invoiceNo || (id ? `INV-${id.slice(-6)}` : "—");
-  const invoiceDate = txData?.createdAt ? new Date(txData.createdAt) : new Date();
+  const invoiceDate = txData?.createdAt
+    ? new Date(txData.createdAt)
+    : new Date();
   const formattedDate = format(invoiceDate, "dd MMM yyyy");
   const notes = txData?.notes || "";
 
@@ -180,12 +179,18 @@ function SaleDetailsContent() {
   // Calculations matching new sale page
   const rawSubtotal = Number(
     txData?.subtotal ??
-      selectedItems.reduce((acc: number, it: any) => acc + it.unitPrice * it.quantity, 0),
+      selectedItems.reduce(
+        (acc: number, it: any) => acc + it.unitPrice * it.quantity,
+        0,
+      ),
   );
   const totalDiscount = Number(txData?.discount || 0);
   const totalOfferSavings = Number(
     txData?.totalOfferSavings ??
-      selectedItems.reduce((acc: number, it: any) => acc + (it.offerSavings || 0), 0),
+      selectedItems.reduce(
+        (acc: number, it: any) => acc + (it.offerSavings || 0),
+        0,
+      ),
   );
   const taxVal = Number(txData?.tax || 0);
   const additionalChargeVal = Number(
@@ -195,18 +200,26 @@ function SaleDetailsContent() {
     txData?.total ?? rawSubtotal - totalDiscount + taxVal + additionalChargeVal,
   );
   const rawPaymentsTotal = Array.isArray(txData?.payments)
-    ? txData.payments.reduce((sum: number, p: any) => sum + Number(p.amount || 0), 0)
+    ? txData.payments.reduce(
+        (sum: number, p: any) => sum + Number(p.amount || 0),
+        0,
+      )
     : Array.isArray(txData?.paymentMethods)
-    ? txData.paymentMethods.reduce((sum: number, p: any) => sum + Number(p.amount || 0), 0)
-    : 0;
+      ? txData.paymentMethods.reduce(
+          (sum: number, p: any) => sum + Number(p.amount || 0),
+          0,
+        )
+      : 0;
 
   const paidAmount = Number(
-    txData?.paidAmount ?? txData?.paid ?? (rawPaymentsTotal > 0 ? rawPaymentsTotal : 0)
+    txData?.paidAmount ??
+      txData?.paid ??
+      (rawPaymentsTotal > 0 ? rawPaymentsTotal : 0),
   );
   const due = Number(
     txData?.dueAmount !== undefined && txData?.dueAmount !== null
       ? txData.dueAmount
-      : Math.max(0, grandTotal - paidAmount)
+      : Math.max(0, grandTotal - paidAmount),
   );
   const changeReturned = Math.max(0, paidAmount - grandTotal);
 
@@ -217,20 +230,23 @@ function SaleDetailsContent() {
       return {
         label: "PAID",
         labelBn: "পরিশোধিত",
-        color: "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
+        color:
+          "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
       };
     }
     if (paidAmount > 0) {
       return {
         label: "PARTIAL",
         labelBn: "আংশিক",
-        color: "text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20",
+        color:
+          "text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20",
       };
     }
     return {
       label: "DUE",
       labelBn: "বাকি",
-      color: "text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/20",
+      color:
+        "text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/20",
     };
   }, [due, paidAmount]);
 
@@ -242,10 +258,7 @@ function SaleDetailsContent() {
         sessionBusiness?.name ||
         currentBranch?.name ||
         "",
-      address:
-        invoiceSettings?.businessAddress ||
-        currentBranch?.address ||
-        "",
+      address: invoiceSettings?.businessAddress || currentBranch?.address || "",
       phone:
         invoiceSettings?.businessPhone ||
         currentBranch?.phone ||
@@ -272,7 +285,8 @@ function SaleDetailsContent() {
       due <= 0 ? "PAID" : paidAmount > 0 ? "PARTIAL" : "DUE";
 
     const paidBn = paidAmount > 0 ? amountToWords(paidAmount, true) : undefined;
-    const paidEn = paidAmount > 0 ? amountToWords(paidAmount, false) : undefined;
+    const paidEn =
+      paidAmount > 0 ? amountToWords(paidAmount, false) : undefined;
 
     return {
       invoiceNumber: invoiceNo,
@@ -284,7 +298,8 @@ function SaleDetailsContent() {
       subtotal: rawSubtotal,
       discount: totalDiscount > 0 ? totalDiscount : undefined,
       tax: taxVal > 0 ? taxVal : undefined,
-      additionalCharges: additionalChargeVal > 0 ? additionalChargeVal : undefined,
+      additionalCharges:
+        additionalChargeVal > 0 ? additionalChargeVal : undefined,
       paidAmount,
       dueAmount: due,
       changeAmount: changeReturned > 0 ? changeReturned : undefined,
@@ -295,9 +310,12 @@ function SaleDetailsContent() {
           : "Exchangeable within 7 days of purchase with cash memo. Used or damaged goods are not returnable."),
       footerNote:
         invoiceSettings?.footerNote ||
-        (isBangla ? "ধন্যবাদ আপনার কেনাকাটার জন্য!" : "Thank you for your business!"),
+        (isBangla
+          ? "ধন্যবাদ আপনার কেনাকাটার জন্য!"
+          : "Thank you for your business!"),
       paperSize: (invoiceSettings?.paperSize as "A4" | "A5") || "A4",
-      printerType: (invoiceSettings?.printerType as "normal" | "thermal") || "normal",
+      printerType:
+        (invoiceSettings?.printerType as "normal" | "thermal") || "normal",
       inWords: isBangla ? paidBn : paidEn,
       inWordsBn: paidBn,
       inWordsEn: paidEn,
@@ -355,7 +373,11 @@ function SaleDetailsContent() {
     <div className="space-y-4 md:space-y-6 pb-24 lg:pb-0">
       {/* Top Header Section */}
       <PageHeader
-        title={isBangla ? `বিক্রয় বিবরণ #${invoiceNo}` : `Sale Details #${invoiceNo}`}
+        title={
+          isBangla
+            ? `বিক্রয় বিবরণ #${invoiceNo}`
+            : `Sale Details #${invoiceNo}`
+        }
         showBack
         fallbackHref="/sales"
       />
@@ -368,7 +390,9 @@ function SaleDetailsContent() {
       <div className="hidden md:block bg-card dark:bg-zinc-900/20 border border-border rounded-xl p-5 space-y-5 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
           <span className="text-[13px] font-bold text-foreground">
-            {isBangla ? "বিক্রয় সংক্রান্ত তথ্য এবং মেটাডেটা" : "Sale Information & Metadata"}
+            {isBangla
+              ? "বিক্রয় সংক্রান্ত তথ্য এবং মেটাডেটা"
+              : "Sale Information & Metadata"}
           </span>
           <div
             className={cn(
@@ -521,7 +545,9 @@ function SaleDetailsContent() {
               <div className="flex items-center gap-2">
                 <Package className="h-4 w-4 text-primary shrink-0" />
                 <span className="text-sm font-semibold text-foreground">
-                  {isBangla ? "বিক্রয়কৃত পণ্য ও মূল্য বিবরণী" : "Items & Pricing"}
+                  {isBangla
+                    ? "বিক্রয়কৃত পণ্য ও মূল্য বিবরণী"
+                    : "Items & Pricing"}
                 </span>
               </div>
               <span className="text-xs font-semibold text-muted-foreground bg-muted/50 px-2 py-0.5 rounded-full">
@@ -597,7 +623,10 @@ function SaleDetailsContent() {
                                     </p>
                                   </TooltipTrigger>
                                   {itemName && (
-                                    <TooltipContent side="top" className="max-w-[250px]">
+                                    <TooltipContent
+                                      side="top"
+                                      className="max-w-[250px]"
+                                    >
                                       <p className="text-xs">{itemName}</p>
                                     </TooltipContent>
                                   )}
@@ -637,12 +666,13 @@ function SaleDetailsContent() {
                             {rawItem.appliedOffer ? (
                               <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-600 dark:text-purple-400 text-[10px] font-semibold border border-purple-500/20">
                                 <Sparkles className="h-2.5 w-2.5" />
-                                {rawItem.appliedOffer.title || rawItem.appliedOffer.name}
+                                {rawItem.appliedOffer.title ||
+                                  rawItem.appliedOffer.name}
                               </span>
                             ) : rawItem.freeQuantity > 0 ? (
                               <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-semibold border border-emerald-500/20">
-                                <Gift className="h-2.5 w-2.5" />
-                                +{rawItem.freeQuantity} Free
+                                <Gift className="h-2.5 w-2.5" />+
+                                {rawItem.freeQuantity} Free
                               </span>
                             ) : rawItem.discountFlat > 0 ? (
                               <span className="text-amber-600 dark:text-amber-400 font-mono text-[11px] font-semibold">
@@ -735,13 +765,14 @@ function SaleDetailsContent() {
                         {rawItem.appliedOffer && (
                           <span className="text-[9px] bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 px-1.5 py-0.5 rounded font-medium flex items-center gap-0.5">
                             <Sparkles className="h-2.5 w-2.5" />
-                            {rawItem.appliedOffer.title || rawItem.appliedOffer.name}
+                            {rawItem.appliedOffer.title ||
+                              rawItem.appliedOffer.name}
                           </span>
                         )}
                         {rawItem.freeQuantity > 0 && (
                           <span className="text-[9px] bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 px-1.5 py-0.5 rounded font-medium flex items-center gap-0.5">
-                            <Gift className="h-2.5 w-2.5" />
-                            +{rawItem.freeQuantity} Free
+                            <Gift className="h-2.5 w-2.5" />+
+                            {rawItem.freeQuantity} Free
                           </span>
                         )}
                       </div>
@@ -756,7 +787,9 @@ function SaleDetailsContent() {
           {notes && (
             <div className="bg-card dark:bg-zinc-900/20 border border-border rounded-xl p-4 md:p-5 space-y-2 shadow-xs">
               <Label className="text-xs font-semibold text-foreground">
-                {isBangla ? "মন্তব্য বা বিশেষ নির্দেশনা" : "Remarks or Special Notes"}
+                {isBangla
+                  ? "মন্তব্য বা বিশেষ নির্দেশনা"
+                  : "Remarks or Special Notes"}
               </Label>
               <div className="bg-muted/30 dark:bg-background/50 border border-border rounded-lg p-3 text-xs text-muted-foreground">
                 {notes}
@@ -812,7 +845,9 @@ function SaleDetailsContent() {
 
               {additionalChargeVal > 0 && (
                 <div className="flex justify-between items-center text-muted-foreground">
-                  <span>{isBangla ? "অতিরিক্ত চার্জ" : "Additional Charges"}</span>
+                  <span>
+                    {isBangla ? "অতিরিক্ত চার্জ" : "Additional Charges"}
+                  </span>
                   <span className="font-semibold text-foreground font-mono">
                     +{formatCurrency(additionalChargeVal)}
                   </span>
@@ -821,7 +856,9 @@ function SaleDetailsContent() {
 
               {/* Grand Total */}
               <div className="flex justify-between items-center border-t border-border pt-2.5 text-sm font-bold">
-                <span className="text-foreground">{isBangla ? "সর্বমোট" : "Grand Total"}</span>
+                <span className="text-foreground">
+                  {isBangla ? "সর্বমোট" : "Grand Total"}
+                </span>
                 <span className="text-primary text-base font-mono">
                   {formatCurrency(grandTotal)}
                 </span>
@@ -845,7 +882,9 @@ function SaleDetailsContent() {
               {changeReturned > 0 && (
                 <div className="flex justify-between items-center text-blue-500 font-bold">
                   <span>{isBangla ? "ফেরত (Change)" : "Change Return"}</span>
-                  <span className="font-mono">{formatCurrency(changeReturned)}</span>
+                  <span className="font-mono">
+                    {formatCurrency(changeReturned)}
+                  </span>
                 </div>
               )}
             </div>
@@ -894,7 +933,9 @@ function SaleDetailsContent() {
                         )}
                       >
                         <Icon size={14} className="shrink-0" />
-                        <span className="truncate">{isBangla ? m.labelBn : m.label}</span>
+                        <span className="truncate">
+                          {isBangla ? m.labelBn : m.label}
+                        </span>
                       </div>
                     );
                   })}
@@ -915,7 +956,9 @@ function SaleDetailsContent() {
                       >
                         <span className="capitalize text-muted-foreground font-medium flex items-center gap-1.5">
                           <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                          {p.paymentType || p.method || (isBangla ? "পেমেন্ট" : "Payment")}
+                          {p.paymentType ||
+                            p.method ||
+                            (isBangla ? "পেমেন্ট" : "Payment")}
                         </span>
                         <span className="font-mono font-bold text-foreground">
                           {formatCurrency(p.amount || 0)}
@@ -924,7 +967,8 @@ function SaleDetailsContent() {
                     ))}
                   </div>
                 </div>
-              ) : Array.isArray(txData?.paymentMethods) && txData.paymentMethods.length > 0 ? (
+              ) : Array.isArray(txData?.paymentMethods) &&
+                txData.paymentMethods.length > 0 ? (
                 <div className="pt-2 border-t border-border/40 space-y-2">
                   <Label className="text-[11px] font-semibold text-muted-foreground uppercase tracking-wider">
                     {isBangla ? "পেমেন্ট বিবরণী" : "Payment Breakdown"}
@@ -937,7 +981,9 @@ function SaleDetailsContent() {
                       >
                         <span className="capitalize text-muted-foreground font-medium flex items-center gap-1.5">
                           <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-                          {p.paymentType || p.method || (isBangla ? "পেমেন্ট" : "Payment")}
+                          {p.paymentType ||
+                            p.method ||
+                            (isBangla ? "পেমেন্ট" : "Payment")}
                         </span>
                         <span className="font-mono font-bold text-foreground">
                           {formatCurrency(p.amount || 0)}
@@ -974,7 +1020,9 @@ function SaleDetailsContent() {
                 {changeReturned > 0 && (
                   <div className="flex justify-between items-center text-xs text-blue-500 font-bold border-t border-border/40 pt-2">
                     <span>{isBangla ? "ফেরত (Change)" : "Change Return"}</span>
-                    <span className="font-mono">{formatCurrency(changeReturned)}</span>
+                    <span className="font-mono">
+                      {formatCurrency(changeReturned)}
+                    </span>
                   </div>
                 )}
               </div>
@@ -1031,7 +1079,9 @@ function SaleDetailsContent() {
 
                 {additionalChargeVal > 0 && (
                   <div className="flex justify-between items-center text-muted-foreground">
-                    <span>{isBangla ? "অতিরিক্ত চার্জ" : "Additional Charges"}</span>
+                    <span>
+                      {isBangla ? "অতিরিক্ত চার্জ" : "Additional Charges"}
+                    </span>
                     <span className="font-semibold text-foreground font-mono">
                       +{formatCurrency(additionalChargeVal)}
                     </span>
@@ -1040,7 +1090,9 @@ function SaleDetailsContent() {
 
                 {/* Grand Total */}
                 <div className="flex justify-between items-center border-t border-border pt-2.5 text-sm font-bold">
-                  <span className="text-foreground">{isBangla ? "সর্বমোট" : "Grand Total"}</span>
+                  <span className="text-foreground">
+                    {isBangla ? "সর্বমোট" : "Grand Total"}
+                  </span>
                   <span className="text-primary text-base font-mono">
                     {formatCurrency(grandTotal)}
                   </span>
@@ -1064,7 +1116,9 @@ function SaleDetailsContent() {
                 {changeReturned > 0 && (
                   <div className="flex justify-between items-center text-blue-500 font-bold">
                     <span>{isBangla ? "ফেরত (Change)" : "Change Return"}</span>
-                    <span className="font-mono">{formatCurrency(changeReturned)}</span>
+                    <span className="font-mono">
+                      {formatCurrency(changeReturned)}
+                    </span>
                   </div>
                 )}
               </div>
@@ -1145,7 +1199,9 @@ function SaleDetailsContent() {
 
               {additionalChargeVal > 0 && (
                 <div className="flex justify-between items-center text-muted-foreground">
-                  <span>{isBangla ? "অন্যান্য খরচ" : "Additional Charges"}</span>
+                  <span>
+                    {isBangla ? "অন্যান্য খরচ" : "Additional Charges"}
+                  </span>
                   <span className="font-semibold text-foreground font-mono">
                     +{formatCurrency(additionalChargeVal)}
                   </span>
@@ -1154,7 +1210,9 @@ function SaleDetailsContent() {
 
               {/* Grand Total */}
               <div className="flex justify-between items-center border-t border-border pt-3 text-sm font-bold">
-                <span className="text-foreground">{isBangla ? "সর্বমোট" : "Grand Total"}</span>
+                <span className="text-foreground">
+                  {isBangla ? "সর্বমোট" : "Grand Total"}
+                </span>
                 <span className="text-primary text-base font-mono">
                   {formatCurrency(grandTotal)}
                 </span>
@@ -1178,7 +1236,9 @@ function SaleDetailsContent() {
               {changeReturned > 0 && (
                 <div className="flex justify-between items-center text-blue-500 font-bold">
                   <span>{isBangla ? "ফেরত (Change)" : "Change Return"}</span>
-                  <span className="font-mono">{formatCurrency(changeReturned)}</span>
+                  <span className="font-mono">
+                    {formatCurrency(changeReturned)}
+                  </span>
                 </div>
               )}
             </div>
@@ -1246,7 +1306,7 @@ function SaleDetailsContent() {
       {/* MOBILE STICKY BOTTOM ACTION BAR (< lg)                     */}
       {/* ========================================================= */}
       <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur-md border-t border-border/80 p-3 pb-safe shadow-xl">
-        <div className="flex items-center gap-2 max-w-lg mx-auto">
+        <div className="flex items-center gap-2 max-w-full mx-auto">
           <Button
             type="button"
             variant="outline"
@@ -1254,7 +1314,9 @@ function SaleDetailsContent() {
             className="h-10 px-3 bg-secondary/60 hover:bg-secondary text-secondary-foreground border-border text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span className="hidden sm:inline">{isBangla ? "ফিরে যান" : "Back"}</span>
+            <span className="hidden sm:inline">
+              {isBangla ? "ফিরে যান" : "Back"}
+            </span>
           </Button>
           <Button
             type="button"

@@ -222,7 +222,7 @@ export default function SalesReturnsPage() {
           <Button className="shrink-0">
             <Plus className="h-4 w-4 mr-2" />
             <span className="whitespace-nowrap">
-              {isBangla ? "নতুন রিটার্ন" : "New Sales Return"}
+              {isBangla ? "নতুন রিটার্ন" : "New Return"}
             </span>
           </Button>
         </Link>

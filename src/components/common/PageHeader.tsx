@@ -1,12 +1,12 @@
-'use client';
+"use client";
 
-import React from 'react';
-import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
-import { BackButton } from './BackButton';
-import { useAppTranslation } from '@/hooks/useAppTranslation';
-import type { LucideIcon } from 'lucide-react';
-import Link from 'next/link';
+import React from "react";
+import { cn } from "@/lib/utils";
+import { Button } from "@/components/ui/button";
+import { BackButton } from "./BackButton";
+import { useAppTranslation } from "@/hooks/useAppTranslation";
+import type { LucideIcon } from "lucide-react";
+import Link from "next/link";
 
 export interface PageHeaderProps {
   title?: React.ReactNode;
@@ -81,29 +81,25 @@ export function PageHeader({
   const resolvedTitle = title ?? pageName;
   const resolvedTitleBn = titleBn ?? pageNameBn;
   const displayTitle =
-    isBangla && resolvedTitleBn
-      ? resolvedTitleBn
-      : resolvedTitle;
+    isBangla && resolvedTitleBn ? resolvedTitleBn : resolvedTitle;
 
   // Resolve subtitle/description
   const resolvedSubtitle = subtitle ?? description;
   const resolvedSubtitleBn = subtitleBn ?? descriptionBn;
   const displaySubtitle =
-    isBangla && resolvedSubtitleBn
-      ? resolvedSubtitleBn
-      : resolvedSubtitle;
+    isBangla && resolvedSubtitleBn ? resolvedSubtitleBn : resolvedSubtitle;
 
   // Resolve back button visibility: each page must have a back button by default
   const shouldShowBack =
     showBack !== undefined
       ? showBack
       : showBackButton !== undefined
-      ? showBackButton
-      : true;
+        ? showBackButton
+        : true;
 
   return (
-    <div className={cn('space-y-4 mb-6', className)}>
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+    <div className={cn("space-y-4 mb-6", className)}>
+      <div className="flex sm:items-center justify-between gap-3 sm:gap-4">
         {/* Left: Back button + Title & Description */}
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           {shouldShowBack && (
@@ -121,12 +117,25 @@ export function PageHeader({
                   <React.Fragment key={idx}>
                     {idx > 0 && <span className="opacity-50">/</span>}
                     {crumb.href ? (
-                      <Link href={crumb.href} className="hover:text-foreground transition-colors">
-                        {isBangla && crumb.labelBn ? crumb.labelBn : crumb.label}
+                      <Link
+                        href={crumb.href}
+                        className="hover:text-foreground transition-colors"
+                      >
+                        {isBangla && crumb.labelBn
+                          ? crumb.labelBn
+                          : crumb.label}
                       </Link>
                     ) : (
-                      <span className={idx === breadcrumbs.length - 1 ? "text-foreground font-semibold" : ""}>
-                        {isBangla && crumb.labelBn ? crumb.labelBn : crumb.label}
+                      <span
+                        className={
+                          idx === breadcrumbs.length - 1
+                            ? "text-foreground font-semibold"
+                            : ""
+                        }
+                      >
+                        {isBangla && crumb.labelBn
+                          ? crumb.labelBn
+                          : crumb.label}
                       </span>
                     )}
                   </React.Fragment>
@@ -136,8 +145,8 @@ export function PageHeader({
             <div className="flex items-center gap-2 flex-wrap">
               <h1
                 className={cn(
-                  'text-xl sm:text-2xl font-bold tracking-tight text-foreground',
-                  titleClassName
+                  "text-xl sm:text-2xl font-bold tracking-tight text-foreground",
+                  titleClassName,
                 )}
               >
                 {displayTitle}
@@ -148,8 +157,8 @@ export function PageHeader({
             {displaySubtitle && (
               <p
                 className={cn(
-                  'hidden sm:block text-xs sm:text-sm text-muted-foreground mt-0.5',
-                  subtitleClassName
+                  "hidden sm:block text-xs sm:text-sm text-muted-foreground mt-0.5",
+                  subtitleClassName,
                 )}
               >
                 {displaySubtitle}
@@ -163,11 +172,14 @@ export function PageHeader({
           <div className="flex items-center gap-2.5 flex-wrap shrink-0">
             {actions}
             {children}
-            {action && (
-              action.href ? (
+            {action &&
+              (action.href ? (
                 <Link href={action.href}>
                   <Button
-                    className={cn('h-9 sm:h-10 px-3.5 sm:px-4 rounded-xl font-semibold shadow-xs cursor-pointer flex items-center gap-2 text-xs sm:text-sm', action.className)}
+                    className={cn(
+                      "h-9 sm:h-10 px-3.5 sm:px-4 rounded-xl font-semibold shadow-xs cursor-pointer flex items-center gap-2 text-xs sm:text-sm",
+                      action.className,
+                    )}
                   >
                     {action.icon && <action.icon className="h-4 w-4" />}
                     <span>{action.label}</span>
@@ -176,13 +188,15 @@ export function PageHeader({
               ) : (
                 <Button
                   onClick={action.onClick}
-                  className={cn('h-9 sm:h-10 px-3.5 sm:px-4 rounded-xl font-semibold shadow-xs cursor-pointer flex items-center gap-2 text-xs sm:text-sm', action.className)}
+                  className={cn(
+                    "h-9 sm:h-10 px-3.5 sm:px-4 rounded-xl font-semibold shadow-xs cursor-pointer flex items-center gap-2 text-xs sm:text-sm",
+                    action.className,
+                  )}
                 >
                   {action.icon && <action.icon className="h-4 w-4" />}
                   <span>{action.label}</span>
                 </Button>
-              )
-            )}
+              ))}
           </div>
         )}
       </div>

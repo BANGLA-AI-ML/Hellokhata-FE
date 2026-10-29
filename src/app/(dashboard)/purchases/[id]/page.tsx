@@ -34,16 +34,21 @@ import {
 import { useGetPurchaseById } from "@/hooks/api/usePurchases";
 import { cn } from "@/lib/utils";
 
-const statusConfig: Record<string, { label: string; labelBn: string; color: string }> = {
+const statusConfig: Record<
+  string,
+  { label: string; labelBn: string; color: string }
+> = {
   received: {
     label: "Received",
     labelBn: "গৃহীত",
-    color: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
+    color:
+      "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20",
   },
   pending: {
     label: "Pending",
     labelBn: "অপেক্ষমান",
-    color: "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
+    color:
+      "bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20",
   },
   ordered: {
     label: "Ordered",
@@ -56,32 +61,35 @@ function PurchaseDetailsContent() {
   const router = useRouter();
   const params = useParams();
   const id = (params?.id as string) || "";
-  
+
   const { isBangla } = useAppTranslation();
   const { formatCurrency } = useCurrency();
   const user = useUser();
 
-  const { data: purchaseData, isLoading: isPurchaseLoading } = useGetPurchaseById(id);
+  const { data: purchaseData, isLoading: isPurchaseLoading } =
+    useGetPurchaseById(id);
 
   if (isPurchaseLoading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[400px] gap-3">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
         <p className="text-xs text-muted-foreground">
-          {isBangla ? "ক্রয় বিবরণ লোড হচ্ছে..." : "Loading purchase details..."}
+          {isBangla
+            ? "ক্রয় বিবরণ লোড হচ্ছে..."
+            : "Loading purchase details..."}
         </p>
       </div>
     );
   }
 
-  const txData = purchaseData?.data && (purchaseData?.data?.invoiceNo || purchaseData?.data?.items)
-    ? purchaseData.data
-    : purchaseData;
+  const txData =
+    purchaseData?.data &&
+    (purchaseData?.data?.invoiceNo || purchaseData?.data?.items)
+      ? purchaseData.data
+      : purchaseData;
 
   const invoiceNo =
-    txData?.invoiceNo ||
-    txData?.grnNo ||
-    (id ? `PUR-${id.slice(-6)}` : "—");
+    txData?.invoiceNo || txData?.grnNo || (id ? `PUR-${id.slice(-6)}` : "—");
 
   const supplier = txData?.supplier || txData?.party;
   const supplierName =
@@ -89,7 +97,10 @@ function PurchaseDetailsContent() {
     txData?.supplierName ||
     (isBangla ? "সাধারণ সরবরাহকারী" : "General Supplier");
   const supplierPhone = supplier?.phone || txData?.supplierPhone;
-  const branchName = txData?.branchName || txData?.branch?.name || (isBangla ? "প্রধান শাখা" : "Main Branch");
+  const branchName =
+    txData?.branchName ||
+    txData?.branch?.name ||
+    (isBangla ? "প্রধান শাখা" : "Main Branch");
   const creatorName = txData?.user?.name || user?.name || "—";
 
   const rawDate = txData?.purchaseDate || txData?.createdAt || txData?.date;
@@ -113,7 +124,11 @@ function PurchaseDetailsContent() {
     <div className="space-y-4 md:space-y-6 pb-24 lg:pb-6">
       {/* Top Header Section */}
       <PageHeader
-        title={isBangla ? `ক্রয় বিবরণ #${invoiceNo}` : `Purchase Details #${invoiceNo}`}
+        title={
+          isBangla
+            ? `ক্রয় বিবরণ #${invoiceNo}`
+            : `Purchase Details #${invoiceNo}`
+        }
         showBack
         fallbackHref="/purchases"
       />
@@ -126,9 +141,16 @@ function PurchaseDetailsContent() {
       <div className="hidden md:block bg-card dark:bg-zinc-900/20 border border-border rounded-xl p-5 space-y-5 shadow-xs">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border pb-4">
           <span className="text-[13px] font-bold text-foreground">
-            {isBangla ? "ক্রয় সংক্রান্ত তথ্য এবং মেটাডেটা" : "Purchase Information & Metadata"}
+            {isBangla
+              ? "ক্রয় সংক্রান্ত তথ্য এবং মেটাডেটা"
+              : "Purchase Information & Metadata"}
           </span>
-          <div className={cn("flex items-center gap-1.5 border px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider", status.color)}>
+          <div
+            className={cn(
+              "flex items-center gap-1.5 border px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider",
+              status.color,
+            )}
+          >
             <div className="h-1.5 w-1.5 rounded-full bg-current" />
             {isBangla ? status.labelBn : status.label}
           </div>
@@ -141,8 +163,10 @@ function PurchaseDetailsContent() {
               {isBangla ? "ক্রয় ইনভয়েস নং" : "Purchase Invoice No"}
             </Label>
             <div className="h-10 bg-muted/40 dark:bg-[#1a1d27] border border-border dark:border-white/5 rounded-lg flex items-center px-3.5">
-              <span className="text-primary dark:text-indigo-400 font-bold text-xs font-mono">{invoiceNo}</span>
-            </div>  
+              <span className="text-primary dark:text-indigo-400 font-bold text-xs font-mono">
+                {invoiceNo}
+              </span>
+            </div>
           </div>
 
           {/* Purchase Date */}
@@ -164,7 +188,9 @@ function PurchaseDetailsContent() {
               {isBangla ? "শাখা" : "Branch"}
             </Label>
             <div className="h-10 bg-muted/40 dark:bg-[#1a1d27] border border-border dark:border-white/5 rounded-lg flex items-center px-3.5">
-              <span className="text-foreground font-semibold text-xs truncate">{branchName}</span>
+              <span className="text-foreground font-semibold text-xs truncate">
+                {branchName}
+              </span>
             </div>
           </div>
 
@@ -174,7 +200,9 @@ function PurchaseDetailsContent() {
               {isBangla ? "দায়িত্বশীল ব্যক্তি" : "Responsible Person"}
             </Label>
             <div className="h-10 bg-muted/40 dark:bg-[#1a1d27] border border-border dark:border-white/5 rounded-lg flex items-center px-3.5">
-              <span className="text-foreground font-semibold text-xs truncate">{creatorName}</span>
+              <span className="text-foreground font-semibold text-xs truncate">
+                {creatorName}
+              </span>
             </div>
           </div>
         </div>
@@ -196,7 +224,10 @@ function PurchaseDetailsContent() {
           </div>
 
           <span
-            className={cn("inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0", status.color)}
+            className={cn(
+              "inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full border shrink-0",
+              status.color,
+            )}
           >
             <span className="h-1 w-1 rounded-full bg-current" />
             {isBangla ? status.labelBn : status.label}
@@ -259,7 +290,6 @@ function PurchaseDetailsContent() {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Form Content (9 Columns wide on Desktop) */}
         <div className="col-span-1 lg:col-span-9 space-y-4 md:space-y-6">
-          
           {/* Billing Items Container */}
           <div className="bg-card dark:bg-zinc-900/20 border border-border rounded-xl p-4 md:p-5 space-y-4 shadow-xs">
             <div className="flex items-center justify-between border-b border-border pb-2.5">
@@ -282,32 +312,54 @@ function PurchaseDetailsContent() {
                 <thead>
                   <tr className="bg-muted/40 text-muted-foreground border-b border-border font-semibold">
                     <th className="px-3 py-3 w-[4%] text-center">#</th>
-                    <th className="px-3 py-3 w-[26%]">{isBangla ? "পণ্য বা ডেসক্রিপশন" : "Item"}</th>
-                    <th className="px-3 py-3 w-[11%] text-center">{isBangla ? "ব্যাচ নং" : "Batch No"}</th>
-                    <th className="px-3 py-3 w-[11%] text-center">{isBangla ? "মেয়াদ" : "Expiry Date"}</th>
-                    <th className="px-3 py-3 w-[8%] text-center">{isBangla ? "পরিমাণ" : "Qty"}</th>
-                    <th className="px-3 py-3 w-[11%] text-center">{isBangla ? "ক্রয় মূল্য / দর" : "Rate"}</th>
-                    <th className="px-3 py-3 w-[8%] text-center">{isBangla ? "ট্যাক্স (%)" : "Tax (%)"}</th>
-                    <th className="px-3 py-3 w-[11%] text-center">{isBangla ? "মোট" : "Amount"}</th>
+                    <th className="px-3 py-3 w-[26%]">
+                      {isBangla ? "পণ্য বা ডেসক্রিপশন" : "Item"}
+                    </th>
+                    <th className="px-3 py-3 w-[11%] text-center">
+                      {isBangla ? "ব্যাচ নং" : "Batch No"}
+                    </th>
+                    <th className="px-3 py-3 w-[11%] text-center">
+                      {isBangla ? "মেয়াদ" : "Expiry Date"}
+                    </th>
+                    <th className="px-3 py-3 w-[8%] text-center">
+                      {isBangla ? "পরিমাণ" : "Qty"}
+                    </th>
+                    <th className="px-3 py-3 w-[11%] text-center">
+                      {isBangla ? "ক্রয় মূল্য / দর" : "Rate"}
+                    </th>
+                    <th className="px-3 py-3 w-[8%] text-center">
+                      {isBangla ? "ট্যাক্স (%)" : "Tax (%)"}
+                    </th>
+                    <th className="px-3 py-3 w-[11%] text-center">
+                      {isBangla ? "মোট" : "Amount"}
+                    </th>
                     <th className="px-3 py-3 w-[3%] text-center"></th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {items.map((rawItem: any, idx: number) => {
-                    const itemId = rawItem.itemId || rawItem.id || `item-${idx}`;
-                    const itemName = rawItem.itemName || rawItem.item?.name || "—";
+                    const itemId =
+                      rawItem.itemId || rawItem.id || `item-${idx}`;
+                    const itemName =
+                      rawItem.itemName || rawItem.item?.name || "—";
                     const quantity = rawItem.quantity || 0;
                     const unitCost = rawItem.unitCost || rawItem.rate || 0;
-                    const total = rawItem.total || (quantity * unitCost) || 0;
+                    const total = rawItem.total || quantity * unitCost || 0;
                     const sku = rawItem.item?.sku || rawItem.sku || "";
-                    const unit = typeof rawItem.item?.unit === "object" 
-                      ? rawItem.item?.unit?.symbol || rawItem.item?.unit?.name || "Pcs"
-                      : typeof rawItem.unit === "object"
-                      ? rawItem.unit?.symbol || rawItem.unit?.name || "Pcs"
-                      : rawItem.item?.unit || rawItem.unit || "Pcs";
-                    const batchNo = rawItem.batch?.batchNumber || rawItem.batchNumber || "—";
-                    const rawExpiry = rawItem.batch?.expiryDate || rawItem.expiryDate;
-                    const isValidExpiry = rawExpiry && !isNaN(new Date(rawExpiry).getTime());
+                    const unit =
+                      typeof rawItem.item?.unit === "object"
+                        ? rawItem.item?.unit?.symbol ||
+                          rawItem.item?.unit?.name ||
+                          "Pcs"
+                        : typeof rawItem.unit === "object"
+                          ? rawItem.unit?.symbol || rawItem.unit?.name || "Pcs"
+                          : rawItem.item?.unit || rawItem.unit || "Pcs";
+                    const batchNo =
+                      rawItem.batch?.batchNumber || rawItem.batchNumber || "—";
+                    const rawExpiry =
+                      rawItem.batch?.expiryDate || rawItem.expiryDate;
+                    const isValidExpiry =
+                      rawExpiry && !isNaN(new Date(rawExpiry).getTime());
 
                     return (
                       <Fragment key={itemId}>
@@ -321,7 +373,9 @@ function PurchaseDetailsContent() {
                             <div className="flex items-center gap-3">
                               {rawItem.item?.imageUrl || rawItem.imageUrl ? (
                                 <img
-                                  src={rawItem.item?.imageUrl || rawItem.imageUrl}
+                                  src={
+                                    rawItem.item?.imageUrl || rawItem.imageUrl
+                                  }
                                   alt={itemName}
                                   className="h-8 w-8 rounded object-cover border border-border shrink-0"
                                 />
@@ -344,7 +398,10 @@ function PurchaseDetailsContent() {
                                     </p>
                                   </TooltipTrigger>
                                   {itemName && (
-                                    <TooltipContent side="top" className="max-w-[250px]">
+                                    <TooltipContent
+                                      side="top"
+                                      className="max-w-[250px]"
+                                    >
                                       <p className="text-xs">{itemName}</p>
                                     </TooltipContent>
                                   )}
@@ -371,7 +428,9 @@ function PurchaseDetailsContent() {
 
                           {/* Expiry Date */}
                           <td className="px-3 py-3 align-middle text-center text-xs text-muted-foreground font-medium">
-                            {isValidExpiry ? format(new Date(rawExpiry), "dd MMM yyyy") : "—"}
+                            {isValidExpiry
+                              ? format(new Date(rawExpiry), "dd MMM yyyy")
+                              : "—"}
                           </td>
 
                           {/* Quantity */}
@@ -412,16 +471,22 @@ function PurchaseDetailsContent() {
                 const itemName = rawItem.itemName || rawItem.item?.name || "—";
                 const quantity = rawItem.quantity || 0;
                 const unitCost = rawItem.unitCost || rawItem.rate || 0;
-                const total = rawItem.total || (quantity * unitCost) || 0;
+                const total = rawItem.total || quantity * unitCost || 0;
                 const sku = rawItem.item?.sku || rawItem.sku || "";
-                const unit = typeof rawItem.item?.unit === "object" 
-                  ? rawItem.item?.unit?.symbol || rawItem.item?.unit?.name || "Pcs"
-                  : typeof rawItem.unit === "object"
-                  ? rawItem.unit?.symbol || rawItem.unit?.name || "Pcs"
-                  : rawItem.item?.unit || rawItem.unit || "Pcs";
-                const batchNo = rawItem.batch?.batchNumber || rawItem.batchNumber;
-                const rawExpiry = rawItem.batch?.expiryDate || rawItem.expiryDate;
-                const isValidExpiry = rawExpiry && !isNaN(new Date(rawExpiry).getTime());
+                const unit =
+                  typeof rawItem.item?.unit === "object"
+                    ? rawItem.item?.unit?.symbol ||
+                      rawItem.item?.unit?.name ||
+                      "Pcs"
+                    : typeof rawItem.unit === "object"
+                      ? rawItem.unit?.symbol || rawItem.unit?.name || "Pcs"
+                      : rawItem.item?.unit || rawItem.unit || "Pcs";
+                const batchNo =
+                  rawItem.batch?.batchNumber || rawItem.batchNumber;
+                const rawExpiry =
+                  rawItem.batch?.expiryDate || rawItem.expiryDate;
+                const isValidExpiry =
+                  rawExpiry && !isNaN(new Date(rawExpiry).getTime());
                 const itemImg = rawItem.item?.imageUrl || rawItem.imageUrl;
 
                 return (
@@ -448,7 +513,8 @@ function PurchaseDetailsContent() {
                             {itemName}
                           </p>
                           <p className="text-[10px] text-muted-foreground font-mono mt-0.5">
-                            {sku ? `SKU: ${sku} • ` : ""}{unit}
+                            {sku ? `SKU: ${sku} • ` : ""}
+                            {unit}
                           </p>
                         </div>
                       </div>
@@ -458,7 +524,8 @@ function PurchaseDetailsContent() {
                         </span>
                         {rawItem.taxPercent > 0 && (
                           <p className="text-[9px] text-muted-foreground">
-                            +{rawItem.taxPercent}% {isBangla ? "ট্যাক্স" : "tax"}
+                            +{rawItem.taxPercent}%{" "}
+                            {isBangla ? "ট্যাক্স" : "tax"}
                           </p>
                         )}
                       </div>
@@ -467,7 +534,9 @@ function PurchaseDetailsContent() {
                     {/* Bottom Row: Qty x Rate and Badges */}
                     <div className="flex flex-wrap items-center justify-between gap-1.5 pt-2 border-t border-border/40 text-xs">
                       <div className="text-[11px] font-medium text-muted-foreground">
-                        <span className="font-semibold text-foreground">{quantity} {unit}</span>
+                        <span className="font-semibold text-foreground">
+                          {quantity} {unit}
+                        </span>
                         {" × "}
                         <span>{formatCurrency(unitCost)}</span>
                       </div>
@@ -480,7 +549,8 @@ function PurchaseDetailsContent() {
                         )}
                         {isValidExpiry && (
                           <span className="text-[9px] bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 px-1.5 py-0.5 rounded font-medium">
-                            {isBangla ? "মেয়াদ:" : "Exp:"} {format(new Date(rawExpiry), "dd/MM/yy")}
+                            {isBangla ? "মেয়াদ:" : "Exp:"}{" "}
+                            {format(new Date(rawExpiry), "dd/MM/yy")}
                           </span>
                         )}
                       </div>
@@ -489,14 +559,15 @@ function PurchaseDetailsContent() {
                 );
               })}
             </div>
-
           </div>
 
           {/* Remarks Card */}
           {txData?.notes && (
             <div className="bg-card dark:bg-zinc-900/20 border border-border rounded-xl p-4 md:p-5 space-y-2 shadow-xs">
               <Label className="text-xs font-semibold text-foreground">
-                {isBangla ? "মন্তব্য বা বিশেষ নির্দেশনা" : "Remarks or Special Notes"}
+                {isBangla
+                  ? "মন্তব্য বা বিশেষ নির্দেশনা"
+                  : "Remarks or Special Notes"}
               </Label>
               <div className="bg-muted/30 dark:bg-background/50 border border-border rounded-lg p-3 text-xs text-muted-foreground">
                 {txData.notes}
@@ -515,55 +586,74 @@ function PurchaseDetailsContent() {
             <div className="space-y-2 text-xs">
               <div className="flex justify-between items-center text-muted-foreground">
                 <span>{isBangla ? "আইটেম উপমোট" : "Item Subtotal"}</span>
-                <span className="font-semibold text-foreground">{formatCurrency(txData?.subtotal || 0)}</span>
+                <span className="font-semibold text-foreground">
+                  {formatCurrency(txData?.subtotal || 0)}
+                </span>
               </div>
               <div className="flex justify-between items-center text-muted-foreground">
                 <span>{isBangla ? "আইটেম ট্যাক্স" : "Item Tax"}</span>
-                <span className="font-semibold text-foreground">+{formatCurrency(txData?.tax || 0)}</span>
+                <span className="font-semibold text-foreground">
+                  +{formatCurrency(txData?.tax || 0)}
+                </span>
               </div>
 
               {Number(txData?.shippingCost || 0) > 0 && (
                 <div className="flex justify-between items-center text-muted-foreground">
                   <span>{isBangla ? "পরিবহন খরচ" : "Shipping Cost"}</span>
-                  <span className="font-semibold text-foreground">+{formatCurrency(txData?.shippingCost)}</span>
+                  <span className="font-semibold text-foreground">
+                    +{formatCurrency(txData?.shippingCost)}
+                  </span>
                 </div>
               )}
 
               {Number(txData?.additionalCharges || 0) > 0 && (
                 <div className="flex justify-between items-center text-muted-foreground">
-                  <span>{isBangla ? "অন্যান্য খরচ" : "Additional Charges"}</span>
-                  <span className="font-semibold text-foreground">+{formatCurrency(txData?.additionalCharges)}</span>
+                  <span>
+                    {isBangla ? "অন্যান্য খরচ" : "Additional Charges"}
+                  </span>
+                  <span className="font-semibold text-foreground">
+                    +{formatCurrency(txData?.additionalCharges)}
+                  </span>
                 </div>
               )}
 
               {/* Grand Total */}
               <div className="flex justify-between items-center border-t border-border pt-2.5 text-sm font-bold">
-                <span className="text-foreground">{isBangla ? "সর্বমোট" : "Grand Total"}</span>
-                <span className="text-primary text-base font-mono">{formatCurrency(txData?.total || 0)}</span>
+                <span className="text-foreground">
+                  {isBangla ? "সর্বমোট" : "Grand Total"}
+                </span>
+                <span className="text-primary text-base font-mono">
+                  {formatCurrency(txData?.total || 0)}
+                </span>
               </div>
 
               {/* Payment Section */}
               <div className="flex justify-between items-center text-muted-foreground pt-2 border-t border-border/40">
                 <span>{isBangla ? "পরিশোধিত" : "Paid Amount"}</span>
-                <span className="font-bold text-foreground font-mono">{formatCurrency(txData?.paidAmount || 0)}</span>
+                <span className="font-bold text-foreground font-mono">
+                  {formatCurrency(txData?.paidAmount || 0)}
+                </span>
               </div>
 
               {Number(txData?.dueAmount || 0) > 0 && (
                 <div className="flex justify-between items-center text-rose-500 font-bold">
                   <span>{isBangla ? "বাকি পরিমাণ" : "Due Amount"}</span>
-                  <span className="font-mono">{formatCurrency(txData?.dueAmount)}</span>
+                  <span className="font-mono">
+                    {formatCurrency(txData?.dueAmount)}
+                  </span>
                 </div>
               )}
 
               {Number(txData?.changeReturned || 0) > 0 && (
                 <div className="flex justify-between items-center text-blue-500 font-bold">
                   <span>{isBangla ? "ফেরত (Change)" : "Change Return"}</span>
-                  <span className="font-mono">{formatCurrency(txData?.changeReturned)}</span>
+                  <span className="font-mono">
+                    {formatCurrency(txData?.changeReturned)}
+                  </span>
                 </div>
               )}
             </div>
           </div>
-
         </div>
 
         {/* ========================================================= */}
@@ -578,50 +668,70 @@ function PurchaseDetailsContent() {
             <div className="space-y-2.5 text-xs">
               <div className="flex justify-between items-center text-muted-foreground">
                 <span>{isBangla ? "আইটেম উপমোট" : "Item Subtotal"}</span>
-                <span className="font-semibold text-foreground">{formatCurrency(txData?.subtotal || 0)}</span>
+                <span className="font-semibold text-foreground">
+                  {formatCurrency(txData?.subtotal || 0)}
+                </span>
               </div>
               <div className="flex justify-between items-center text-muted-foreground">
                 <span>{isBangla ? "আইটেম ট্যাক্স" : "Item Tax"}</span>
-                <span className="font-semibold text-foreground">+{formatCurrency(txData?.tax || 0)}</span>
+                <span className="font-semibold text-foreground">
+                  +{formatCurrency(txData?.tax || 0)}
+                </span>
               </div>
 
               {Number(txData?.shippingCost || 0) > 0 && (
                 <div className="flex justify-between items-center text-muted-foreground">
                   <span>{isBangla ? "পরিবহন খরচ" : "Shipping Cost"}</span>
-                  <span className="font-semibold text-foreground">+{formatCurrency(txData?.shippingCost)}</span>
+                  <span className="font-semibold text-foreground">
+                    +{formatCurrency(txData?.shippingCost)}
+                  </span>
                 </div>
               )}
 
               {Number(txData?.additionalCharges || 0) > 0 && (
                 <div className="flex justify-between items-center text-muted-foreground">
-                  <span>{isBangla ? "অন্যান্য খরচ" : "Additional Charges"}</span>
-                  <span className="font-semibold text-foreground">+{formatCurrency(txData?.additionalCharges)}</span>
+                  <span>
+                    {isBangla ? "অন্যান্য খরচ" : "Additional Charges"}
+                  </span>
+                  <span className="font-semibold text-foreground">
+                    +{formatCurrency(txData?.additionalCharges)}
+                  </span>
                 </div>
               )}
 
               {/* Grand Total output */}
               <div className="flex justify-between items-center border-t border-border pt-3 text-sm font-bold">
-                <span className="text-foreground">{isBangla ? "সর্বমোট" : "Grand Total"}</span>
-                <span className="text-primary text-base font-mono">{formatCurrency(txData?.total || 0)}</span>
+                <span className="text-foreground">
+                  {isBangla ? "সর্বমোট" : "Grand Total"}
+                </span>
+                <span className="text-primary text-base font-mono">
+                  {formatCurrency(txData?.total || 0)}
+                </span>
               </div>
 
               {/* Payment Info Section */}
               <div className="flex justify-between items-center text-muted-foreground pt-1.5 border-t border-border/40 mt-1.5">
                 <span>{isBangla ? "পরিশোধিত" : "Paid Amount"}</span>
-                <span className="font-bold text-foreground font-mono">{formatCurrency(txData?.paidAmount || 0)}</span>
+                <span className="font-bold text-foreground font-mono">
+                  {formatCurrency(txData?.paidAmount || 0)}
+                </span>
               </div>
 
               {Number(txData?.dueAmount || 0) > 0 && (
                 <div className="flex justify-between items-center text-rose-500 font-bold">
                   <span>{isBangla ? "বাকি পরিমাণ" : "Due Amount"}</span>
-                  <span className="font-mono">{formatCurrency(txData?.dueAmount)}</span>
+                  <span className="font-mono">
+                    {formatCurrency(txData?.dueAmount)}
+                  </span>
                 </div>
               )}
 
               {Number(txData?.changeReturned || 0) > 0 && (
                 <div className="flex justify-between items-center text-blue-500 font-bold">
                   <span>{isBangla ? "ফেরত (Change)" : "Change Return"}</span>
-                  <span className="font-mono">{formatCurrency(txData?.changeReturned)}</span>
+                  <span className="font-mono">
+                    {formatCurrency(txData?.changeReturned)}
+                  </span>
                 </div>
               )}
             </div>
@@ -630,7 +740,9 @@ function PurchaseDetailsContent() {
               <div className="flex gap-2">
                 <Button
                   type="button"
-                  onClick={() => router.push(`/purchases/returns/new?purchaseId=${id}`)}
+                  onClick={() =>
+                    router.push(`/purchases/returns/new?purchaseId=${id}`)
+                  }
                   className="flex-1 h-10 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-500 border border-amber-500/30 font-semibold flex items-center justify-center gap-1.5 cursor-pointer text-xs transition-colors"
                 >
                   <Undo2 className="h-4 w-4" />
@@ -647,7 +759,7 @@ function PurchaseDetailsContent() {
               </div>
               <Button
                 type="button"
-                onClick={() => router.push('/purchases')}
+                onClick={() => router.push("/purchases")}
                 className="w-full h-10 bg-secondary hover:bg-secondary/80 text-secondary-foreground border border-border font-semibold flex items-center justify-center gap-1.5 cursor-pointer text-xs transition-colors"
               >
                 <ArrowLeft className="h-4 w-4" />
@@ -656,26 +768,29 @@ function PurchaseDetailsContent() {
             </div>
           </div>
         </div>
-
       </div>
 
       {/* ========================================================= */}
       {/* MOBILE STICKY BOTTOM ACTION BAR (< lg)                     */}
       {/* ========================================================= */}
       <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-card/95 backdrop-blur-md border-t border-border/80 p-3 pb-safe shadow-xl">
-        <div className="flex items-center gap-2 max-w-lg mx-auto">
+        <div className="flex items-center gap-2 max-w-full mx-auto">
           <Button
             type="button"
             variant="outline"
-            onClick={() => router.push('/purchases')}
+            onClick={() => router.push("/purchases")}
             className="h-10 px-3 bg-secondary/60 hover:bg-secondary text-secondary-foreground border-border text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
           >
             <ArrowLeft className="h-4 w-4" />
-            <span className="hidden sm:inline">{isBangla ? "ফিরে যান" : "Back"}</span>
+            <span className="hidden sm:inline">
+              {isBangla ? "ফিরে যান" : "Back"}
+            </span>
           </Button>
           <Button
             type="button"
-            onClick={() => router.push(`/purchases/returns/new?purchaseId=${id}`)}
+            onClick={() =>
+              router.push(`/purchases/returns/new?purchaseId=${id}`)
+            }
             className="flex-1 h-10 bg-amber-500/10 hover:bg-amber-500/20 text-amber-600 dark:text-amber-500 border border-amber-500/30 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
           >
             <Undo2 className="h-4 w-4" />

@@ -57,7 +57,7 @@ export default function PurchaseReturnsPage() {
     ? returnsData
     : (returnsData as any)?.data || [];
 
-  console.log('return data', purchaseReturns)
+  console.log("return data", purchaseReturns);
   const filteredReturns = useMemo(() => {
     if (!purchaseReturns) return [];
     return purchaseReturns.filter((ret: any) => {
@@ -77,7 +77,7 @@ export default function PurchaseReturnsPage() {
     });
   }, [purchaseReturns, searchTerm, statusFilter]);
 
-  console.log(filteredReturns)
+  console.log(filteredReturns);
   // Calculate summary stats
   const stats = useMemo(() => {
     if (!purchaseReturns || purchaseReturns.length === 0) {
@@ -110,7 +110,7 @@ export default function PurchaseReturnsPage() {
           <Button className="shrink-0">
             <Plus className="h-4 w-4 mr-2" />
             <span className="whitespace-nowrap">
-              {isBangla ? "নতুন রিটার্ন" : "New Purchase Return"}
+              {isBangla ? "নতুন রিটার্ন" : "New Return"}
             </span>
           </Button>
         </Link>
@@ -345,10 +345,14 @@ export default function PurchaseReturnsPage() {
                         ? formatDateTime(ret.createdAt)
                         : "—";
                       const itemsCount = ret.items?.length || 0;
-                      const refundMethod = ret.refundMethod || ret.paymentMethod || "Cash";
+                      const refundMethod =
+                        ret.refundMethod || ret.paymentMethod || "Cash";
                       const totalRefund = ret.total || ret.refundAmount || 0;
-                      const receivedAmount = ret.paidAmount || ret.receivedAmount || totalRefund;
-                      const dueAmount = ret.dueAmount || Math.max(0, totalRefund - receivedAmount);
+                      const receivedAmount =
+                        ret.paidAmount || ret.receivedAmount || totalRefund;
+                      const dueAmount =
+                        ret.dueAmount ||
+                        Math.max(0, totalRefund - receivedAmount);
 
                       return (
                         <tr
@@ -408,7 +412,9 @@ export default function PurchaseReturnsPage() {
                             <div className="flex items-center justify-end gap-1">
                               <button
                                 type="button"
-                                title={isBangla ? "রিটার্ন দেখুন" : "View Return"}
+                                title={
+                                  isBangla ? "রিটার্ন দেখুন" : "View Return"
+                                }
                                 className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted dark:text-[#718296] dark:hover:text-white dark:hover:bg-[#202738] transition-colors"
                                 onClick={() =>
                                   router.push(`/purchases/returns/${ret.id}`)
@@ -505,17 +511,25 @@ export default function PurchaseReturnsPage() {
                   const itemsCount = items.length;
                   const itemsSummary = items
                     .slice(0, 3)
-                    .map((i: any) => `${i.itemName || i.item?.name || i.name || "Item"} (${i.quantity})`)
+                    .map(
+                      (i: any) =>
+                        `${i.itemName || i.item?.name || i.name || "Item"} (${i.quantity})`,
+                    )
                     .join(", ");
-                  const refundMethod = ret.refundMethod || ret.paymentMethod || "Cash";
+                  const refundMethod =
+                    ret.refundMethod || ret.paymentMethod || "Cash";
                   const totalRefund = ret.total || ret.refundAmount || 0;
-                  const receivedAmount = ret.paidAmount || ret.receivedAmount || totalRefund;
-                  const dueAmount = ret.dueAmount || Math.max(0, totalRefund - receivedAmount);
+                  const receivedAmount =
+                    ret.paidAmount || ret.receivedAmount || totalRefund;
+                  const dueAmount =
+                    ret.dueAmount || Math.max(0, totalRefund - receivedAmount);
 
                   return (
                     <div
                       key={ret.id || index}
-                      onClick={() => router.push(`/purchases/returns/${ret.id}`)}
+                      onClick={() =>
+                        router.push(`/purchases/returns/${ret.id}`)
+                      }
                       className="group relative bg-card dark:bg-[#151b27] border border-border/70 dark:border-[#1e2738] hover:border-primary/50 dark:hover:border-primary/50 rounded-xl p-3 shadow-2xs hover:shadow-xs transition-all duration-150 cursor-pointer flex flex-col justify-between gap-2.5"
                     >
                       {/* Top Header Row: Return Invoice No + Date & Status */}
@@ -527,7 +541,9 @@ export default function PurchaseReturnsPage() {
                           <span className="font-mono text-xs font-bold text-foreground group-hover:text-primary transition-colors truncate">
                             {invoiceNo}
                           </span>
-                          <span className="text-muted-foreground/40 text-[10px]">•</span>
+                          <span className="text-muted-foreground/40 text-[10px]">
+                            •
+                          </span>
                           <span className="text-[10px] text-muted-foreground shrink-0 whitespace-nowrap">
                             {returnDate}
                           </span>
@@ -584,7 +600,8 @@ export default function PurchaseReturnsPage() {
 
                           {dueAmount > 0 ? (
                             <span className="text-[10px] font-bold font-mono text-rose-600 dark:text-rose-400 bg-rose-500/10 px-1.5 py-0.5 rounded border border-rose-500/20 shrink-0">
-                              {isBangla ? "বকেয়া" : "Due"} {formatCurrency(dueAmount)}
+                              {isBangla ? "বকেয়া" : "Due"}{" "}
+                              {formatCurrency(dueAmount)}
                             </span>
                           ) : (
                             <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded border border-emerald-500/20 inline-flex items-center gap-0.5 shrink-0">
@@ -601,16 +618,24 @@ export default function PurchaseReturnsPage() {
                         >
                           <button
                             type="button"
-                            title={isBangla ? "বিস্তারিত দেখুন" : "View Details"}
-                            onClick={() => router.push(`/purchases/returns/${ret.id}`)}
+                            title={
+                              isBangla ? "বিস্তারিত দেখুন" : "View Details"
+                            }
+                            onClick={() =>
+                              router.push(`/purchases/returns/${ret.id}`)
+                            }
                             className="h-7 w-7 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary flex items-center justify-center transition-colors cursor-pointer"
                           >
                             <Eye className="h-3.5 w-3.5" />
                           </button>
                           <button
                             type="button"
-                            title={isBangla ? "রিটার্ন প্রিন্ট করুন" : "Print Return"}
-                            onClick={() => router.push(`/purchases/returns/${ret.id}`)}
+                            title={
+                              isBangla ? "রিটার্ন প্রিন্ট করুন" : "Print Return"
+                            }
+                            onClick={() =>
+                              router.push(`/purchases/returns/${ret.id}`)
+                            }
                             className="h-7 w-7 rounded-lg border border-border/70 hover:bg-muted text-muted-foreground hover:text-foreground flex items-center justify-center transition-colors cursor-pointer"
                           >
                             <Printer className="h-3.5 w-3.5" />
