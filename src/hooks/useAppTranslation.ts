@@ -101,11 +101,12 @@ export function useDateFormat() {
   const formatDate = (date: Date | string, format: 'short' | 'long' | 'full' = 'short'): string => {
     const d = typeof date === 'string' ? new Date(date) : date;
     
-    const options: Intl.DateTimeFormatOptions = {
+    const formatMap: Record<'short' | 'long' | 'full', Intl.DateTimeFormatOptions> = {
       short: { day: 'numeric', month: 'short', year: 'numeric' },
       long: { day: 'numeric', month: 'long', year: 'numeric' },
       full: { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' },
-    }[format];
+    };
+    const options: Intl.DateTimeFormatOptions = formatMap[format];
 
     return new Intl.DateTimeFormat(language === 'bn' ? 'bn-BD' : 'en-US', options).format(d);
   };

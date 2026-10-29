@@ -63,7 +63,7 @@ const branchSettingsSchema = z.object({
   phone: z.string().min(6, "Valid phone number is required"),
   address: z.string().min(2, "Address is required"),
   city: z.string().min(2, "City is required"),
-  status: z.enum(["active", "inactive"]).default("active"),
+  status: z.enum(["active", "inactive"]),
 });
 
 type BranchSettingsFormValues = z.infer<typeof branchSettingsSchema>;

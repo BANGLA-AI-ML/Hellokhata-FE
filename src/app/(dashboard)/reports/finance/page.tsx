@@ -63,8 +63,8 @@ function FinanceReportsContent() {
     }
   }, [searchParams]);
 
-  const handleTabChange = (tab: FinanceTabKey) => {
-    setActiveTab(tab);
+  const handleTabChange = (tab: string) => {
+    setActiveTab(tab as FinanceTabKey);
     const params = new URLSearchParams(searchParams.toString());
     params.set('tab', tab);
     router.replace(`/reports/finance?${params.toString()}`, { scroll: false });

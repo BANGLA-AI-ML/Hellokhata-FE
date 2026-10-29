@@ -39,15 +39,15 @@ import { useRouter } from 'next/navigation';
 type AdjustmentType = 'increase' | 'decrease';
 
 const STATIC_PRODUCTS = [
-  { id: 'item-1', name: 'PRAN Frooto 250ml', code: 'ITM001', currentStock: 120, unit: 'pcs', purchasePrice: 25 },
-  { id: 'item-2', name: 'Miniket Rice 50kg', code: 'ITM002', currentStock: 45, unit: 'bag', purchasePrice: 3200 },
-  { id: 'item-3', name: 'Rupchanda Soyabean Oil 5L', code: 'ITM003', currentStock: 80, unit: 'can', purchasePrice: 850 },
+  { id: 'item-1', name: 'PRAN Frooto 250ml', code: 'ITM001', currentStock: 120, unit: 'pcs', purchasePrice: 25, minStock: 20 },
+  { id: 'item-2', name: 'Miniket Rice 50kg', code: 'ITM002', currentStock: 45, unit: 'bag', purchasePrice: 3200, minStock: 10 },
+  { id: 'item-3', name: 'Rupchanda Soyabean Oil 5L', code: 'ITM003', currentStock: 80, unit: 'can', purchasePrice: 850, minStock: 15 },
 ];
 
 const STATIC_BRANCHES = [
-  { id: 'main', name: 'Main Branch', code: 'MAIN', isMain: true },
-  { id: 'branch-2', name: 'Dhanmondi Branch', code: 'DHN', isMain: false },
-  { id: 'branch-3', name: 'Uttara Outlet', code: 'UTT', isMain: false },
+  { id: 'main', name: 'Main Branch', nameBn: 'প্রধান শাখা', code: 'MAIN', isMain: true },
+  { id: 'branch-2', name: 'Dhanmondi Branch', nameBn: 'ধানমন্ডি শাখা', code: 'DHN', isMain: false },
+  { id: 'branch-3', name: 'Uttara Outlet', nameBn: 'উত্তরা আউটলেট', code: 'UTT', isMain: false },
 ];
 
 export default function StockAdjustmentPage() {
