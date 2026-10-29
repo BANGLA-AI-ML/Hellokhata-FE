@@ -208,7 +208,6 @@ export default function SalesReturnsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
       <PageHeader
         title={isBangla ? "সেলস রিটার্ন" : "Sales Returns"}
         subtitle={
