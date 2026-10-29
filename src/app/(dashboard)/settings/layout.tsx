@@ -35,8 +35,8 @@ export default function Layout({
     { id: 'profile', labelEn: 'Account Settings', labelBn: 'অ্যাকাউন্ট সেটিংস', href: '/settings/accounts', icon: User },
     { id: 'security', labelEn: 'Security Settings', labelBn: 'সিকিউরিটি সেটিংস', href: '/settings/security', icon: Lock },
     { id: 'invoice', labelEn: 'Invoice Settings', labelBn: 'ইনভয়েস সেটিংস', href: '/settings/invoice', icon: FileText },
-    { id: 'branches', labelEn: 'Branch Management', labelBn: 'শাখা পরিচালনা', href: '/settings/branches', icon: Building2, isPro: true },
-    { id: 'connected-devices', labelEn: 'Connected Devices', labelBn: 'সংযুক্ত ডিভাইস', href: '/settings/connected-devices', icon: Laptop, isPro: true },
+    // { id: 'branches', labelEn: 'Branch Management', labelBn: 'শাখা পরিচালনা', href: '/settings/branches', icon: Building2, isPro: true },
+    // { id: 'connected-devices', labelEn: 'Connected Devices', labelBn: 'সংযুক্ত ডিভাইস', href: '/settings/connected-devices', icon: Laptop, isPro: true },
     { id: 'inventory-settings', labelEn: 'Inventory Settings', labelBn: 'ইনভেন্টরি সেটিংস', href: '/settings/inventory', icon: Laptop, isPro: true },
   ];
 

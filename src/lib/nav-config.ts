@@ -97,7 +97,7 @@ export const navGroups: NavItem[] = [
     labelBn: "ক্রয়",
     icon: Truck,
     submenu: [
-        {
+      {
         page: "/purchases/new",
         icon: Plus,
         labelKey: "New Purchase",
@@ -128,7 +128,7 @@ export const navGroups: NavItem[] = [
         labelKey: "New Party",
         labelBn: "নতুন পার্টি",
       },
-            {
+      {
         page: "/parties",
         icon: Users,
         labelKey: "Parties List",
@@ -177,18 +177,18 @@ export const navGroups: NavItem[] = [
         labelKey: "Warehouse",
         labelBn: "ওয়্যারহাউস",
       },
-      {
-        page: "/inventory/stock-adjustment",
-        icon: SlidersHorizontal,
-        labelKey: "Stock Adjustment",
-        labelBn: "স্টক সংশোধন",
-      },
-      {
-        page: "/inventory/stock-transfer",
-        icon: ArrowRightLeft,
-        labelKey: "Stock Transfer",
-        labelBn: "স্টক ট্রান্সফার",
-      },
+      // {
+      //   page: "/inventory/stock-adjustment",
+      //   icon: SlidersHorizontal,
+      //   labelKey: "Stock Adjustment",
+      //   labelBn: "স্টক সংশোধন",
+      // },
+      // {
+      //   page: "/inventory/stock-transfer",
+      //   icon: ArrowRightLeft,
+      //   labelKey: "Stock Transfer",
+      //   labelBn: "স্টক ট্রান্সফার",
+      // },
       // {
       //   page: "/inventory/promotions",
       //   icon: Sparkles,
@@ -421,6 +421,5 @@ export const bottomNavItems = [
     labelKey: "Settings",
     labelBn: "সেটিংস",
   },
-  
+
 ];
- 
