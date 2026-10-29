@@ -1,27 +1,30 @@
 // Hello Khata OS - Voice AI Component
 // Voice-first experience with waveform animation and live transcription
 
-'use client';
+"use client";
 import { V2AssistantEntry } from "./V2AssistantEntry";
 
-import { useState, useEffect, useRef, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { cn } from '@/lib/utils';
-import { useAppTranslation } from '@/hooks/useAppTranslation';
-import { Button } from '@/components/ui/premium';
-import { formatAiProposalText, submitAiTextRequest } from '@/services/ai.services';
-import { AI_UI_ENABLED } from '@/lib/ai/config';
-import { 
-  Mic, 
-  MicOff, 
-  X, 
-  Copy, 
-  Check, 
+import { useState, useEffect, useRef, useCallback } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+import { cn } from "@/lib/utils";
+import { useAppTranslation } from "@/hooks/useAppTranslation";
+import { Button } from "@/components/ui/premium";
+import {
+  formatAiProposalText,
+  submitAiTextRequest,
+} from "@/services/ai.services";
+import { AI_UI_ENABLED } from "@/lib/ai/config";
+import {
+  Mic,
+  MicOff,
+  X,
+  Copy,
+  Check,
   RefreshCw,
   Sparkles,
   ArrowRight,
   AlertCircle,
-} from 'lucide-react';
+} from "lucide-react";
 
 interface VoiceModalProps {
   isOpen: boolean;
@@ -53,14 +56,14 @@ function LegacyVoiceModal({ isOpen, onClose }: VoiceModalProps) {
   const { isBangla } = useAppTranslation();
   const [isListening, setIsListening] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [transcript, setTranscript] = useState('');
-  const [interimTranscript, setInterimTranscript] = useState('');
+  const [transcript, setTranscript] = useState("");
+  const [interimTranscript, setInterimTranscript] = useState("");
   const [result, setResult] = useState<VoiceResult | null>(null);
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  
+
   const recognitionRef = useRef<any>(null);
-  const fullTranscriptRef = useRef('');
+  const fullTranscriptRef = useRef("");
 
   // Update ref whenever transcript changes
   useEffect(() => {
@@ -69,18 +72,19 @@ function LegacyVoiceModal({ isOpen, onClose }: VoiceModalProps) {
 
   // Initialize speech recognition
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (typeof window !== "undefined") {
+      const SpeechRecognition =
+        window.SpeechRecognition || window.webkitSpeechRecognition;
       if (SpeechRecognition) {
         recognitionRef.current = new SpeechRecognition();
         recognitionRef.current.continuous = true;
         recognitionRef.current.interimResults = true;
-        recognitionRef.current.lang = isBangla ? 'bn-BD' : 'en-US';
+        recognitionRef.current.lang = isBangla ? "bn-BD" : "en-US";
         recognitionRef.current.maxAlternatives = 1;
 
         recognitionRef.current.onresult = (event) => {
-          let interim = '';
-          let final = '';
+          let interim = "";
+          let final = "";
 
           for (let i = event.resultIndex; i < event.results.length; i++) {
             const transcriptText = event.results[i][0].transcript;
@@ -92,14 +96,14 @@ function LegacyVoiceModal({ isOpen, onClose }: VoiceModalProps) {
           }
 
           if (final) {
-            setTranscript(prev => prev + final);
+            setTranscript((prev) => prev + final);
           }
           setInterimTranscript(interim);
         };
 
         recognitionRef.current.onerror = (event) => {
           // "no-speech" and "aborted" are common and not real errors
-          if (event.error === 'no-speech' || event.error === 'aborted') {
+          if (event.error === "no-speech" || event.error === "aborted") {
             setIsListening(false);
             return;
           }
@@ -120,40 +124,40 @@ function LegacyVoiceModal({ isOpen, onClose }: VoiceModalProps) {
 
   const startListening = useCallback(() => {
     setError(null);
-    setTranscript('');
-    setInterimTranscript('');
+    setTranscript("");
+    setInterimTranscript("");
     setResult(null);
-    fullTranscriptRef.current = '';
+    fullTranscriptRef.current = "";
     setIsListening(true);
-    
+
     try {
       recognitionRef.current?.start();
     } catch (err) {
-      console.error('Failed to start recognition:', err);
-      setError('not-allowed');
+      console.error("Failed to start recognition:", err);
+      setError("not-allowed");
       setIsListening(false);
     }
   }, []);
 
   const stopListening = useCallback(async () => {
     setIsListening(false);
-    
+
     try {
       recognitionRef.current?.stop();
     } catch (err) {
-      console.error('Error stopping recognition:', err);
+      console.error("Error stopping recognition:", err);
     }
-    
+
     // Get the full transcript including interim results
-    const finalTranscript = (transcript + ' ' + interimTranscript).trim();
-    
+    const finalTranscript = (transcript + " " + interimTranscript).trim();
+
     // Browser speech recognition is non-authoritative capture only. The final
     // text always goes through the authenticated ERP backend AI gateway.
     if (finalTranscript) {
       setIsProcessing(true);
-      
+
       try {
-        const language = isBangla ? 'bn-BD' : 'en-US';
+        const language = isBangla ? "bn-BD" : "en-US";
         const proposal = await submitAiTextRequest(finalTranscript, language);
 
         if (proposal) {
@@ -167,34 +171,35 @@ function LegacyVoiceModal({ isOpen, onClose }: VoiceModalProps) {
           });
         } else {
           // API returned error
-          console.error('AI proposal was unavailable:', proposal);
+          console.error("AI proposal was unavailable:", proposal);
           setResult({
             id: Date.now().toString(),
             query: finalTranscript,
-            answer: isBangla 
-              ? 'দুঃখিত, আমি আপনার প্রশ্ন বুঝতে পারিনি। অনুগ্রহ করে আবার চেষ্টা করুন।'
-              : 'Sorry, I could not understand your question. Please try again.',
-            answerBn: 'দুঃখিত, আমি আপনার প্রশ্ন বুঝতে পারিনি। অনুগ্রহ করে আবার চেষ্টা করুন।',
+            answer: isBangla
+              ? "দুঃখিত, আমি আপনার প্রশ্ন বুঝতে পারিনি। অনুগ্রহ করে আবার চেষ্টা করুন।"
+              : "Sorry, I could not understand your question. Please try again.",
+            answerBn:
+              "দুঃখিত, আমি আপনার প্রশ্ন বুঝতে পারিনি। অনুগ্রহ করে আবার চেষ্টা করুন।",
             actions: [],
           });
         }
       } catch (error) {
-        console.error('Voice AI error:', error);
+        console.error("Voice AI error:", error);
         setResult({
           id: Date.now().toString(),
           query: finalTranscript,
-          answer: isBangla 
-            ? 'একটি ত্রুটি হয়েছে। অনুগ্রহ করে পরে আবার চেষ্টা করুন।'
-            : 'An error occurred. Please try again later.',
-          answerBn: 'একটি ত্রুটি হয়েছে। অনুগ্রহ করে পরে আবার চেষ্টা করুন।',
+          answer: isBangla
+            ? "একটি ত্রুটি হয়েছে। অনুগ্রহ করে পরে আবার চেষ্টা করুন।"
+            : "An error occurred. Please try again later.",
+          answerBn: "একটি ত্রুটি হয়েছে। অনুগ্রহ করে পরে আবার চেষ্টা করুন।",
           actions: [],
         });
       }
-      
+
       setIsProcessing(false);
     } else {
       // No transcript captured
-      setError('no-speech');
+      setError("no-speech");
     }
   }, [transcript, interimTranscript, isBangla]);
 
@@ -207,11 +212,11 @@ function LegacyVoiceModal({ isOpen, onClose }: VoiceModalProps) {
   };
 
   const handleReset = () => {
-    setTranscript('');
-    setInterimTranscript('');
+    setTranscript("");
+    setInterimTranscript("");
     setResult(null);
     setError(null);
-    fullTranscriptRef.current = '';
+    fullTranscriptRef.current = "";
   };
 
   if (!AI_UI_ENABLED || !isOpen) return null;
@@ -240,7 +245,7 @@ function LegacyVoiceModal({ isOpen, onClose }: VoiceModalProps) {
                 <Mic className="h-4 w-4 text-primary" />
               </div>
               <span className="font-semibold text-foreground">
-                {isBangla ? 'ভয়েস AI' : 'Voice AI'}
+                {isBangla ? "ভয়েস AI" : "Voice AI"}
               </span>
             </div>
             <Button variant="ghost" size="icon-sm" onClick={onClose}>
@@ -268,15 +273,15 @@ function LegacyVoiceModal({ isOpen, onClose }: VoiceModalProps) {
                     />
                   </>
                 )}
-                
+
                 {/* Mic button */}
                 <motion.button
                   onClick={isListening ? stopListening : startListening}
                   className={cn(
-                    'relative h-20 w-20 rounded-full flex items-center justify-center transition-colors',
-                    isListening 
-                      ? 'bg-primary text-primary-foreground' 
-                      : 'bg-muted hover:bg-muted/80 text-foreground'
+                    "relative h-20 w-20 rounded-full flex items-center justify-center transition-colors",
+                    isListening
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted hover:bg-muted/80 text-foreground",
                   )}
                   whileTap={{ scale: 0.95 }}
                 >
@@ -303,7 +308,7 @@ function LegacyVoiceModal({ isOpen, onClose }: VoiceModalProps) {
                         duration: 0.5,
                         repeat: Infinity,
                         delay: i * 0.05,
-                        ease: 'easeInOut',
+                        ease: "easeInOut",
                       }}
                     />
                   ))}
@@ -312,14 +317,17 @@ function LegacyVoiceModal({ isOpen, onClose }: VoiceModalProps) {
 
               {/* Status text */}
               <p className="text-sm text-muted-foreground mt-3">
-                {isListening 
-                  ? (isBangla ? 'শুনছি... থামতে আবার ক্লিক করুন' : 'Listening... Click again to stop')
+                {isListening
+                  ? isBangla
+                    ? "শুনছি... থামতে আবার ক্লিক করুন"
+                    : "Listening... Click again to stop"
                   : isProcessing
-                  ? (isBangla ? 'প্রসেসিং...' : 'Processing...')
-                  : (isBangla
-                    ? 'ব্রাউজার ভয়েস ক্যাপচার মাত্র — পাঠানোর আগে ট্রান্সক্রিপ্ট যাচাই করুন'
-                    : 'Browser speech capture only — verify the transcript before sending')
-                }
+                    ? isBangla
+                      ? "প্রসেসিং..."
+                      : "Processing..."
+                    : isBangla
+                      ? "ব্রাউজার ভয়েস ক্যাপচার মাত্র — পাঠানোর আগে ট্রান্সক্রিপ্ট যাচাই করুন"
+                      : "Browser speech capture only — verify the transcript before sending"}
               </p>
             </div>
 
@@ -328,7 +336,9 @@ function LegacyVoiceModal({ isOpen, onClose }: VoiceModalProps) {
               <div className="mb-4 p-4 bg-muted/50 rounded-xl border border-border-subtle">
                 <p className="text-sm text-foreground">
                   {transcript}
-                  <span className="text-muted-foreground">{interimTranscript}</span>
+                  <span className="text-muted-foreground">
+                    {interimTranscript}
+                  </span>
                 </p>
               </div>
             )}
@@ -339,17 +349,24 @@ function LegacyVoiceModal({ isOpen, onClose }: VoiceModalProps) {
                 <AlertCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
                 <div>
                   <p className="text-sm text-destructive font-medium">
-                    {isBangla ? 'ত্রুটি' : 'Error'}
+                    {isBangla ? "ত্রুটি" : "Error"}
                   </p>
                   <p className="text-sm text-muted-foreground mt-1">
-                    {error === 'not-allowed' 
-                      ? (isBangla ? 'মাইক্রোফোন অনুমতি দিন' : 'Please allow microphone access in your browser settings')
-                      : error === 'no-speech'
-                      ? (isBangla ? 'কোনো কথা শোনা যায়নি। আবার চেষ্টা করুন।' : 'No speech detected. Please try again.')
-                      : error === 'network'
-                      ? (isBangla ? 'নেটওয়ার্ক সমস্যা। ইন্টারনেট সংযোগ চেক করুন।' : 'Network error. Please check your internet connection.')
-                      : (isBangla ? 'একটি ত্রুটি হয়েছে। আবার চেষ্টা করুন।' : 'An error occurred. Please try again.')
-                    }
+                    {error === "not-allowed"
+                      ? isBangla
+                        ? "মাইক্রোফোন অনুমতি দিন"
+                        : "Please allow microphone access in your browser settings"
+                      : error === "no-speech"
+                        ? isBangla
+                          ? "কোনো কথা শোনা যায়নি। আবার চেষ্টা করুন।"
+                          : "No speech detected. Please try again."
+                        : error === "network"
+                          ? isBangla
+                            ? "নেটওয়ার্ক সমস্যা। ইন্টারনেট সংযোগ চেক করুন।"
+                            : "Network error. Please check your internet connection."
+                          : isBangla
+                            ? "একটি ত্রুটি হয়েছে। আবার চেষ্টা করুন।"
+                            : "An error occurred. Please try again."}
                   </p>
                 </div>
               </div>
@@ -365,9 +382,11 @@ function LegacyVoiceModal({ isOpen, onClose }: VoiceModalProps) {
                 {/* Query */}
                 <div className="p-3 bg-muted/50 rounded-xl">
                   <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
-                    {isBangla ? 'আপনার প্রশ্ন' : 'Your Query'}
+                    {isBangla ? "আপনার প্রশ্ন" : "Your Query"}
                   </p>
-                  <p className="text-sm font-medium text-foreground">{result.query}</p>
+                  <p className="text-sm font-medium text-foreground">
+                    {result.query}
+                  </p>
                 </div>
 
                 {/* Answer */}
@@ -383,7 +402,7 @@ function LegacyVoiceModal({ isOpen, onClose }: VoiceModalProps) {
                       <button
                         onClick={handleCopy}
                         className="p-1.5 rounded-lg hover:bg-primary/10 transition-colors"
-                        title={isBangla ? 'কপি করুন' : 'Copy'}
+                        title={isBangla ? "কপি করুন" : "Copy"}
                       >
                         {copied ? (
                           <Check className="h-4 w-4 text-primary" />
@@ -394,7 +413,9 @@ function LegacyVoiceModal({ isOpen, onClose }: VoiceModalProps) {
                       <button
                         onClick={handleReset}
                         className="p-1.5 rounded-lg hover:bg-primary/10 transition-colors"
-                        title={isBangla ? 'নতুন প্রশ্ন করুন' : 'Ask new question'}
+                        title={
+                          isBangla ? "নতুন প্রশ্ন করুন" : "Ask new question"
+                        }
                       >
                         <RefreshCw className="h-4 w-4 text-muted-foreground" />
                       </button>
@@ -412,7 +433,10 @@ function LegacyVoiceModal({ isOpen, onClose }: VoiceModalProps) {
                       <thead className="bg-muted/50">
                         <tr>
                           {result.data.headers.map((header, i) => (
-                            <th key={i} className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">
+                            <th
+                              key={i}
+                              className="px-3 py-2 text-left text-xs font-medium text-muted-foreground"
+                            >
                               {header}
                             </th>
                           ))}
@@ -459,9 +483,9 @@ export function VoiceButton({ onClick }: { onClick: () => void }) {
     <motion.button
       onClick={onClick}
       className={cn(
-        'relative h-10 w-10 rounded-xl flex items-center justify-center',
-        'bg-gradient-to-br from-primary to-primary/80 text-primary-foreground',
-        'hover:opacity-90 transition-opacity shadow-lg'
+        "relative h-10 w-10 rounded-xl flex items-center justify-center",
+        "bg-gradient-to-br from-primary to-primary/80 text-primary-foreground",
+        "hover:opacity-90 transition-opacity shadow-lg",
       )}
       whileHover={{ scale: 1.05 }}
       whileTap={{ scale: 0.95 }}
@@ -480,8 +504,8 @@ export function VoiceButton({ onClick }: { onClick: () => void }) {
 // Add type declarations for Web Speech API
 declare global {
   interface Window {
-    SpeechRecognition: typeof SpeechRecognition;
-    webkitSpeechRecognition: typeof SpeechRecognition;
+    SpeechRecognition: any;
+    webkitSpeechRecognition: any;
   }
 }
 

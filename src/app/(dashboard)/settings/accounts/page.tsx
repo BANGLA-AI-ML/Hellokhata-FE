@@ -51,9 +51,9 @@ export default function AccountSettingsPage() {
   // 2. Business Profile State
   const [businessForm, setBusinessForm] = useState({
     name: business?.name || "",
-    nameBn: business?.nameBn || "",
-    phone: business?.phone || "",
-    address: business?.address || "",
+    nameBn: (business as any)?.nameBn || "",
+    phone: (business as any)?.phone || "",
+    address: (business as any)?.address || "",
   });
 
   const [isEditingBusiness, setIsEditingBusiness] = useState(false);

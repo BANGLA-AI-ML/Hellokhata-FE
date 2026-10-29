@@ -40,9 +40,9 @@ const STATIC_PRODUCTS = [
 ];
 
 const STATIC_BRANCHES = [
-  { id: 'main', name: 'Main Branch', code: 'MAIN', isMain: true },
-  { id: 'branch-2', name: 'Dhanmondi Branch', code: 'DHN', isMain: false },
-  { id: 'branch-3', name: 'Uttara Outlet', code: 'UTT', isMain: false },
+  { id: 'main', name: 'Main Branch', nameBn: 'প্রধান শাখা', code: 'MAIN', isMain: true, address: 'Dhanmondi, Dhaka', phone: '01711000000' },
+  { id: 'branch-2', name: 'Dhanmondi Branch', nameBn: 'ধানমন্ডি শাখা', code: 'DHN', isMain: false, address: 'Road 7, Dhanmondi', phone: '01711000001' },
+  { id: 'branch-3', name: 'Uttara Outlet', nameBn: 'উত্তরা আউটলেট', code: 'UTT', isMain: false, address: 'Sector 3, Uttara', phone: '01711000002' },
 ];
 
 export default function StockTransferPage() {

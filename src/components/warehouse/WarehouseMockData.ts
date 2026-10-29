@@ -134,11 +134,11 @@ export interface WarehouseActivity {
 }
 
 export const MOCK_BRANCHES = [
-  { id: "b1", name: "Dhaka Central HQ", code: "HQ-01" },
-  { id: "b2", name: "Dhanmondi Branch", code: "DHN-01" },
-  { id: "b3", name: "Gulshan Outlet", code: "GLS-02" },
-  { id: "b4", name: "Uttara Branch", code: "UTR-03" },
-  { id: "b5", name: "Chittagong Hub", code: "CTG-04" },
+  { id: "b1", name: "Dhaka Central HQ", code: "HQ-01", isWarehouse: false },
+  { id: "b2", name: "Dhanmondi Branch", code: "DHN-01", isWarehouse: false },
+  { id: "b3", name: "Gulshan Outlet", code: "GLS-02", isWarehouse: false },
+  { id: "b4", name: "Uttara Branch", code: "UTR-03", isWarehouse: false },
+  { id: "b5", name: "Chittagong Hub", code: "CTG-04", isWarehouse: false },
 ];
 
 export const MOCK_PRODUCTS = [
