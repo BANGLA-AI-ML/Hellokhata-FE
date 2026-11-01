@@ -341,6 +341,146 @@ export default function EmployeesPage() {
           </Button>
         }
         onRowClick={(e) => router.push(`/hrm/employees/${e.id}`)}
+        renderCard={(e) => {
+          const empName = e.fullName || e.name || 'Unnamed Employee';
+          const phone = e.phoneNumber || e.phone;
+          const email = e.emailAddress || e.email;
+          const salaryVal = e.basicSalary ?? e.salary ?? 0;
+
+          return (
+            <div
+              onClick={() => router.push(`/hrm/employees/${e.id}`)}
+              className="bg-card border border-border/70 dark:border-border/50 hover:border-border rounded-xl p-3.5 shadow-2xs space-y-3 transition-all cursor-pointer"
+            >
+              {/* Top Row: Avatar + Name + ID & Status Badge */}
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                  <HrmAvatar
+                    name={empName}
+                    imageUrl={e.imageUrl}
+                    size="sm"
+                    className="ring-1 ring-slate-700/60 shadow-sm shrink-0"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-bold text-foreground text-xs truncate">
+                      {isBangla ? e.nameBn || empName : empName}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground font-mono mt-0.5">
+                      {e.employeeId}
+                    </p>
+                  </div>
+                </div>
+                <div className="shrink-0" onClick={(ev) => ev.stopPropagation()}>
+                  <EmployeeStatusBadge status={e.status || (e.isProbation ? 'Probation' : 'Active')} />
+                </div>
+              </div>
+
+              {/* Department, Designation & Branch */}
+              <div className="grid grid-cols-2 gap-2 text-xs py-1.5 border-t border-b border-border/20">
+                <div>
+                  <span className="text-[10px] text-muted-foreground block">
+                    {isBangla ? 'বিভাগ ও পদবি' : 'Dept & Role'}
+                  </span>
+                  <span className="font-semibold text-foreground text-xs truncate block mt-0.5">
+                    {e.department || e.designation || '—'}
+                  </span>
+                  {e.department && e.designation && (
+                    <span className="text-[10px] text-muted-foreground truncate block">
+                      {e.designation}
+                    </span>
+                  )}
+                </div>
+                <div className="text-right">
+                  <span className="text-[10px] text-muted-foreground block">
+                    {isBangla ? 'শাখা' : 'Branch'}
+                  </span>
+                  <span className="font-medium text-foreground text-xs truncate block mt-0.5">
+                    {getBranchLabel(e.branchId)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Contact info & Salary */}
+              <div className="flex items-center justify-between text-xs gap-2">
+                <div className="min-w-0">
+                  {phone && (
+                    <p className="text-[11px] font-mono font-medium text-foreground truncate">
+                      {phone}
+                    </p>
+                  )}
+                  {email && (
+                    <p className="text-[10px] text-muted-foreground truncate mt-0.5 max-w-[150px]">
+                      {email}
+                    </p>
+                  )}
+                </div>
+                <div className="text-right shrink-0">
+                  <span className="text-[10px] text-muted-foreground block">
+                    {isBangla ? 'বেতন' : 'Salary'}
+                  </span>
+                  <span className="text-xs font-bold text-emerald-500 font-mono">
+                    {formatCurrency(salaryVal)}
+                  </span>
+                  {e.salaryCycle && (
+                    <span className="text-[9px] text-muted-foreground block font-normal capitalize">
+                      /{e.salaryCycle.toLowerCase()}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Bottom Actions Row */}
+              <div
+                className="flex items-center justify-end gap-1.5 pt-1.5 border-t border-border/20"
+                onClick={(ev) => ev.stopPropagation()}
+              >
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => router.push(`/hrm/employees/${e.id}`)}
+                  className="h-7 px-2.5 text-xs rounded-lg gap-1 border-border cursor-pointer"
+                >
+                  <Eye className="h-3.5 w-3.5 text-primary" />
+                  <span>{isBangla ? 'প্রোফাইল' : 'Profile'}</span>
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => openEdit(e.id)}
+                  className="h-7 px-2.5 text-xs rounded-lg gap-1 border-border cursor-pointer"
+                >
+                  <Pencil className="h-3.5 w-3.5 text-primary" />
+                  <span>{isBangla ? 'সম্পাদনা' : 'Edit'}</span>
+                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label="More"
+                      className="h-7 w-7 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-all cursor-pointer"
+                    >
+                      <MoreHorizontal className="h-4 w-4" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-48 bg-popover border-border text-popover-foreground shadow-xl rounded-xl p-1.5">
+                    <DropdownMenuItem
+                      onClick={() => setResetTarget(e)}
+                      className="hover:bg-muted hover:text-foreground cursor-pointer rounded-lg text-xs font-medium px-2.5 py-2"
+                    >
+                      <KeyRound className="h-4 w-4 mr-2 text-amber-500" /> {isBangla ? 'পাসওয়ার্ড রিসেট' : 'Reset Password'}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => setArchiveTarget(e)}
+                      className="text-rose-500 hover:bg-rose-500/10 hover:text-rose-600 focus:bg-rose-500/10 focus:text-rose-600 cursor-pointer rounded-lg text-xs font-medium px-2.5 py-2"
+                    >
+                      <Archive className="h-4 w-4 mr-2" /> {isBangla ? 'আর্কাইভ' : 'Archive'}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            </div>
+          );
+        }}
         isBangla={isBangla}
         footer={
           <HrmPagination

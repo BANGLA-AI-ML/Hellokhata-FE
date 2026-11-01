@@ -249,24 +249,24 @@ export default function FinanceLoanPage() {
               </div>
             </div>
 
-            <CardContent className="p-5 space-y-6">
+            <CardContent className="p-4 sm:p-5 space-y-5">
               {/* Core figures grid */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
-                <div>
-                  <p className="font-medium text-muted-foreground">{isBangla ? 'মূল ঋণ (Principal)' : 'Principal Loan'}</p>
-                  <h3 className="text-base font-bold text-foreground mt-1 font-mono">{formatCurrency(loan.principal)}</h3>
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 text-xs">
+                <div className="bg-muted/20 p-2.5 rounded-lg">
+                  <p className="font-medium text-muted-foreground text-[11px]">{isBangla ? 'মূল ঋণ (Principal)' : 'Principal Loan'}</p>
+                  <h3 className="text-sm sm:text-base font-bold text-foreground mt-0.5 font-mono">{formatCurrency(loan.principal)}</h3>
                 </div>
-                <div>
-                  <p className="font-medium text-emerald-600 dark:text-emerald-400">{isBangla ? 'পরিশোধিত ঋণ' : 'Paid Amount'}</p>
-                  <h3 className="text-base font-bold text-emerald-600 dark:text-emerald-400 mt-1 font-mono">{formatCurrency(loan.paidAmount)}</h3>
+                <div className="bg-muted/20 p-2.5 rounded-lg">
+                  <p className="font-medium text-emerald-600 dark:text-emerald-400 text-[11px]">{isBangla ? 'পরিশোধিত ঋণ' : 'Paid Amount'}</p>
+                  <h3 className="text-sm sm:text-base font-bold text-emerald-600 dark:text-emerald-400 mt-0.5 font-mono">{formatCurrency(loan.paidAmount)}</h3>
                 </div>
-                <div>
-                  <p className="font-medium text-rose-600 dark:text-rose-400">{isBangla ? 'বকেয়া ঋণ স্থিতি' : 'Remaining Balance'}</p>
-                  <h3 className="text-base font-bold text-rose-600 dark:text-rose-400 mt-1 font-mono">{formatCurrency(loan.balance)}</h3>
+                <div className="bg-muted/20 p-2.5 rounded-lg">
+                  <p className="font-medium text-rose-600 dark:text-rose-400 text-[11px]">{isBangla ? 'বকেয়া ঋণ স্থিতি' : 'Remaining Balance'}</p>
+                  <h3 className="text-sm sm:text-base font-bold text-rose-600 dark:text-rose-400 mt-0.5 font-mono">{formatCurrency(loan.balance)}</h3>
                 </div>
-                <div>
-                  <p className="font-medium text-muted-foreground">{isBangla ? 'পরবর্তী কিস্তি পরিমাণ' : 'Next Installment Amount'}</p>
-                  <h3 className="text-base font-bold text-foreground mt-1 font-mono">{formatCurrency(loan.installmentAmount)}</h3>
+                <div className="bg-muted/20 p-2.5 rounded-lg">
+                  <p className="font-medium text-muted-foreground text-[11px]">{isBangla ? 'পরবর্তী কিস্তি পরিমাণ' : 'Next Installment Amount'}</p>
+                  <h3 className="text-sm sm:text-base font-bold text-foreground mt-0.5 font-mono">{formatCurrency(loan.installmentAmount)}</h3>
                 </div>
               </div>
 
@@ -280,17 +280,17 @@ export default function FinanceLoanPage() {
               </div>
 
               {/* Installment breakdown action footer */}
-              <div className="flex justify-between items-center pt-2 border-t border-border/20">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2 border-t border-border/20">
                 <div className="text-xs font-semibold text-muted-foreground flex items-center gap-2">
-                  <Calendar className="h-4 w-4" />
-                  <span>{isBangla ? `পরবর্তী কিস্তির তারিখ: ${loan.nextInstallmentDate}` : `Next Payout Date: ${loan.nextInstallmentDate}`}</span>
+                  <Calendar className="h-4 w-4 shrink-0 text-muted-foreground/70" />
+                  <span className="truncate">{isBangla ? `পরবর্তী কিস্তির তারিখ: ${loan.nextInstallmentDate}` : `Next Payout Date: ${loan.nextInstallmentDate}`}</span>
                 </div>
 
                 <Button
                   size="sm"
                   onClick={() => handleOpenRepay(loan.id)}
                   disabled={loan.balance === 0}
-                  className="text-xs gap-1.5 h-8"
+                  className="text-xs gap-1.5 h-8.5 w-full sm:w-auto font-medium"
                 >
                   <Coins className="h-3.5 w-3.5" />
                   <span>{isBangla ? 'কিস্তি জমা দিন' : 'Pay Installment'}</span>

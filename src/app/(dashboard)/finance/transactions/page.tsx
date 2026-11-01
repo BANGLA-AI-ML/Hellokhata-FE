@@ -469,7 +469,7 @@ export default function FinanceTransactionsPage() {
               {isBangla ? 'কোনো লেনদেন এন্ট্রি পাওয়া যায়নি।' : 'No financial transaction records found.'}
             </div>
           ) : (
-            <div className="divide-y divide-border/20">
+            <div className="p-3 space-y-2.5">
               {transactionsList.map((txn) => {
                 const isInflow = txn.flow === 'IN' || ['INCOME', 'SALE', 'PAYMENT_IN'].includes(txn.transactionType?.toUpperCase());
                 const accountName = txn.categoryName || txn.title || txn.accountId || '-';
@@ -481,17 +481,17 @@ export default function FinanceTransactionsPage() {
                   <div
                     key={txn.id}
                     onClick={() => handleOpenDetails(txn)}
-                    className="p-3 sm:p-3.5 hover:bg-muted/10 active:bg-muted/20 transition-colors cursor-pointer space-y-2"
+                    className="group relative bg-card border border-border/70 dark:border-border/50 hover:border-border rounded-xl p-3 shadow-2xs space-y-2 transition-all cursor-pointer"
                   >
                     {/* Top Row: Date, ID, Type badge */}
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-1.5 min-w-0">
-                        <span className="font-mono text-[11px] text-muted-foreground whitespace-nowrap">
-                          {formatDate(txn.date)}
-                        </span>
-                        <span className="text-muted-foreground/40 text-xs">•</span>
                         <span className="font-mono font-bold text-primary text-xs truncate" title={txn.id}>
                           #{txn.id.length > 10 ? txn.id.slice(-8) : txn.id}
+                        </span>
+                        <span className="text-muted-foreground/40 text-[10px]">•</span>
+                        <span className="font-mono text-[11px] text-muted-foreground whitespace-nowrap">
+                          {formatDate(txn.date)}
                         </span>
                       </div>
                       <Badge
@@ -530,7 +530,7 @@ export default function FinanceTransactionsPage() {
                     </div>
 
                     {/* Bottom Row: Party & Method & Eye Action */}
-                    <div className="flex items-center justify-between gap-2 pt-1 border-t border-border/10 text-[11px] text-muted-foreground">
+                    <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-border/10 text-[11px] text-muted-foreground">
                       <div className="flex items-center gap-2 min-w-0 flex-1">
                         {party !== '-' && (
                           <span className="truncate max-w-[130px] font-medium text-foreground/80">

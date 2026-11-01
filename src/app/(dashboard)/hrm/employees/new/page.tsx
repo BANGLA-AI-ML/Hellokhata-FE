@@ -1284,32 +1284,35 @@ export default function AddEmployeePage() {
             sidebarCollapsed && 'md:left-16'
           )}
         >
-          <div className="flex flex-col sm:flex-row items-center justify-between gap-3 px-4 sm:px-6 py-3.5 mx-auto">
+          <div className="flex flex-row items-center justify-between gap-3 px-3.5 sm:px-6 py-3 mx-auto">
             <Button
               type="button"
-              variant="ghost"
+              variant="outline"
               onClick={() => router.push('/hrm/employees')}
-              className="text-xs text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer h-10 px-3 rounded-lg transition-all"
+              className="text-xs font-semibold text-muted-foreground hover:text-foreground border-border hover:bg-muted cursor-pointer h-10 px-3 sm:px-4 rounded-xl transition-all shrink-0 flex items-center shadow-2xs"
             >
-              <ArrowLeft className="h-4 w-4 mr-1.5" />
-              {isBangla ? 'কর্মচারী তালিকায় ফিরে যান' : 'Back to Employee List'}
+              <ArrowLeft className="h-4 w-4 mr-1.5 shrink-0" />
+              <span className="sm:hidden">{isBangla ? 'পেছনে' : 'Back'}</span>
+              <span className="hidden sm:inline">{isBangla ? 'কর্মচারী তালিকায় ফিরে যান' : 'Back to Employee List'}</span>
             </Button>
 
-            <div className="flex items-center gap-3 w-full sm:w-auto justify-end">
+            <div className="flex items-center gap-3 shrink-0">
               <Button
                 type="submit"
                 disabled={isCreating}
-                className="flex-1 sm:flex-none cursor-pointer font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs font-semibold h-10 px-6 rounded-lg transition-all min-w-[160px]"
+                className="cursor-pointer font-bold bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs h-10 px-4 sm:px-6 rounded-xl transition-all text-xs sm:text-sm"
               >
                 {isCreating ? (
                   <span className="flex items-center gap-2">
                     <span className="animate-spin rounded-full h-4 w-4 border-2 border-white border-t-transparent" />
-                    {isBangla ? 'তৈরি হচ্ছে...' : 'Creating...'}
+                    <span className="sm:hidden">{isBangla ? 'তৈরি...' : 'Creating...'}</span>
+                    <span className="hidden sm:inline">{isBangla ? 'তৈরি হচ্ছে...' : 'Creating...'}</span>
                   </span>
                 ) : (
                   <span className="flex items-center gap-1.5">
-                    <UserPlus className="h-4 w-4" />
-                    {isBangla ? 'কর্মচারী তৈরি করুন' : 'Create Employee'}
+                    <UserPlus className="h-4 w-4 shrink-0" />
+                    <span className="sm:hidden">{isBangla ? 'তৈরি করুন' : 'Create'}</span>
+                    <span className="hidden sm:inline">{isBangla ? 'কর্মচারী তৈরি করুন' : 'Create Employee'}</span>
                   </span>
                 )}
               </Button>
