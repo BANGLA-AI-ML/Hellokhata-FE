@@ -47,10 +47,11 @@ export function AddPaymentInModal({
   defaultPartyId,
 }: AddPaymentInModalProps) {
   const { isBangla } = useAppTranslation();
-  const { data: partiesData } = useParties();
-  const parties = partiesData?.data || [];
+  const { data: parties } = useParties();
 
-  const [receiptNumber, setReceiptNumber] = useState(Math.random().toString(36).substr(2, 9));
+  const [receiptNumber, setReceiptNumber] = useState(
+    Math.random().toString(36).substr(2, 9),
+  );
   const [date, setDate] = useState<Date>(new Date());
   const [datePickerOpen, setDatePickerOpen] = useState(false);
   const [selectedPartyId, setSelectedPartyId] = useState<string>("");
@@ -88,11 +89,15 @@ export function AddPaymentInModal({
 
   const handleSave = (shouldClose: boolean) => {
     if (!selectedPartyId) {
-      toast.error(isBangla ? "দয়া করে পার্টি নির্বাচন করুন" : "Please select a party");
+      toast.error(
+        isBangla ? "দয়া করে পার্টি নির্বাচন করুন" : "Please select a party",
+      );
       return;
     }
     if (!receivedAmount || parseFloat(receivedAmount) <= 0) {
-      toast.error(isBangla ? "দয়া করে সঠিক পরিমাণ লিখুন" : "Please enter a valid amount");
+      toast.error(
+        isBangla ? "দয়া করে সঠিক পরিমাণ লিখুন" : "Please enter a valid amount",
+      );
       return;
     }
 
@@ -103,28 +108,25 @@ export function AddPaymentInModal({
       receiptNumber,
       remarks,
       date: date.toISOString(),
-    }
+    };
 
-    createPayment(
-      paymentInDetails,
-      {
-        onSuccess: () => {
-          toast.success(
-            isBangla
-              ? "পেমেন্ট ইন সফলভাবে সংরক্ষণ করা হয়েছে!"
-              : "Payment In recorded successfully!"
-          );
-          if (shouldClose) {
-            onClose();
-          } else {
-            // Reset for "Save & New"
-            setReceiptNumber(String(Math.floor(Math.random() * 100) + 1));
-            setReceivedAmount("");
-            setRemarks("");
-          }
+    createPayment(paymentInDetails, {
+      onSuccess: () => {
+        toast.success(
+          isBangla
+            ? "পেমেন্ট ইন সফলভাবে সংরক্ষণ করা হয়েছে!"
+            : "Payment In recorded successfully!",
+        );
+        if (shouldClose) {
+          onClose();
+        } else {
+          // Reset for "Save & New"
+          setReceiptNumber(String(Math.floor(Math.random() * 100) + 1));
+          setReceivedAmount("");
+          setRemarks("");
         }
-      }
-    );
+      },
+    });
   };
 
   return (
@@ -196,7 +198,9 @@ export function AddPaymentInModal({
                 <span
                   className={cn(
                     "text-xs font-semibold",
-                    selectedParty.currentBalance >= 0 ? "text-emerald-500" : "text-red-500"
+                    selectedParty.currentBalance >= 0
+                      ? "text-emerald-500"
+                      : "text-red-500",
                   )}
                 >
                   {isBangla ? "বকেয়া: " : "Bal: "}
@@ -206,7 +210,11 @@ export function AddPaymentInModal({
             </div>
             <Select value={selectedPartyId} onValueChange={setSelectedPartyId}>
               <SelectTrigger className="h-11 bg-background/50 border-input text-foreground focus:ring-1 focus:ring-primary">
-                <SelectValue placeholder={isBangla ? "পার্টি নির্বাচন করুন" : "Select a party"} />
+                <SelectValue
+                  placeholder={
+                    isBangla ? "পার্টি নির্বাচন করুন" : "Select a party"
+                  }
+                />
               </SelectTrigger>
               <SelectContent>
                 {parties.map((p: any) => (
@@ -248,7 +256,9 @@ export function AddPaymentInModal({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="cash">{isBangla ? "নগদ" : "Cash"}</SelectItem>
+                  <SelectItem value="cash">
+                    {isBangla ? "নগদ" : "Cash"}
+                  </SelectItem>
                   <SelectItem value="mobile_banking">
                     {isBangla ? "মোবাইল ব্যাংকিং" : "Mobile Banking"}
                   </SelectItem>
@@ -266,7 +276,9 @@ export function AddPaymentInModal({
               {isBangla ? "মন্তব্য" : "Remarks"}
             </Label>
             <Textarea
-              placeholder={isBangla ? "এখানে মন্তব্য লিখুন..." : "Enter remarks here..."}
+              placeholder={
+                isBangla ? "এখানে মন্তব্য লিখুন..." : "Enter remarks here..."
+              }
               value={remarks}
               onChange={(e) => setRemarks(e.target.value)}
               className="min-h-[90px] bg-background/50 border-input text-foreground resize-none focus:ring-1 focus:ring-primary"
@@ -298,8 +310,10 @@ export function AddPaymentInModal({
                 <Loader2 className="h-4 w-4 animate-spin" />
                 {isBangla ? "সংরক্ষণ হচ্ছে..." : "Saving..."}
               </span>
+            ) : isBangla ? (
+              "পেমেন্ট ইন সংরক্ষণ করুন"
             ) : (
-              isBangla ? "পেমেন্ট ইন সংরক্ষণ করুন" : "Save Payment In"
+              "Save Payment In"
             )}
           </Button>
         </div>
