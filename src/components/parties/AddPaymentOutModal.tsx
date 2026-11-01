@@ -4,11 +4,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -46,7 +42,7 @@ export function AddPaymentOutModal({
   defaultPartyId,
 }: AddPaymentOutModalProps) {
   const { isBangla } = useAppTranslation();
-  const { data: parties = [], isLoading:isLoadingParties } = useParties();
+  const { data: parties = [] } = useParties();
 
   const [referenceNumber, setReferenceNumber] = useState("");
   const [date, setDate] = useState<Date>(new Date());
@@ -86,11 +82,15 @@ export function AddPaymentOutModal({
 
   const handleSave = (shouldClose: boolean) => {
     if (!selectedPartyId) {
-      toast.error(isBangla ? "দয়া করে পার্টি নির্বাচন করুন" : "Please select a party");
+      toast.error(
+        isBangla ? "দয়া করে পার্টি নির্বাচন করুন" : "Please select a party",
+      );
       return;
     }
     if (!paidAmount || parseFloat(paidAmount) <= 0) {
-      toast.error(isBangla ? "দয়া করে সঠিক পরিমাণ লিখুন" : "Please enter a valid amount");
+      toast.error(
+        isBangla ? "দয়া করে সঠিক পরিমাণ লিখুন" : "Please enter a valid amount",
+      );
       return;
     }
 
@@ -108,7 +108,7 @@ export function AddPaymentOutModal({
           toast.success(
             isBangla
               ? "পেমেন্ট আউট সফলভাবে সংরক্ষণ করা হয়েছে!"
-              : "Payment Out recorded successfully!"
+              : "Payment Out recorded successfully!",
           );
           if (shouldClose) {
             setDate(new Date());
@@ -124,8 +124,8 @@ export function AddPaymentOutModal({
             setPaidAmount("");
             setRemarks("");
           }
-        }
-      }
+        },
+      },
     );
   };
 
@@ -198,7 +198,9 @@ export function AddPaymentOutModal({
                 <span
                   className={cn(
                     "text-xs font-semibold",
-                    selectedParty.currentBalance >= 0 ? "text-emerald-500" : "text-red-500"
+                    selectedParty.currentBalance >= 0
+                      ? "text-emerald-500"
+                      : "text-red-500",
                   )}
                 >
                   {isBangla ? "বকেয়া: " : "Bal: "}
@@ -208,7 +210,11 @@ export function AddPaymentOutModal({
             </div>
             <Select value={selectedPartyId} onValueChange={setSelectedPartyId}>
               <SelectTrigger className="h-11 bg-background/50 border-input text-foreground focus:ring-1 focus:ring-primary">
-                <SelectValue placeholder={isBangla ? "পার্টি নির্বাচন করুন" : "Select a party"} />
+                <SelectValue
+                  placeholder={
+                    isBangla ? "পার্টি নির্বাচন করুন" : "Select a party"
+                  }
+                />
               </SelectTrigger>
               <SelectContent>
                 {parties.map((p: any) => (
@@ -250,7 +256,9 @@ export function AddPaymentOutModal({
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="cash">{isBangla ? "নগদ" : "Cash"}</SelectItem>
+                  <SelectItem value="cash">
+                    {isBangla ? "নগদ" : "Cash"}
+                  </SelectItem>
                   <SelectItem value="mobile_banking">
                     {isBangla ? "মোবাইল ব্যাংকিং" : "Mobile Banking"}
                   </SelectItem>
@@ -268,7 +276,9 @@ export function AddPaymentOutModal({
               {isBangla ? "মন্তব্য" : "Remarks"}
             </Label>
             <Textarea
-              placeholder={isBangla ? "এখানে মন্তব্য লিখুন..." : "Enter remarks here..."}
+              placeholder={
+                isBangla ? "এখানে মন্তব্য লিখুন..." : "Enter remarks here..."
+              }
               value={remarks}
               onChange={(e) => setRemarks(e.target.value)}
               className="min-h-[90px] bg-background/50 border-input text-foreground resize-none focus:ring-1 focus:ring-primary"
@@ -300,8 +310,10 @@ export function AddPaymentOutModal({
                 <Loader2 className="h-4 w-4 animate-spin" />
                 {isBangla ? "সংরক্ষণ হচ্ছে..." : "Saving..."}
               </span>
+            ) : isBangla ? (
+              "পেমেন্ট আউট সংরক্ষণ করুন"
             ) : (
-              isBangla ? "পেমেন্ট আউট সংরক্ষণ করুন" : "Save Payment Out"
+              "Save Payment Out"
             )}
           </Button>
         </div>

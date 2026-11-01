@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
-import { BackButton, PageHeader } from "@/components/common";
+import { PageHeader } from "@/components/common";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -52,7 +52,6 @@ import {
   ArrowLeft,
   Users,
   Loader2,
-  Pencil,
   Sparkles,
   Gift,
   Search,
@@ -252,7 +251,7 @@ function NewSaleContent() {
   >("fixed");
   const [mobileDiscountValue, setMobileDiscountValue] = useState<string>("");
 
-  const { data: items } = useGetItems({
+  const { data: items = [] } = useGetItems({
     search: productSearchQuery || mobileProductSearch,
     page: 1,
     limit: 100,
@@ -440,20 +439,6 @@ function NewSaleContent() {
     vatVal,
     additionalChargeVal,
   ]);
-
-  const mobileFilteredProducts = useMemo(() => {
-    const list = Array.isArray(items)
-      ? items
-      : (items as any)?.data || (items as any)?.items || [];
-    if (!mobileProductSearch.trim()) return list;
-    const q = mobileProductSearch.toLowerCase().trim();
-    return list.filter(
-      (p: any) =>
-        (p.name && p.name.toLowerCase().includes(q)) ||
-        (p.sku && p.sku.toLowerCase().includes(q)) ||
-        (p.barcode && p.barcode.toLowerCase().includes(q)),
-    );
-  }, [items, mobileProductSearch]);
 
   const mobileFilteredParties = useMemo(() => {
     if (!mobileCustomerSearch.trim()) return parties;
@@ -1075,6 +1060,35 @@ function NewSaleContent() {
     if (validItems.length === 0) {
       toast.error(
         isBangla ? "অন্তত একটি পণ্য যোগ করুন" : "Add at least one item",
+      );
+      return;
+    }
+
+    // Validate that unit price is not less than cost price
+    const itemWithInvalidPrice = validItems.find((item) => {
+      const product = items.find((p: any) => p.id === item.itemId);
+      const costPrice = Number(
+        product?.costPrice !== undefined && product?.costPrice !== null
+          ? product.costPrice
+          : (item.costPrice ?? 0),
+      );
+      const unitPrice = Number(item.unitPrice ?? 0);
+      return costPrice > 0 && costPrice > unitPrice;
+    });
+
+    if (itemWithInvalidPrice) {
+      const product = items.find(
+        (p: any) => p.id === itemWithInvalidPrice.itemId,
+      );
+      const costPrice = Number(
+        product?.costPrice !== undefined && product?.costPrice !== null
+          ? product.costPrice
+          : (itemWithInvalidPrice.costPrice ?? 0),
+      );
+      toast.error(
+        isBangla
+          ? `"${itemWithInvalidPrice.itemName}" এর বিক্রয় মূল্য (${formatCurrency(itemWithInvalidPrice.unitPrice)}) ক্রয় মূল্য (${formatCurrency(costPrice)}) এর চেয়ে কম হতে পারে না`
+          : `Selling price (${formatCurrency(itemWithInvalidPrice.unitPrice)}) cannot be less than cost price (${formatCurrency(costPrice)}) for "${itemWithInvalidPrice.itemName}"`,
       );
       return;
     }
@@ -3083,7 +3097,7 @@ function NewSaleContent() {
 
           {/* Product List */}
           <div className="flex-1 overflow-y-auto p-4 pt-1 space-y-3">
-            {mobileFilteredProducts.length === 0 ? (
+            {items.length === 0 ? (
               <div className="text-center py-12 text-muted-foreground text-xs">
                 <Package className="h-8 w-8 mx-auto mb-2 opacity-40" />
                 <p>
@@ -3091,7 +3105,7 @@ function NewSaleContent() {
                 </p>
               </div>
             ) : (
-              mobileFilteredProducts.map((prod: any) => {
+              items.map((prod: any) => {
                 const qty = modalQuantities[prod.id] || 1;
                 const price = prod.sellingPrice || prod.unitPrice || 0;
                 const stock =
@@ -3332,6 +3346,24 @@ function NewSaleContent() {
               type="button"
               onClick={() => {
                 if (editingItemForPrice) {
+                  const product = items.find(
+                    (p: any) => p.id === editingItemForPrice.itemId,
+                  );
+                  const costPrice = Number(
+                    product?.costPrice !== undefined &&
+                      product?.costPrice !== null
+                      ? product.costPrice
+                      : (editingItemForPrice.costPrice ?? 0),
+                  );
+                  const newPrice = parseFloat(tempNewPrice) || 0;
+                  if (costPrice > 0 && costPrice > newPrice) {
+                    toast.error(
+                      isBangla
+                        ? `বিক্রয় মূল্য (${formatCurrency(newPrice)}) ক্রয় মূল্য (${formatCurrency(costPrice)}) এর চেয়ে কম হতে পারে না`
+                        : `Selling price (${formatCurrency(newPrice)}) cannot be less than cost price (${formatCurrency(costPrice)})`,
+                    );
+                    return;
+                  }
                   handleRateChange(editingItemForPrice.id, tempNewPrice);
                   setEditingItemForPrice(null);
                   toast.success(
