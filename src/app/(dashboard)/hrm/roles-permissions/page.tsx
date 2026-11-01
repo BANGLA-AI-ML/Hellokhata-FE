@@ -16,6 +16,7 @@ import {
   Edit2,
   Trash2,
   X,
+  Users,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -188,6 +189,7 @@ export default function UserAccessControlPage() {
       {/* ─── Top Header & Primary Navigation ──────────────────────────────── */}
       <PageHeader
         title={isBangla ? 'রোল ও পারমিশন' : 'Roles & Permissions'}
+        titleClassName="text-sm sm:text-base md:text-lg font-bold"
         subtitle={isBangla
           ? 'ব্যবসার ধরন অনুযায়ী রোলে অনুমতি কাস্টমাইজ করুন এবং নির্দিষ্ট ব্যবহারকারীদের জন্য ডেটা অ্যাক্সেস নিয়ন্ত্রণ করুন।'
           : 'Customize roles with business-specific permissions and control data access for individual users.'}
@@ -197,7 +199,7 @@ export default function UserAccessControlPage() {
             <Button
               onClick={() => setIsAddUserModalOpen(true)}
               variant="outline"
-              className="rounded-xl border-border text-foreground hover:bg-muted text-xs font-bold h-10 shadow-xs cursor-pointer"
+              className="hidden sm:inline-flex rounded-xl border-border text-foreground hover:bg-muted text-xs font-bold h-10 shadow-xs cursor-pointer"
             >
               <UserPlus className="w-4 h-4 mr-1.5 text-primary" />
               {isBangla ? 'কর্মী যোগ ও অ্যাক্সেস' : 'Add User Access'}
@@ -282,9 +284,10 @@ export default function UserAccessControlPage() {
           </div>
         </div>
 
-        {/* Roles Table */}
+        {/* Roles Table (Desktop: hidden md:block, Mobile: md:hidden) */}
         <div className="rounded-2xl bg-card border border-border shadow-xs overflow-hidden">
-          <div className="overflow-x-auto">
+          {/* Desktop Table View */}
+          <div className="hidden md:block overflow-x-auto">
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="bg-muted/30 border-b border-border text-muted-foreground font-semibold tracking-wider uppercase text-[11px]">
@@ -496,23 +499,13 @@ export default function UserAccessControlPage() {
                         {/* 5. ACTIONS */}
                         <td className="py-4 px-4 align-middle text-right">
                           <div className="flex items-center justify-end gap-2">
-                            {/* <Button
-                              size="sm"
-                              variant="outline"
-                              onClick={() => handleViewStaff(role)}
-                              className="h-8 px-3 rounded-full border-border/80 hover:border-border bg-background/50 hover:bg-muted/50 text-xs font-medium text-foreground flex items-center gap-1.5 cursor-pointer"
-                            >
-                              <Eye className="w-3.5 h-3.5 text-sky-400" />
-                              <span>{isBangla ? 'View' : 'View'}</span>
-                            </Button> */}
-
                             <Button
                               size="sm"
                               onClick={() => handleEditRole(role)}
                               className="h-8 px-3.5 rounded-full bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-medium flex items-center gap-1.5 cursor-pointer shadow-xs"
                             >
                               <Edit2 className="w-3.5 h-3.5 text-primary-foreground" />
-                              <span>{isBangla ? 'Edit' : 'Edit'}</span>
+                              <span>{isBangla ? 'সম্পাদনা' : 'Edit'}</span>
                             </Button>
 
                             <Button
@@ -533,6 +526,217 @@ export default function UserAccessControlPage() {
                 )}
               </tbody>
             </table>
+          </div>
+
+          {/* Mobile Cards View (Hidden on desktop: md:hidden) */}
+          <div className="md:hidden p-3 space-y-2.5">
+            {isLoadingRoles ? (
+              Array.from({ length: 3 }).map((_, idx) => (
+                <div
+                  key={idx}
+                  className="p-3.5 rounded-xl border border-border/50 bg-card/60 space-y-2.5 animate-pulse"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="h-4 w-32 bg-muted/70 rounded" />
+                    <div className="h-4 w-16 bg-muted/70 rounded-full" />
+                  </div>
+                  <div className="h-3 w-48 bg-muted/50 rounded" />
+                  <div className="flex items-center justify-between pt-1">
+                    <div className="h-4 w-20 bg-muted/60 rounded" />
+                    <div className="h-7 w-20 bg-muted/70 rounded" />
+                  </div>
+                </div>
+              ))
+            ) : allRoles.length === 0 ? (
+              <div className="py-8 text-center text-muted-foreground">
+                <Shield className="w-8 h-8 mx-auto mb-2 opacity-30" />
+                <p className="font-semibold text-sm">
+                  {isBangla ? 'কোনো রোল পাওয়া যায়নি' : 'No roles found'}
+                </p>
+                <p className="text-xs mt-1">
+                  {isBangla ? 'অনুগ্রহ করে ফিল্টার বা সার্চ পরিবর্তন করুন।' : 'Try resetting your search query or filters.'}
+                </p>
+              </div>
+            ) : (
+              allRoles.map((role: any) => {
+                const assignedUsersCount = typeof role.userCount === 'number'
+                  ? role.userCount
+                  : users.filter((u) => u.baseRoleId === role.id).length;
+
+                const isFullAccess = role.permissions === '*' || role.permissions === 'all';
+
+                const rolePerms = typeof role.permissions === 'object' && role.permissions && !Array.isArray(role.permissions)
+                  ? role.permissions
+                  : null;
+
+                const moduleEntries = rolePerms
+                  ? Object.entries(rolePerms).filter(([, acts]) => Array.isArray(acts) && (acts as any[]).length > 0)
+                  : [];
+
+                const coveredModules = ERP_MODULES.filter((m) =>
+                  m.permissions.some((p) => Array.isArray(role.permissionIds) && role.permissionIds.includes(p.id))
+                );
+
+                const modulesCount = moduleEntries.length > 0 ? moduleEntries.length : coveredModules.length;
+                const totalPermsCount = moduleEntries.length > 0
+                  ? moduleEntries.reduce((sum, [, acts]) => sum + (acts as any[]).length, 0)
+                  : Array.isArray(role.permissionIds) ? role.permissionIds.length : 0;
+
+                return (
+                  <div
+                    key={role.id}
+                    className="bg-card border border-border/70 dark:border-border/50 hover:border-border rounded-xl p-3.5 shadow-2xs space-y-2.5 transition-all"
+                  >
+                    {/* Top Row: Avatar + Name + Badges & Status */}
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                        <div
+                          className="w-8 h-8 rounded-full flex items-center justify-center shrink-0 shadow-xs"
+                          style={{ backgroundColor: getRoleBadgeColor(role.color) }}
+                        >
+                          {role.isSystem || role.isDefault || role.name?.toLowerCase() === 'owner' ? (
+                            <Crown className="w-4 h-4 text-white" />
+                          ) : (
+                            <Shield className="w-4 h-4 text-white" />
+                          )}
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-bold text-xs text-foreground capitalize">
+                              {isBangla ? role.nameBn || role.name : role.name}
+                            </span>
+                            {role.isSystem && (
+                              <Badge variant="outline" className="text-[9px] bg-purple-500/10 text-purple-400 border-purple-500/20 font-semibold py-0 px-1">
+                                {isBangla ? 'সিস্টেম' : 'System'}
+                              </Badge>
+                            )}
+                            {role.isDefault && (
+                              <Badge variant="outline" className="text-[9px] bg-blue-500/10 text-blue-400 border-blue-500/20 font-semibold py-0 px-1">
+                                {isBangla ? 'ডিফল্ট' : 'Default'}
+                              </Badge>
+                            )}
+                          </div>
+                          {role.description && (
+                            <p className="text-[11px] text-muted-foreground truncate mt-0.5">
+                              {role.description}
+                            </p>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Status indicator */}
+                      <div className="flex items-center gap-1 text-[11px] font-semibold shrink-0">
+                        <span
+                          className={cn(
+                            'w-2 h-2 rounded-full shrink-0',
+                            role.deletedAt
+                              ? 'bg-rose-500'
+                              : role.isSystem || role.isDefault
+                              ? 'bg-purple-500'
+                              : 'bg-emerald-500'
+                          )}
+                        />
+                        <span className="text-muted-foreground text-[10px]">
+                          {role.deletedAt
+                            ? (isBangla ? 'নিষ্ক্রিয়' : 'Inactive')
+                            : role.isSystem || role.isDefault
+                            ? (isBangla ? 'সিস্টেম' : 'System')
+                            : (isBangla ? 'সক্রিয়' : 'Active')}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Permissions summary */}
+                    <div className="text-xs pt-1.5 border-t border-border/20">
+                      {isFullAccess ? (
+                        <div className="flex items-center gap-1.5">
+                          <Badge variant="outline" className="bg-purple-500/10 text-purple-400 border-purple-500/20 font-bold text-[10px] py-0.5 px-2">
+                            <Crown className="w-3 h-3 mr-1" />
+                            {isBangla ? 'পূর্ণ নিয়ন্ত্রণ (Full Access)' : 'Full Access'}
+                          </Badge>
+                        </div>
+                      ) : modulesCount === 0 ? (
+                        <span className="text-[11px] text-muted-foreground italic">
+                          {isBangla ? 'কোনো পারমিশন নেই' : 'No permissions assigned'}
+                        </span>
+                      ) : (
+                        <div className="space-y-1.5">
+                          <div className="font-semibold text-[11px] text-muted-foreground flex items-center gap-1.5">
+                            <span>{modulesCount} {isBangla ? 'মডিউল' : 'Modules'}</span>
+                            <span>•</span>
+                            <span>{totalPermsCount} {isBangla ? 'অনুমতি' : 'Permissions'}</span>
+                          </div>
+                          <div className="flex flex-wrap items-center gap-1">
+                            {moduleEntries.length > 0
+                              ? moduleEntries.slice(0, 3).map(([modName, acts]) => (
+                                  <span
+                                    key={modName}
+                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted/50 text-foreground/80 border border-border/40"
+                                  >
+                                    {getModuleIcon(modName)}
+                                    <span className="capitalize">{modName}</span>
+                                    <span className="text-[9px] text-muted-foreground font-mono">
+                                      ({(acts as any[]).length})
+                                    </span>
+                                  </span>
+                                ))
+                              : coveredModules.slice(0, 3).map((m) => (
+                                  <span
+                                    key={m.id}
+                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-medium bg-muted/50 text-foreground/80 border border-border/40"
+                                  >
+                                    {getModuleIcon(m.id)}
+                                    <span>{getModuleShortName(m, isBangla)}</span>
+                                  </span>
+                                ))}
+                            {modulesCount > 3 && (
+                              <span className="inline-flex items-center px-1.5 py-0.5 rounded text-[9px] font-medium bg-muted/40 text-muted-foreground border border-border/40">
+                                +{modulesCount - 3} {isBangla ? 'আরো' : 'More'}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Bottom Row: Assigned Staff + Actions */}
+                    <div className="flex items-center justify-between pt-2 border-t border-border/20 text-xs">
+                      <button
+                        type="button"
+                        onClick={() => handleViewStaff(role)}
+                        className="flex items-center gap-1 text-xs font-semibold text-primary hover:underline cursor-pointer"
+                        title={isBangla ? 'নিয়োজিত কর্মী তালিকা দেখুন' : 'View assigned staff'}
+                      >
+                        <Users className="w-3.5 h-3.5" />
+                        <span>{assignedUsersCount} {isBangla ? 'কর্মী' : 'staff'}</span>
+                      </button>
+
+                      <div className="flex items-center gap-1.5">
+                        <Button
+                          size="sm"
+                          onClick={() => handleEditRole(role)}
+                          className="h-7 px-3 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-medium flex items-center gap-1 cursor-pointer"
+                        >
+                          <Edit2 className="w-3 h-3 text-primary-foreground" />
+                          <span>{isBangla ? 'সম্পাদনা' : 'Edit'}</span>
+                        </Button>
+
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => handleDeleteRole(role)}
+                          disabled={deleteRoleMutation.isPending}
+                          className="h-7 w-7 p-0 rounded-lg text-rose-500 hover:text-rose-600 hover:bg-rose-500/10 cursor-pointer"
+                          title={isBangla ? 'মুছে ফেলুন' : 'Delete Role'}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })
+            )}
           </div>
         </div>
       </div>

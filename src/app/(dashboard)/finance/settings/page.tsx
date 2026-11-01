@@ -339,7 +339,8 @@ export default function FinanceSettingsPage() {
                 </CardTitle>
               </CardHeader>
               <CardContent className="p-0">
-                <div className="overflow-x-auto">
+                {/* Desktop Table View (md and up) */}
+                <div className="hidden md:block overflow-x-auto">
                   <table className="w-full text-left text-xs border-collapse">
                     <thead>
                       <tr className="bg-muted/40 border-b border-border/30 font-bold text-muted-foreground">
@@ -440,6 +441,101 @@ export default function FinanceSettingsPage() {
                       )}
                     </tbody>
                   </table>
+                </div>
+
+                {/* Mobile Cards View (md:hidden) */}
+                <div className="md:hidden p-3 space-y-2.5">
+                  {isLoadingTaxRules ? (
+                    Array.from({ length: 3 }).map((_, idx) => (
+                      <div
+                        key={idx}
+                        className="p-3 rounded-xl border border-border/50 bg-card/60 space-y-2 animate-pulse"
+                      >
+                        <div className="flex items-center justify-between">
+                          <div className="h-4 w-28 bg-muted/70 rounded" />
+                          <div className="h-4 w-12 bg-muted/70 rounded" />
+                        </div>
+                        <div className="flex items-center justify-between pt-1">
+                          <div className="h-3 w-20 bg-muted/50 rounded" />
+                          <div className="h-7 w-20 bg-muted/60 rounded" />
+                        </div>
+                      </div>
+                    ))
+                  ) : taxRules.length === 0 ? (
+                    <div className="p-6 text-center text-muted-foreground text-xs font-semibold">
+                      {isBangla
+                        ? "কোনো কর রেট পাওয়া যায়নি"
+                        : "No tax rules found"}
+                    </div>
+                  ) : (
+                    taxRules.map((rule, index) => {
+                      const ruleId = rule._id || rule.id || `temp-${index}`;
+                      return (
+                        <div
+                          key={ruleId}
+                          className="bg-card border border-border/70 dark:border-border/50 hover:border-border rounded-xl p-3 shadow-2xs space-y-2 transition-all"
+                        >
+                          {/* Top Row: Name & Tax Rate */}
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="font-semibold text-foreground text-xs truncate">
+                              {isBangla ? rule.nameBn || rule.name : rule.name}
+                            </div>
+                            <span className="font-mono font-bold text-sm text-primary shrink-0">
+                              {rule.rate}%
+                            </span>
+                          </div>
+
+                          {/* ID info */}
+                          <div
+                            className="font-mono text-[10px] text-muted-foreground/80 truncate"
+                            title={ruleId}
+                          >
+                            {ruleId}
+                          </div>
+
+                          {/* Bottom Row: Status Select & Delete */}
+                          <div className="flex items-center justify-between pt-2 border-t border-border/20">
+                            <Select
+                              value={rule.isActive ? "true" : "false"}
+                              onValueChange={(val) =>
+                                handleStatusChange(ruleId, val)
+                              }
+                              disabled={isUpdatingTax}
+                            >
+                              <SelectTrigger
+                                className={cn(
+                                  "h-7 text-[10px] w-24 font-bold rounded-md px-2",
+                                  rule.isActive
+                                    ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20"
+                                    : "bg-muted text-muted-foreground border-border/30",
+                                )}
+                              >
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="true">
+                                  {isBangla ? "সক্রিয়" : "Active"}
+                                </SelectItem>
+                                <SelectItem value="false">
+                                  {isBangla ? "নিষ্ক্রিয়" : "Inactive"}
+                                </SelectItem>
+                              </SelectContent>
+                            </Select>
+
+                            <Button
+                              size="icon"
+                              variant="ghost"
+                              onClick={() => handleDeleteTaxRule(ruleId)}
+                              disabled={rule.rate === 0}
+                              className="h-7 w-7 text-rose-500 hover:bg-rose-500/10 hover:text-rose-600"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
                 </div>
               </CardContent>
             </Card>

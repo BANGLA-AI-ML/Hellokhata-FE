@@ -4,7 +4,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { Plus, Check, Shield } from 'lucide-react';
+import { Plus, Check, Shield, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
@@ -149,33 +149,38 @@ export function CreateRoleModal({
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogContent className="max-w-4xl w-[94vw] max-h-[90vh] flex flex-col p-0 gap-0 rounded-2xl bg-card border-border overflow-hidden shadow-2xl">
+      <DialogContent
+        showCloseButton={false}
+        className="w-[96vw] sm:w-[94vw] max-w-4xl max-h-[92vh] sm:max-h-[90vh] min-w-0 p-0 gap-0 rounded-2xl bg-card border-border overflow-hidden shadow-2xl flex flex-col"
+      >
         {/* Header */}
-        <div className="sticky top-0 z-20 border-b border-border bg-card bg-gradient-to-r from-muted/40 via-muted/20 to-card p-4 sm:p-5 flex items-center justify-between gap-3 shrink-0 shadow-xs backdrop-blur-sm">
-          <div className="flex items-center gap-3">
+        <div className="sticky top-0 z-20 border-b border-border bg-card/95 bg-gradient-to-r from-muted/40 via-muted/20 to-card p-3.5 sm:p-5 flex items-center justify-between gap-3 shrink-0 shadow-xs backdrop-blur-sm">
+          <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
             <div
-              className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0 shadow-xs ring-1 ring-border/50"
+              className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl flex items-center justify-center shrink-0 shadow-xs ring-1 ring-border/50"
               style={{ backgroundColor: color || '#6366f1' }}
             >
-              <Plus className="w-5 h-5 text-white" />
+              <Plus className="w-4 h-4 sm:w-5 sm:h-5 text-white" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 className="text-lg font-extrabold text-foreground">
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+                <h2 className="text-base sm:text-lg font-extrabold text-foreground truncate">
                   {isBangla ? 'নতুন রোল তৈরি করুন' : 'Create New Role'}
                 </h2>
-                <Badge variant="outline" className="text-[10px] bg-primary/10 text-primary border-primary/20 font-bold">
+                <Badge variant="outline" className="text-[10px] bg-primary/10 text-primary border-primary/20 font-bold shrink-0">
                   {isBangla ? 'নতুন ভূমিকা' : 'New Role'}
                 </Badge>
               </div>
-              <p className="text-xs text-muted-foreground mt-0.5">
+              <p className="text-xs text-muted-foreground mt-0.5 hidden sm:block">
                 {isBangla
                   ? 'কাস্টম রোলের নাম, থিম কালার ও মডিউল পারমিশন নির্ধারণ করুন'
                   : 'Define custom role identity, visual color, and configure modular permissions'}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-2">
+
+          {/* Desktop Actions */}
+          <div className="hidden sm:flex items-center gap-2 shrink-0">
             <Button
               variant="outline"
               size="sm"
@@ -196,13 +201,24 @@ export function CreateRoleModal({
                 : (isBangla ? 'রোল তৈরি করুন' : 'Create Role')}
             </Button>
           </div>
+
+          {/* Mobile Close Button */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => handleOpenChange(false)}
+            className="sm:hidden h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground shrink-0 cursor-pointer"
+          >
+            <X className="w-4 h-4" />
+          </Button>
         </div>
 
         {/* Body */}
-        <div className="p-4 sm:p-6 space-y-5">
+        <div className="p-3.5 sm:p-6 space-y-4 sm:space-y-5">
           {/* Role Details Form */}
-          <div className="p-4 sm:p-5 rounded-2xl bg-muted/20 border border-border/80 space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="p-3.5 sm:p-5 rounded-2xl bg-muted/20 border border-border/80 space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               <div>
                 <Label className="text-xs font-semibold text-foreground mb-1.5 block">
                   {isBangla ? 'রোলের নাম' : 'Role Name'} <span className="text-destructive">*</span>
@@ -242,7 +258,7 @@ export function CreateRoleModal({
                 </span>
               </div>
 
-              <div className="flex items-center flex-wrap gap-2 p-2.5 rounded-xl bg-background/80 border border-border/70">
+              <div className="flex items-center flex-wrap gap-2 p-2 sm:p-2.5 rounded-xl bg-background/80 border border-border/70">
                 {ROLE_COLOR_PRESETS.map((preset) => {
                   const isSelected = (color || '').toLowerCase() === preset.hex.toLowerCase();
                   return (
@@ -251,9 +267,9 @@ export function CreateRoleModal({
                       type="button"
                       onClick={() => setColor(preset.hex)}
                       title={preset.name}
-                      className={`w-7 h-7 rounded-full transition-all duration-150 flex items-center justify-center cursor-pointer relative ${
+                      className={`w-7 h-7 rounded-full transition-all duration-150 flex items-center justify-center cursor-pointer relative shrink-0 ${
                         isSelected
-                          ? 'ring-2 ring-primary ring-offset-2 ring-offset-background scale-110 shadow-sm'
+                          ? 'ring-2 ring-primary ring-offset-2 ring-offset-background scale-110 shadow-xs'
                           : 'hover:scale-105 opacity-85 hover:opacity-100'
                       }`}
                       style={{ backgroundColor: preset.hex }}
@@ -266,23 +282,21 @@ export function CreateRoleModal({
                 })}
 
                 {/* Custom Color Picker Swatch */}
-                <div className="flex items-center gap-1.5 pl-2 border-l border-border/70 ml-1">
-                  <label
-                    title={isBangla ? 'কাস্টম কালার পিক করুন' : 'Pick custom color'}
-                    className="w-7 h-7 rounded-full border border-dashed border-border hover:border-primary flex items-center justify-center cursor-pointer relative overflow-hidden bg-muted/40 hover:bg-muted/80 transition-colors"
-                  >
-                    <input
-                      type="color"
-                      value={color || '#6366f1'}
-                      onChange={(e) => setColor(e.target.value)}
-                      className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
-                    />
-                    <span
-                      className="w-3.5 h-3.5 rounded-full"
-                      style={{ backgroundColor: color || '#6366f1' }}
-                    />
-                  </label>
-                </div>
+                <label
+                  title={isBangla ? 'কাস্টম কালার পিক করুন' : 'Pick custom color'}
+                  className="w-7 h-7 rounded-full border border-dashed border-border hover:border-primary flex items-center justify-center cursor-pointer relative overflow-hidden bg-muted/40 hover:bg-muted/80 transition-colors shrink-0"
+                >
+                  <input
+                    type="color"
+                    value={color || '#6366f1'}
+                    onChange={(e) => setColor(e.target.value)}
+                    className="opacity-0 absolute inset-0 w-full h-full cursor-pointer"
+                  />
+                  <span
+                    className="w-3.5 h-3.5 rounded-full"
+                    style={{ backgroundColor: color || '#6366f1' }}
+                  />
+                </label>
               </div>
             </div>
           </div>
@@ -291,10 +305,10 @@ export function CreateRoleModal({
           <div className="space-y-3">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
               <h3 className="text-sm font-bold text-foreground flex items-center gap-2">
-                <Shield className="w-4 h-4 text-primary" />
+                <Shield className="w-4 h-4 text-primary shrink-0" />
                 <span>{isBangla ? 'মডিউল ভিত্তিক অনুমতি' : 'Module Permissions'}</span>
               </h3>
-              <div className="flex items-center gap-2.5">
+              <div className="flex items-center justify-between sm:justify-end gap-2.5">
                 <Button
                   type="button"
                   variant="ghost"
@@ -326,15 +340,15 @@ export function CreateRoleModal({
 
                   return (
                     <div key={module.module} className="rounded-xl border border-border bg-card overflow-hidden">
-                      <div className="p-3 bg-muted/30 flex items-center justify-between">
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-6 h-6 rounded-lg bg-background border border-border/80 flex items-center justify-center">
+                      <div className="p-2.5 sm:p-3 bg-muted/30 flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className="w-6 h-6 rounded-lg bg-background border border-border/80 flex items-center justify-center shrink-0">
                             {getModuleIcon(module.module)}
                           </div>
-                          <span className="font-bold text-xs text-foreground">
+                          <span className="font-bold text-xs text-foreground truncate">
                             {isBangla ? module.labelBn || module.label : module.label}
                           </span>
-                          <span className="text-[10px] text-muted-foreground font-mono">
+                          <span className="text-[10px] text-muted-foreground font-mono shrink-0">
                             ({enabledCount} / {moduleActions.length})
                           </span>
                         </div>
@@ -343,12 +357,12 @@ export function CreateRoleModal({
                           variant="ghost"
                           size="sm"
                           onClick={() => handleToggleAllModule(module.module, moduleActions, !allEnabled)}
-                          className="h-7 text-[11px] font-semibold text-primary hover:bg-primary/10 cursor-pointer"
+                          className="h-7 px-2 text-[11px] font-semibold text-primary hover:bg-primary/10 cursor-pointer shrink-0"
                         >
-                          {allEnabled ? (isBangla ? 'সব বাতিল' : 'Deselect All') : (isBangla ? 'সব নির্বাচন' : 'Select All')}
+                          {allEnabled ? (isBangla ? 'সব বাতিল' : 'Deselect') : (isBangla ? 'সব নির্বাচন' : 'Select All')}
                         </Button>
                       </div>
-                      <div className="p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                      <div className="p-2.5 sm:p-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-2.5">
                         {moduleActions.map((action) => {
                           const isChecked = selectedModuleActions.includes(action);
                           const actionInfo = getActionDetails(action, isBangla);
@@ -357,9 +371,9 @@ export function CreateRoleModal({
                             <label
                               key={action}
                               className={cn(
-                                'flex items-start gap-2.5 p-2.5 rounded-lg border text-xs cursor-pointer transition-colors',
+                                'flex items-center sm:items-start gap-2.5 p-2.5 rounded-lg border text-xs cursor-pointer transition-colors',
                                 isChecked
-                                  ? 'bg-primary/5 border-primary/30 text-foreground shadow-xs'
+                                  ? 'bg-primary/5 border-primary/30 text-foreground shadow-2xs'
                                   : 'border-border/60 text-muted-foreground hover:bg-muted/30 hover:border-border'
                               )}
                             >
@@ -367,11 +381,11 @@ export function CreateRoleModal({
                                 type="checkbox"
                                 checked={isChecked}
                                 onChange={() => handleTogglePermission(module.module, action)}
-                                className="mt-0.5 rounded border-border text-primary focus:ring-primary h-3.5 w-3.5 cursor-pointer shrink-0"
+                                className="rounded border-border text-primary focus:ring-primary h-4 w-4 cursor-pointer shrink-0"
                               />
                               <div className="min-w-0 flex-1">
                                 <div className="flex items-center justify-between gap-1 mb-0.5">
-                                  <span className="font-bold text-xs text-foreground block truncate">
+                                  <span className="font-semibold text-xs text-foreground block truncate">
                                     {actionInfo.label}
                                   </span>
                                 </div>
@@ -393,6 +407,29 @@ export function CreateRoleModal({
               )}
             </div>
           </div>
+        </div>
+
+        {/* Mobile Fixed/Sticky Bottom Actions */}
+        <div className="sticky bottom-0 z-20 border-t border-border bg-card/95 backdrop-blur-md p-3 flex sm:hidden items-center gap-2 shrink-0 shadow-lg">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => handleOpenChange(false)}
+            className="flex-1 rounded-xl border-border text-xs font-semibold h-10 cursor-pointer"
+          >
+            {isBangla ? 'বাতিল' : 'Cancel'}
+          </Button>
+          <Button
+            type="button"
+            onClick={handleSubmit}
+            disabled={isCreatingRole}
+            className="flex-1 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-bold h-10 shadow-sm cursor-pointer disabled:opacity-50"
+          >
+            <Plus className="w-3.5 h-3.5 mr-1" />
+            {isCreatingRole
+              ? (isBangla ? 'তৈরি হচ্ছে...' : 'Creating...')
+              : (isBangla ? 'রোল তৈরি করুন' : 'Create Role')}
+          </Button>
         </div>
       </DialogContent>
     </Dialog>

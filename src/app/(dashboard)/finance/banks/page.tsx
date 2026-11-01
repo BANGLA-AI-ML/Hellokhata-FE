@@ -831,7 +831,7 @@ export default function FinanceBankWalletsPage() {
         {/* Right: Virtual Card Carousel */}
         <div className="xl:col-span-2 space-y-4">
           {/* Filter pills */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
             {(['all', 'bank', 'wallet', 'cash'] as const).map(type => (
               <button
                 key={type}
