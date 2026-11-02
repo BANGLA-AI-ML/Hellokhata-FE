@@ -1,10 +1,10 @@
-﻿// Hello Khata SME Store - Khata Due Book View
+// Hello Khata SME Store - Khata Due Book View
 // হ্যালো খাতা বাকি খাতা (কাস্টমার ও সাপ্লায়ার)
 
 'use client';
 
 import React, { useState } from 'react';
-import { useSmeStore } from '@/components/sme/context';
+import { useSmeStore } from '@/components/sme/store';
 import { money, bn, norm, sum } from '@/components/sme/utils';
 import {
   Search,
@@ -17,7 +17,7 @@ import {
 import { cn } from '@/lib/utils';
 
 export default function StoreKhataPage() {
-  const { db, balance, lastPayDays, openSheet, setView } = useSmeStore();
+  const { db, balance, lastPayDays, openSheet, setView, startBakiSell } = useSmeStore();
   const [tab, setTab] = useState<'customer' | 'supplier'>('customer');
   const [search, setSearch] = useState('');
 
@@ -103,7 +103,7 @@ export default function StoreKhataPage() {
           <div className="grid grid-cols-2 gap-2">
             <button
               type="button"
-              onClick={() => openSheet('due')}
+              onClick={() => startBakiSell()}
               className="min-h-[42px] rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
             >
               <ArrowDownLeft className="w-4 h-4" /> বাকি দিলাম

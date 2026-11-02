@@ -4,7 +4,7 @@
 'use client';
 
 import React from 'react';
-import { useSmeStore } from '@/components/sme/context';
+import { useSmeStore } from '@/components/sme/store';
 import { bn } from '@/components/sme/utils';
 import {
   Tag,

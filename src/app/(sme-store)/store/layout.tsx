@@ -1,8 +1,8 @@
-﻿// Hello Khata SME Store - Route Layout
+// Hello Khata SME Store - Route Layout
 // হ্যালো খাতা ক্ষুদ্র ব্যবসায়ী স্টোর লেআউট
 
 import type { Metadata, Viewport } from 'next';
-import { SmeStoreProvider } from '@/components/sme/context';
+import { SmeStoreProvider } from '@/components/sme/store';
 import { SmeMobileFrame } from '@/components/sme/mobile-frame';
 
 export const metadata: Metadata = {

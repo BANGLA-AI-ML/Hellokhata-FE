@@ -4,7 +4,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { useSmeStore } from './context';
+import { useSmeStore } from './store';
 import {
   money,
   bn,
@@ -1668,9 +1668,7 @@ export function SmeSheetManager() {
             </div>
 
             <p className="text-xs text-muted-foreground leading-relaxed">
-              {activeSheetData?.what === 'blank'
-                ? 'এখনকার সব হিসাব মুছে একদম খালি নতুন দোকান শুরু হবে।'
-                : 'সব হিসাব মুছে উদাহরণ ডেমো দোকানের ডেটা বসবে।'}
+              এখনকার সব হিসাব মুছে একদম খালি নতুন দোকান শুরু হবে।
             </p>
 
             <div className="grid grid-cols-2 gap-2 pt-1">
@@ -1684,7 +1682,7 @@ export function SmeSheetManager() {
               <button
                 type="button"
                 onClick={() => {
-                  resetDatabase(activeSheetData?.what || 'sample');
+                  resetDatabase('blank');
                   closeSheet();
                 }}
                 className="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs cursor-pointer shadow-xs"

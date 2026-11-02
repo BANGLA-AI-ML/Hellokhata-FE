@@ -1,10 +1,10 @@
-﻿// Hello Khata SME Store - Party Ledger Detail View
+// Hello Khata SME Store - Party Ledger Detail View
 // হ্যালো খাতা নির্দিষ্ট কাস্টমার বা সাপ্লায়ারের খাতা খতিয়ান
 
 'use client';
 
 import React from 'react';
-import { useSmeStore } from '@/components/sme/context';
+import { useSmeStore } from '@/components/sme/store';
 import { money, bn, fmtDate } from '@/components/sme/utils';
 import {
   ArrowLeft,
@@ -18,7 +18,7 @@ import {
 import { cn } from '@/lib/utils';
 
 export default function StorePartyPage({ partyId }: { partyId?: string } = {}) {
-  const { db, selectedPartyId, setSelectedPartyId, setView, openSheet, balance, lastPayDays, toggleSmsOptout } = useSmeStore();
+  const { db, selectedPartyId, setSelectedPartyId, setView, openSheet, balance, lastPayDays, toggleSmsOptout, startBakiSell } = useSmeStore();
 
   const activeId = partyId || selectedPartyId;
 
@@ -200,7 +200,7 @@ export default function StorePartyPage({ partyId }: { partyId?: string } = {}) {
           <div className="grid grid-cols-3 gap-2 pt-1">
             <button
               type="button"
-              onClick={() => openSheet('due', { id: party.id })}
+              onClick={() => startBakiSell(party.id, party.name)}
               className="py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold flex items-center justify-center gap-1 cursor-pointer shadow-xs"
             >
               <ArrowDownLeft className="w-3.5 h-3.5" /> বাকি দিলাম

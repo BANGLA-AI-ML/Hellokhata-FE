@@ -6,7 +6,7 @@
 import React from 'react';
 import { SmeTabBar } from './tab-bar';
 import { SmeSheetManager } from './sheets';
-import { useSmeStore } from './context';
+import { useSmeStore } from './store';
 
 export function SmeMobileFrame({ children }: { children: React.ReactNode }) {
   const { toast, undo } = useSmeStore();
