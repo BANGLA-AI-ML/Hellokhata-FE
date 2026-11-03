@@ -1115,12 +1115,12 @@ function ProductDetailsContent() {
           <DialogTitle className="text-base font-bold text-foreground">
             {isBangla ? "পণ্য মুছে ফেলতে চান?" : "Delete this product?"}
           </DialogTitle>
-          <DialogDescription className="text-xs text-muted-foreground mt-1">
-            <p className=" text-wrap">
-              {isBangla
-                ? `আপনি কি নিশ্চিত যে "${item.name}" পণ্যটি মুছে ফেলতে চান? এই কাজটি বাতিল করা যাবে না।`
-                : `Are you sure you want to delete "${item.name}"? This action cannot be undone.`}
-            </p>
+          <DialogDescription className="text-xs text-muted-foreground mt-1 text-wrap">
+            {/* <p className=" text-wrap"> */}
+            {isBangla
+              ? `আপনি কি নিশ্চিত যে "${item.name}" পণ্যটি মুছে ফেলতে চান? এই কাজটি বাতিল করা যাবে না।`
+              : `Are you sure you want to delete "${item.name}"? This action cannot be undone.`}
+            {/* </p> */}
           </DialogDescription>
           <div className="flex items-center justify-end gap-2 mt-5">
             <Button

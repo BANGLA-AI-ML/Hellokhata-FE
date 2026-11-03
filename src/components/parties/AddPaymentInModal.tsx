@@ -217,7 +217,7 @@ export function AddPaymentInModal({
                 />
               </SelectTrigger>
               <SelectContent>
-                {parties.map((p: any) => (
+                {parties?.map((p: any) => (
                   <SelectItem key={p.id} value={p.id}>
                     {p.name} {p.phone ? `(${p.phone})` : ""}
                   </SelectItem>
