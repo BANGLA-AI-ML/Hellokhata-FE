@@ -1,10 +1,10 @@
-﻿// Hello Khata SME Store - Settings View
+// Hello Khata SME Store - Settings View
 // হ্যালো খাতা সেটিংস ও ডেটা ব্যাকআপ ভিউ
 
 'use client';
 
 import React, { useState } from 'react';
-import { useSmeStore } from '@/components/sme/context';
+import { useSmeStore } from '@/components/sme/store';
 import { money, bn } from '@/components/sme/utils';
 import { ArrowLeft, Copy, RotateCcw, ChevronRight } from 'lucide-react';
 
@@ -173,15 +173,7 @@ export default function StoreSettingsPage() {
           onClick={() => openSheet('confirm', { what: 'blank' })}
           className="w-full py-2.5 rounded-xl border border-border bg-background hover:bg-muted text-xs font-semibold text-rose-600 dark:text-rose-400 cursor-pointer mt-1"
         >
-          নিজের দোকান খালি থেকে শুরু করুন
-        </button>
-
-        <button
-          type="button"
-          onClick={() => openSheet('confirm', { what: 'sample' })}
-          className="w-full py-2.5 rounded-xl border border-border bg-background hover:bg-muted text-xs font-semibold text-muted-foreground cursor-pointer"
-        >
-          উদাহরণ ডেটা আবার আনুন
+          সব হিসাব মুছে নতুন দোকান শুরু করুন
         </button>
       </section>
     </div>

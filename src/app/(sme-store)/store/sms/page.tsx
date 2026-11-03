@@ -4,7 +4,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useSmeStore } from '@/components/sme/context';
+import { useSmeStore } from '@/components/sme/store';
 import { bn, smsParts, smsBadWords, SMS_KIND, SMS_DEF_TPL } from '@/components/sme/utils';
 import { ArrowLeft, Bell } from 'lucide-react';
 import { cn } from '@/lib/utils';

@@ -1,12 +1,12 @@
-﻿// Hello Khata SME Store - Sell POS View
+// Hello Khata SME Store - Sell POS View
 // হ্যালো খাতা দ্রুত বিক্রি ও কার্ট ভিউ
 
 'use client';
 
 import React, { useState } from 'react';
-import { useSmeStore } from '@/components/sme/context';
+import { useSmeStore } from '@/components/sme/store';
 import { norm, money, qn, bn } from '@/components/sme/utils';
-import { Search, Plus, Minus, RotateCcw, Banknote, Trash2 } from 'lucide-react';
+import { Search, Plus, Minus, RotateCcw, Banknote, Trash2, X, ArrowDownLeft } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export default function StoreSellPage() {
@@ -22,6 +22,10 @@ export default function StoreSellPage() {
     doCashSale,
     openSheet,
     stockState,
+    bakiMode,
+    bakiFor,
+    bakiNew,
+    exitBakiMode,
   } = useSmeStore();
 
   const [search, setSearch] = useState('');
@@ -78,6 +82,31 @@ export default function StoreSellPage() {
           </button>
         </div>
       </header>
+
+      {/* Baki Mode Banner */}
+      {bakiMode && (
+        <section className="bg-rose-500/10 border border-rose-500/25 rounded-2xl p-3 flex items-center justify-between gap-3 text-xs animate-in fade-in slide-in-from-top-2 duration-200">
+          <div className="flex items-center gap-2.5 text-rose-600 dark:text-rose-400 font-bold min-w-0">
+            <ArrowDownLeft className="w-5 h-5 shrink-0" />
+            <div className="flex flex-col min-w-0">
+              <span className="font-extrabold text-foreground truncate">
+                বাকিতে বিক্রি {bakiFor ? `· ${db.parties.find((p) => p.id === bakiFor)?.name || ''}` : bakiNew ? `· ${bakiNew}` : ''}
+              </span>
+              <span className="text-[11px] text-muted-foreground font-normal">
+                পণ্য বেছে নিন, তারপর “বাকিতে লিখুন” চাপুন
+              </span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={exitBakiMode}
+            className="w-8 h-8 rounded-full bg-card hover:bg-muted flex items-center justify-center text-muted-foreground hover:text-foreground cursor-pointer shrink-0"
+            aria-label="বাকি মোড বন্ধ করুন"
+          >
+            <X className="w-4 h-4" />
+          </button>
+        </section>
+      )}
 
       {/* Product Search Box */}
       <div className="relative">
@@ -216,23 +245,42 @@ export default function StoreSellPage() {
             <span className="text-lg sm:text-xl font-extrabold text-foreground">{money(cartTotal())}</span>
           </div>
 
-          {/* 2 Bottom Buttons */}
-          <div className="grid grid-cols-2 gap-2 pt-0.5">
-            <button
-              type="button"
-              onClick={() => openSheet('checkout')}
-              className="min-h-[46px] rounded-xl border-2 border-primary text-primary hover:bg-primary/5 text-xs sm:text-sm font-bold flex items-center justify-center cursor-pointer transition-colors"
-            >
-              বাকি / অন্যভাবে
-            </button>
-            <button
-              type="button"
-              onClick={doCashSale}
-              className="min-h-[46px] rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-extrabold flex items-center justify-center shadow-md cursor-pointer transition-colors"
-            >
-              নগদ {money(cartTotal())}
-            </button>
-          </div>
+          {/* Bottom Action Buttons */}
+          {bakiMode ? (
+            <div className="grid grid-cols-2 gap-2 pt-0.5">
+              <button
+                type="button"
+                onClick={doCashSale}
+                className="min-h-[46px] rounded-xl border-2 border-primary text-primary hover:bg-primary/5 text-xs sm:text-sm font-bold flex items-center justify-center cursor-pointer transition-colors"
+              >
+                নগদ
+              </button>
+              <button
+                type="button"
+                onClick={() => openSheet('checkout')}
+                className="min-h-[46px] rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs sm:text-sm font-extrabold flex items-center justify-center shadow-md shadow-rose-600/20 cursor-pointer transition-colors"
+              >
+                বাকিতে লিখুন {money(cartTotal())}
+              </button>
+            </div>
+          ) : (
+            <div className="grid grid-cols-2 gap-2 pt-0.5">
+              <button
+                type="button"
+                onClick={() => openSheet('checkout')}
+                className="min-h-[46px] rounded-xl border-2 border-primary text-primary hover:bg-primary/5 text-xs sm:text-sm font-bold flex items-center justify-center cursor-pointer transition-colors"
+              >
+                বাকি / অন্যভাবে
+              </button>
+              <button
+                type="button"
+                onClick={doCashSale}
+                className="min-h-[46px] rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm font-extrabold flex items-center justify-center shadow-md shadow-primary/20 cursor-pointer transition-colors"
+              >
+                নগদ {money(cartTotal())}
+              </button>
+            </div>
+          )}
         </section>
       )}
     </div>

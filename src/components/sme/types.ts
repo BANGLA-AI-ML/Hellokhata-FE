@@ -15,7 +15,8 @@ export type SmeView =
   | 'settings'
   | 'history'
   | 'sms'
-  | 'smslog';
+  | 'smslog'
+  | 'ai';
 
 export type SmeSheetType =
   | 'checkout'
@@ -177,3 +178,57 @@ export interface SmeToastState {
   msg: string;
   action?: ToastAction | null;
 }
+
+export interface AiParsedItem {
+  pid: string;
+  qty: number;
+}
+
+export interface AiParsedCommand {
+  kind:
+    | 'dueSale'
+    | 'due'
+    | 'payin'
+    | 'quick'
+    | 'cart'
+    | 'expense'
+    | 'draw'
+    | 'ans'
+    | 'needItems'
+    | 'remindP'
+    | 'bulk'
+    | 'undo'
+    | 'done'
+    | 'err';
+  name?: string;
+  partyId?: string | null;
+  items?: AiParsedItem[];
+  amount?: number;
+  dir?: 'in' | 'out';
+  cat?: string;
+  note?: string;
+  isNew?: boolean;
+  warn?: string;
+  msg?: string;
+  text?: string;
+  go?: SmeView;
+  rich?: {
+    t: 'sales' | 'dues' | 'stock' | 'cash';
+    pid?: string;
+  };
+  id?: string;
+}
+
+export interface AiMessage {
+  who: 'me' | 'ai';
+  text?: string;
+  r?: AiParsedCommand;
+  state?: 'pending' | 'done' | 'off' | null;
+  phone?: string;
+  err?: string;
+  doneText?: string;
+  justDone?: boolean;
+  undone?: boolean;
+  no?: boolean;
+}
+

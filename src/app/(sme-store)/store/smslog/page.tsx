@@ -4,7 +4,7 @@
 'use client';
 
 import React from 'react';
-import { useSmeStore } from '@/components/sme/context';
+import { useSmeStore } from '@/components/sme/store';
 import { bn, money, fmtDate, SMS_KIND } from '@/components/sme/utils';
 import { SmsDeliveryStatus } from '@/components/sme/types';
 import { ArrowLeft, RefreshCw } from 'lucide-react';

@@ -4,7 +4,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { useSmeStore } from '@/components/sme/context';
+import { useSmeStore } from '@/components/sme/store';
 import { money, num, norm } from '@/components/sme/utils';
 import { SmePaymentMethod } from '@/components/sme/types';
 import { ArrowLeft, Plus, X } from 'lucide-react';
