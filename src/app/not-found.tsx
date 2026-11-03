@@ -1,21 +1,15 @@
-// Hello Khata - Global 404 Not Found Page
-// হ্যালো খাতা - গ্লোবাল ৪০৪ পৃষ্ঠা
-
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   Home,
   ArrowLeft,
   Store,
-  Compass,
   CreditCard,
   Boxes,
-  Users,
-  Search,
-  BookOpen,
   Sparkles,
   HelpCircle,
 } from "lucide-react";
@@ -28,14 +22,9 @@ import { cn } from "@/lib/utils";
 export default function GlobalNotFound() {
   const router = useRouter();
   const { language, changeLanguage } = useAppTranslation();
-  const [mounted, setMounted] = useState(false);
 
-  useEffect(() => {
-    setMounted(true);
-  }, []);
-
-  // By default shown in Bangla; if app language is English then show English
-  const isEn = mounted && language === "en";
+  const currentLang = language || "bn";
+  const isEn = currentLang === "en";
 
   const handleGoBack = () => {
     if (typeof window !== "undefined" && window.history.length > 1) {
@@ -111,22 +100,14 @@ export default function GlobalNotFound() {
           className="flex items-center gap-2.5 group cursor-pointer select-none transition-transform active:scale-95"
           aria-label="HelloKhata হোমপেজে যান"
         >
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-emerald-600 to-teal-500 flex items-center justify-center text-white shadow-lg shadow-emerald-500/25 group-hover:shadow-emerald-500/40 transition-shadow">
-            <BookOpen className="w-5 h-5 stroke-[2.4]" />
-          </div>
-          <div className="flex flex-col">
-            <div className="flex items-center gap-1.5">
-              <span className="font-extrabold text-base sm:text-lg tracking-tight text-foreground">
-                HelloKhata
-              </span>
-              <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 dark:bg-emerald-500/20 px-1.5 py-0.5 rounded-md">
-                ERP
-              </span>
-            </div>
-            <span className="text-[11px] text-muted-foreground font-medium -mt-1">
-              {isEn ? "Smart Business OS" : "হ্যালো খাতা স্মার্ট বিজনেস ওএস"}
-            </span>
-          </div>
+          <Image
+            src="/logo1.png"
+            alt="HelloKhata Logo"
+            width={150}
+            height={150}
+            className="h-10 sm:h-11 w-auto object-contain"
+            priority
+          />
         </Link>
 
         {/* Top Right Actions */}
@@ -219,7 +200,7 @@ export default function GlobalNotFound() {
               className="w-full h-11 rounded-xl bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-xs sm:text-sm shadow-lg shadow-primary/25 cursor-pointer gap-2 transition-transform active:scale-95"
             >
               <Home className="w-4 h-4" />
-              {isEn ? "Main Dashboard" : "মূল ড্যাশবোর্ড"}
+              {isEn ? "Dashboard" : "ড্যাশবোর্ড"}
             </Button>
           </Link>
         </div>
