@@ -1,6 +1,6 @@
 // Hello Khata - Root Layout
 // হ্যালো খাতা - রুট লেআউট
-
+// "use client";
 import type { Metadata, Viewport } from "next";
 import { Noto_Sans_Bengali, Inter } from "next/font/google";
 import "./globals.css";
