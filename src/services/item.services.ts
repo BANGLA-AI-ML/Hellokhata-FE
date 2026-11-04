@@ -43,10 +43,6 @@ export const deleteItem = async (id: string) => {
   const res = await client.delete(`/api/items/${id}`);
   return res.data;
 };
-export const getItemsCategories = async () => {
-  const res = await client.get("/api/items/categories");
-  return res.data;
-};
 
 export const transferItem = async (item: any) => {
   const res = await client.post("/api/items/transfer", item);

@@ -398,6 +398,12 @@ export const navGroups: NavItem[] = [
       // },
     ],
   },
+   {
+    page: "/settings",
+    icon: Settings,
+    labelKey: "Settings",
+    labelBn: "সেটিংস",
+  },
 ];
 
 export const bottomNavItems = [
@@ -415,11 +421,4 @@ export const bottomNavItems = [
     labelBn: "আপগ্রেড প্ল্যান",
     isPro: true,
   },
-  {
-    page: "/settings",
-    icon: Settings,
-    labelKey: "Settings",
-    labelBn: "সেটিংস",
-  },
-
 ];

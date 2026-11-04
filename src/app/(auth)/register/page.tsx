@@ -25,6 +25,7 @@ import {
   useRegisterUser,
   useVerifyOTP,
   useResendOTP,
+  useGetBusinessTypes,
 } from "@/hooks/api/useUser";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
@@ -43,12 +44,12 @@ export default function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-
   const [businessTypeSearch, setBusinessTypeSearch] = useState("");
   const [showBusinessTypeDropdown, setShowBusinessTypeDropdown] =
     useState(false);
-  const registerUser = useRegisterUser();
 
+  const { data: businessTypes } = useGetBusinessTypes();
+  const registerUser = useRegisterUser();
 
   const handleRegister = () => {
     if (!phone || !/^01[3-9]\d{8}$/.test(phone)) {
@@ -78,32 +79,19 @@ export default function RegisterPage() {
       onSuccess: (data) => {
         if (data.success) {
           toast.success(data.message);
-          router.push(
-            `/verify-otp?otp=${data.data.otp}`
-          );
+          router.push(`/verify-otp`);
         }
       },
     });
   };
 
-  const businessTypes = [
-    { value: "retail", label: "Retail Store", labelBn: "রিটেইল স্টোর" },
-    { value: "wholesale", label: "Wholesale", labelBn: "পাইকারি" },
-    { value: "grocery", label: "Grocery", labelBn: "মুদি দোকান" },
-    { value: "pharmacy", label: "Pharmacy", labelBn: "ফার্মেসি" },
-    { value: "electronics", label: "Electronics", labelBn: "ইলেকট্রনিক্স" },
-    { value: "clothing", label: "Clothing", labelBn: "কাপড়ের দোকান" },
-    { value: "restaurant", label: "Restaurant", labelBn: "রেস্টুরেন্ট" },
-    { value: "other", label: "Other", labelBn: "অন্যান্য" },
-  ];
-
-  const filteredBusinessTypes = businessTypes.filter(
+  const filteredBusinessTypes = businessTypes?.filter(
     (type) =>
-      type.label.toLowerCase().includes(businessTypeSearch.toLowerCase()) ||
+      type.labelEn.toLowerCase().includes(businessTypeSearch.toLowerCase()) ||
       type.labelBn.includes(businessTypeSearch),
   );
 
-  const selectedBusinessType = businessTypes.find(
+  const selectedBusinessType = businessTypes?.find(
     (t) => t.value === businessType,
   );
 
@@ -111,7 +99,8 @@ export default function RegisterPage() {
     <div
       className="min-h-screen flex flex-col items-center justify-center p-4 md:p-6 lg:p-8 relative overflow-hidden"
       style={{
-        background: "linear-gradient(135deg, #0E5B43 0%, #083D2D 50%, #052B20 100%)",
+        background:
+          "linear-gradient(135deg, #0E5B43 0%, #083D2D 50%, #052B20 100%)",
       }}
     >
       {/* Background */}
@@ -146,7 +135,13 @@ export default function RegisterPage() {
       >
         {/* Logo */}
         <div className="text-center mb-8 md:mb-10">
-          <Image className="mx-auto" src="/logo.png" alt="Logo" width={200} height={200} />
+          <Image
+            className="mx-auto"
+            src="/logo.png"
+            alt="Logo"
+            width={200}
+            height={200}
+          />
           <p
             className="mt-1 text-sm md:text-base whitespace-nowrap"
             style={{ color: "rgba(255, 255, 255, 0.85)" }}
@@ -279,7 +274,7 @@ export default function RegisterPage() {
                     }}
                   >
                     <span className="flex items-center gap-3">
-                      {selectedBusinessType?.label || "Select business type"}
+                      {selectedBusinessType?.labelEn || "Select business type"}
                       {selectedBusinessType && (
                         <span
                           className="text-xs px-2 py-0.5 rounded-full font-medium"
@@ -357,7 +352,7 @@ export default function RegisterPage() {
                                         : "#0F172A",
                                   }}
                                 >
-                                  {type.label}
+                                  {type.labelEn}
                                 </span>{" "}
                                 <span
                                   className="ml-2 text-xs"
@@ -489,9 +484,7 @@ export default function RegisterPage() {
 
                   <button
                     type="button"
-                    onClick={() =>
-                      setShowConfirmPassword(!showConfirmPassword)
-                    }
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
                     className="absolute right-4 top-1/2 -translate-y-1/2"
                   >
                     {showConfirmPassword ? (

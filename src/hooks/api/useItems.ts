@@ -3,7 +3,6 @@ import {
   deleteItem,
   getItemBatches,
   getItems,
-  getItemsCategories,
   getItemsStatus,
   getSingleItem,
   transferItem,

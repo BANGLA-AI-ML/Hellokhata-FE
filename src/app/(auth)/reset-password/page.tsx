@@ -17,7 +17,6 @@ import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { useForgotPasswordStore } from "@/stores/forgotPasswordStore";
 import { useResetPassword } from "@/hooks/api/useUser";
 import Image from "next/image";
 
@@ -25,15 +24,13 @@ function ResetPasswordContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
 
-  const { phone: storedPhone, otp: storedOtp } = useForgotPasswordStore();
-  const phone = searchParams.get("phone") || storedPhone || "";
+  const phone = searchParams.get("phone") || "";
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const { mutate: resetPassword, isPending } = useResetPassword();
-  const { clearForgotPasswordInfo } = useForgotPasswordStore();
 
   const handleResetPassword = () => {
     if (!phone) {
@@ -69,7 +66,6 @@ function ResetPasswordContent() {
       {
         onSuccess: (data) => {
           if (data.success) {
-            clearForgotPasswordInfo();
             toast.success("Password reset successfully!");
             router.push("/login");
           }
