@@ -8,3 +8,5 @@ export { FeatureGate, ProBadge, FeatureStatus } from './FeatureGate';
 export { BranchSwitcher, BranchBadge } from './BranchSwitcher';
 export { BackButton } from './BackButton';
 export { ThemeToggle } from './ThemeToggle';
+export { FallbackImage } from './FallbackImage';
+export type { FallbackImageProps } from './FallbackImage';

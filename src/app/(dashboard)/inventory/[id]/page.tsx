@@ -4,7 +4,7 @@ import React, { useMemo, useState, Suspense } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { format } from "date-fns";
 import { toast } from "sonner";
-import { PageHeader } from "@/components/common";
+import { PageHeader, FallbackImage } from "@/components/common";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -56,6 +56,7 @@ import { useGetTaxCategories } from "@/hooks/api/useTaxCategories";
 import { useAppTranslation, useCurrency } from "@/hooks/useAppTranslation";
 import { BatchesModal } from "@/components/inventory/BatchesModal";
 import { cn } from "@/lib/utils";
+import Image from "next/image";
 
 function formatWarrantyLabel(
   days: number | null | undefined,
@@ -285,15 +286,9 @@ function ProductDetailsContent() {
           <div className="flex flex-col md:flex-row items-stretch gap-6">
             {/* Left Side: Product Image */}
             <div className="relative group w-full md:w-40 lg:w-48 min-h-[160px] md:min-h-0 self-stretch rounded-2xl overflow-hidden border border-border bg-muted/40 flex items-center justify-center shrink-0 shadow-inner transition-all hover:border-primary/50">
-              <img
-                src={item.imageUrl || item.image || "/images/image.png"}
+              <FallbackImage
+                src={item.imageUrl || item.image}
                 alt={item.name || "Product Image"}
-                onError={(e) => {
-                  const target = e.currentTarget;
-                  if (!target.src.endsWith("/images/image.png")) {
-                    target.src = "/images/image.png";
-                  }
-                }}
                 className="h-full w-full object-cover rounded-2xl"
               />
             </div>
