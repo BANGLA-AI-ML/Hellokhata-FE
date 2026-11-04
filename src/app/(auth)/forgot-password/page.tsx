@@ -16,14 +16,12 @@ import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useForgotPassword } from "@/hooks/api/useUser";
-import { useForgotPasswordStore } from "@/stores/forgotPasswordStore";
 import Image from "next/image";
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
   const [phone, setPhone] = useState("");
   const { mutate: forgotPassword, isPending } = useForgotPassword();
-  const { setForgotPasswordInfo } = useForgotPasswordStore();
 
   const handleForgotPassword = () => {
     if (!phone || !/^01[3-9]\d{8}$/.test(phone)) {
@@ -33,32 +31,23 @@ export default function ForgotPasswordPage() {
       return;
     }
 
-    forgotPassword(
-      phone,
-      {
-        onSuccess: (data) => {
-          if (data.success) {
-            toast.success(data.data?.message || "Reset code sent successfully");
+    forgotPassword(phone, {
+      onSuccess: (data) => {
+        if (data.success) {
+          toast.success(data.data?.message || "Reset code sent successfully");
 
-            const otp = data.data?.otp || "";
-            // Save to temporary forgot password store
-            setForgotPasswordInfo(phone, otp);
-
-            router.push(`/verify-forget-otp`);
-          }
-        },
-        onError: (error: any) => {
-          toast.error('Failed to send reset code');
-        },
-      }
-    );
+          router.push(`/verify-forget-otp?phone=${encodeURIComponent(phone)}`);
+        }
+      },
+    });
   };
 
   return (
     <div
       className="min-h-screen flex flex-col items-center justify-center p-4 md:p-6 lg:p-8 relative overflow-hidden"
       style={{
-        background: "linear-gradient(135deg, #0E5B43 0%, #083D2D 50%, #052B20 100%)",
+        background:
+          "linear-gradient(135deg, #0E5B43 0%, #083D2D 50%, #052B20 100%)",
       }}
     >
       {/* Background Elements */}
@@ -93,7 +82,13 @@ export default function ForgotPasswordPage() {
       >
         {/* Logo */}
         <div className="text-center mb-8 md:mb-10">
-          <Image className="mx-auto" src="/logo.png" alt="Logo" width={200} height={200} />
+          <Image
+            className="mx-auto"
+            src="/logo.png"
+            alt="Logo"
+            width={200}
+            height={200}
+          />
           <p
             className="mt-1 text-sm md:text-base whitespace-nowrap"
             style={{ color: "rgba(255, 255, 255, 0.85)" }}
