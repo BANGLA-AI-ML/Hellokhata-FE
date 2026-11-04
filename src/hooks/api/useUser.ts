@@ -1,19 +1,24 @@
-import { forgotPassword, loginUser, logoutUser, registerUser, resendOTP, resetPassword, verifyForgetOTP, verifyOTP } from "@/services/user.services"
-import { useMutation } from "@tanstack/react-query"
+import { forgotPassword, getBusinessTypes, loginUser, logoutUser, registerUser, resendOTP, resetPassword, verifyForgetOTP, verifyOTP } from "@/services/user.services"
+import { useMutation, useQuery } from "@tanstack/react-query"
 
+export const useGetBusinessTypes = () =>{
+    return useQuery({
+        queryKey:['business-types'],
+        queryFn: getBusinessTypes,
+        select: (data) => data.data
+    })
+}
 export const useRegisterUser = () => {
     return useMutation({
         mutationFn: registerUser
     })
 };
 
-
 export const useVerifyOTP = () => {
     return useMutation({
         mutationFn: verifyOTP
     })
 };
-
 
 export const useResendOTP = () => {
     return useMutation({
@@ -27,13 +32,11 @@ export const useLoginUser = () => {
     })
 }
 
-
 export const useForgotPassword = () => {
     return useMutation({
         mutationFn: forgotPassword
     })
 }
-
 
 export const useVerifyForgetOTP = () => {
     return useMutation({
@@ -41,13 +44,11 @@ export const useVerifyForgetOTP = () => {
     })
 }
 
-
 export const useResetPassword = () => {
     return useMutation({
         mutationFn: resetPassword
     })
 };
-
 
 export const useLogout = () => {
     return useMutation({

@@ -1,5 +1,9 @@
 import client from "@/lib/axios";
 
+export const getBusinessTypes = async() =>{
+  const res = await client.get('/api/auth/business-types');
+  return res.data
+}
 export const registerUser = async (user: any) => {
   const res = await client.post("/api/auth/register", user);
   return res.data;
