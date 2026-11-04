@@ -1,24 +1,43 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowLeft,
   Boxes,
   CircleDollarSign,
+  ExternalLink,
+  Loader2,
   Sparkles,
   Tag,
+  Trash2,
   UploadCloud,
 } from "lucide-react";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { useGetTaxCategories } from "@/hooks/api/useTaxCategories";
 import { useGetUnits } from "@/hooks/api/useUnits";
-import { useGetItemsCategories } from "@/hooks/api/useItemCategories";
+import {
+  useCreateItemCategories,
+  useGetItemsCategories,
+} from "@/hooks/api/useItemCategories";
 import { useCreateItem } from "@/hooks/api/useItems";
 import { useRouter } from "next/navigation";
 import { useGetMasterItems } from "@/hooks/api/useMasterItems";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/uiStore";
 import { PageHeader } from "@/components/common";
+import { useUploadImage } from "@/hooks/api/useUpload";
+import { ERP_API_ORIGIN } from "@/lib/api-url";
 
 export default function AddProductPage() {
   const router = useRouter();
@@ -50,11 +69,21 @@ export default function AddProductPage() {
   const [status, setStatus] = useState("ACTIVE");
   const [warranty, setWarranty] = useState<"YES" | "NO">("NO");
   const [warrantyValue, setWarrantyValue] = useState<number | "">("");
-  const [warrantyUnit, setWarrantyUnit] = useState<"DAYS" | "MONTHS" | "YEARS">("DAYS");
+  const [warrantyUnit, setWarrantyUnit] = useState<"DAYS" | "MONTHS" | "YEARS">(
+    "DAYS",
+  );
   const [productType, setProductType] = useState("PRODUCT");
   const [imageUrl, setImageUrl] = useState("");
+  const [isDraggingImage, setIsDraggingImage] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const imageUrlInputRef = useRef<HTMLInputElement>(null);
 
-  const calculateWarrantyDays = (val: number | "", unit: "DAYS" | "MONTHS" | "YEARS"): number => {
+  const MAX_IMAGE_SIZE = 5 * 1024 * 1024; // 5 MB
+
+  const calculateWarrantyDays = (
+    val: number | "",
+    unit: "DAYS" | "MONTHS" | "YEARS",
+  ): number => {
     if (val === "" || isNaN(Number(val))) return 0;
     const num = Number(val);
     if (unit === "YEARS") return num * 365;
@@ -69,14 +98,139 @@ export default function AddProductPage() {
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  // fetch api's and get tax categories, units and others 
+  // Add Category Modal State
+  const [showCategoryModal, setShowCategoryModal] = useState(false);
+  const [newCategoryName, setNewCategoryName] = useState("");
+  const [newCategoryNameBn, setNewCategoryNameBn] = useState("");
+  const [newCategoryDescription, setNewCategoryDescription] = useState("");
+
+  // fetch api's and get tax categories, units and others
   const { data: masterItemsData } = useGetMasterItems(name);
   const masterItems = masterItemsData?.items;
   const { data: taxCategories } = useGetTaxCategories();
   const { data: units } = useGetUnits();
   const { data: itemCategories } = useGetItemsCategories();
-  const { mutate: saveProduct, isPending: isSaving } = useCreateItem();
+  const { mutate: createCategory, isPending: isCreatingCategory } =
+    useCreateItemCategories();
+  const { mutate: uploadProductImage, isPending: isUploading } =
+    useUploadImage();
 
+  const handleCreateCategory = () => {
+    if (!newCategoryName.trim()) {
+      toast.error("Category name is required");
+      return;
+    }
+
+    createCategory(
+      {
+        name: newCategoryName.trim(),
+        nameBn: newCategoryNameBn.trim(),
+        description: newCategoryDescription.trim(),
+      },
+      {
+        onSuccess: (res: any) => {
+          if (res?.success) {
+            toast.success(res?.message || "Category added successfully");
+            const createdId = res?.data?.id || res?.id;
+            if (createdId) {
+              setCategoryId(createdId);
+            }
+            setNewCategoryName("");
+            setNewCategoryNameBn("");
+            setNewCategoryDescription("");
+            setShowCategoryModal(false);
+          }
+        },
+      },
+    );
+  };
+
+  const handleImageFile = (file: File) => {
+    if (!file.type.startsWith("image/")) {
+      const msg = "Only image files (PNG, JPG, WEBP, etc.) are allowed";
+      setErrors((prev) => ({ ...prev, image: msg }));
+      toast.error(msg);
+      return;
+    }
+
+    if (file.size > MAX_IMAGE_SIZE) {
+      const msg = "Image size must not exceed 5MB";
+      setErrors((prev) => ({ ...prev, image: msg }));
+      toast.error(msg);
+      return;
+    }
+
+    setErrors((prev) => {
+      const next = { ...prev };
+      delete next.image;
+      return next;
+    });
+
+    uploadProductImage(file, {
+      onSuccess: (res: any) => {
+        const uploadedUrl =
+          res?.data?.url ||
+          res?.data?.imageUrl ||
+          res?.url ||
+          res?.imageUrl ||
+          (typeof res?.data === "string" ? res.data : "");
+
+        if (uploadedUrl) {
+          setImageUrl(`${ERP_API_ORIGIN}${uploadedUrl}`);
+          toast.success(res?.message || "Image uploaded successfully");
+        } else {
+          toast.error(res?.message || "Failed to get uploaded image link");
+        }
+      },
+      onError: (err: any) => {
+        const msg =
+          err?.response?.data?.message ||
+          err?.message ||
+          "Failed to upload image";
+        setErrors((prev) => ({ ...prev, image: msg }));
+        toast.error(msg);
+      },
+    });
+  };
+
+  const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      handleImageFile(file);
+    }
+  };
+
+  const handleUseImageUrl = () => {
+    const trimmedUrl = imageUrlInputRef.current?.value.trim() || "";
+    if (!trimmedUrl) {
+      toast.error("Please enter an image URL");
+      return;
+    }
+    setImageUrl(trimmedUrl);
+    setErrors((prev) => {
+      const next = { ...prev };
+      delete next.image;
+      return next;
+    });
+  };
+
+  const handleRemoveImage = (e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    setImageUrl("");
+    setErrors((prev) => {
+      const next = { ...prev };
+      delete next.image;
+      return next;
+    });
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+    if (imageUrlInputRef.current) {
+      imageUrlInputRef.current.value = "";
+    }
+  };
+
+  const { mutate: saveProduct, isPending: isSaving } = useCreateItem();
   const handleSelectMasterItem = (item: any) => {
     if (!item) return;
 
@@ -99,7 +253,11 @@ export default function AddProductPage() {
       const foundCategory = itemCategories?.find(
         (cat: any) =>
           cat.id === catVal ||
-          cat.name?.toLowerCase() === (typeof catVal === "string" ? catVal : catVal?.name || "").toLowerCase()
+          cat.name?.toLowerCase() ===
+            (typeof catVal === "string"
+              ? catVal
+              : catVal?.name || ""
+            ).toLowerCase(),
       );
       if (foundCategory) {
         setCategoryId(foundCategory.id);
@@ -114,7 +272,11 @@ export default function AddProductPage() {
       const foundUnit = units?.find(
         (u: any) =>
           u.id === unitVal ||
-          u.symbol?.toLowerCase() === (typeof unitVal === "string" ? unitVal : unitVal?.name || "").toLowerCase()
+          u.symbol?.toLowerCase() ===
+            (typeof unitVal === "string"
+              ? unitVal
+              : unitVal?.name || ""
+            ).toLowerCase(),
       );
       if (foundUnit) {
         setUnitId(foundUnit.id);
@@ -134,7 +296,6 @@ export default function AddProductPage() {
 
     setShowSuggestions(false);
   };
- 
 
   const handleTrackBatchChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const isChecked = e.target.checked;
@@ -167,8 +328,6 @@ export default function AddProductPage() {
     if (sellingPrice === "") {
       newErrors.sellingPrice = "Retail Selling Price is required";
     }
-
-
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
@@ -211,17 +370,16 @@ export default function AddProductPage() {
       manufactureDate: trackExpiry && manufactureDate ? manufactureDate : null,
     };
 
-    saveProduct(formData,{
-      onSuccess:(data)=>{
-      if(data.success){
-        toast.success(data.message || "Product added successfully");
-        router.push("/inventory");
-      }else{
-        toast.error(data.message || "Failed to add product");
-      }
-    }
-    })
-    
+    saveProduct(formData, {
+      onSuccess: (data) => {
+        if (data.success) {
+          toast.success(data.message || "Product added successfully");
+          router.push("/inventory");
+        } else {
+          toast.error(data.message || "Failed to add product");
+        }
+      },
+    });
   };
 
   // Dynamic calculation logic
@@ -287,70 +445,85 @@ export default function AddProductPage() {
                   )}
 
                   {/* Master Items Suggestion Dropdown */}
-                  {showSuggestions && name.trim().length > 0 && Array.isArray(masterItems) && masterItems.length > 0 && (
-                    <div className="absolute z-50 left-0 right-0 top-full mt-1.5 bg-card border border-border rounded-xl shadow-2xl overflow-hidden max-h-64 overflow-y-auto backdrop-blur-md divide-y divide-border">
-                      <div className="px-3 py-1.5 bg-muted/50 flex items-center justify-between text-[11px] font-semibold text-muted-foreground">
-                        <span className="text-primary font-medium">Suggestions from Master Items</span>
-                        <span>{masterItems.length} found</span>
-                      </div>
-                      {masterItems.map((item: any) => {
-                        const categoryName =
-                          typeof item.category === "object"
-                            ? item.category?.name
-                            : item.category ||
-                              itemCategories?.find((c: any) => c.id === item.categoryId)?.name ||
-                              "";
-                        const unitName =
-                          typeof item.unit === "object"
-                            ? item.unit?.name
-                            : item.unit ||
-                              units?.find((u: any) => u.id === item.unitId)?.name ||
-                              "";
+                  {showSuggestions &&
+                    name.trim().length > 0 &&
+                    Array.isArray(masterItems) &&
+                    masterItems.length > 0 && (
+                      <div className="absolute z-50 left-0 right-0 top-full mt-1.5 bg-card border border-border rounded-xl shadow-2xl overflow-hidden max-h-64 overflow-y-auto backdrop-blur-md divide-y divide-border">
+                        <div className="px-3 py-1.5 bg-muted/50 flex items-center justify-between text-[11px] font-semibold text-muted-foreground">
+                          <span className="text-primary font-medium">
+                            Suggestions from Master Items
+                          </span>
+                          <span>{masterItems.length} found</span>
+                        </div>
+                        {masterItems.map((item: any) => {
+                          const categoryName =
+                            typeof item.category === "object"
+                              ? item.category?.name
+                              : item.category ||
+                                itemCategories?.find(
+                                  (c: any) => c.id === item.categoryId,
+                                )?.name ||
+                                "";
+                          const unitName =
+                            typeof item.unit === "object"
+                              ? item.unit?.name
+                              : item.unit ||
+                                units?.find((u: any) => u.id === item.unitId)
+                                  ?.name ||
+                                "";
 
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onMouseDown={(e) => {
-                              e.preventDefault();
-                              handleSelectMasterItem(item);
-                            }}
-                            className="w-full text-left p-3 hover:bg-muted/80 hover:border-l-2 hover:border-l-primary transition-all flex items-center justify-between gap-3 group cursor-pointer"
-                          >
-                            <div className="min-w-0">
-                              <p className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors truncate">
-                                {item.name} {item.nameBn ? `(${item.nameBn})` : ""}
-                              </p>
-                              <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[10px] text-muted-foreground">
-                                {categoryName && (
-                                  <span className="px-1.5 py-0.5 rounded bg-muted text-foreground font-medium">
-                                    {categoryName}
-                                  </span>
-                                )}
-                                {unitName && <span>Unit: {unitName}</span>}
-                                {item.barcode && <span>• Barcode: {item.barcode}</span>}
-                                {item.sku && <span>• SKU: {item.sku}</span>}
-                                {item.brand && <span>• Brand: {item.brand}</span>}
+                          return (
+                            <button
+                              key={item.id}
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                handleSelectMasterItem(item);
+                              }}
+                              className="w-full text-left p-3 hover:bg-muted/80 hover:border-l-2 hover:border-l-primary transition-all flex items-center justify-between gap-3 group cursor-pointer"
+                            >
+                              <div className="min-w-0">
+                                <p className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors truncate">
+                                  {item.name}{" "}
+                                  {item.nameBn ? `(${item.nameBn})` : ""}
+                                </p>
+                                <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[10px] text-muted-foreground">
+                                  {categoryName && (
+                                    <span className="px-1.5 py-0.5 rounded bg-muted text-foreground font-medium">
+                                      {categoryName}
+                                    </span>
+                                  )}
+                                  {unitName && <span>Unit: {unitName}</span>}
+                                  {item.barcode && (
+                                    <span>• Barcode: {item.barcode}</span>
+                                  )}
+                                  {item.sku && <span>• SKU: {item.sku}</span>}
+                                  {item.brand && (
+                                    <span>• Brand: {item.brand}</span>
+                                  )}
+                                </div>
                               </div>
-                            </div>
 
-                            <div className="text-right shrink-0">
-                              {item.sellingPrice !== undefined && item.sellingPrice !== null && (
-                                <div className="text-xs font-bold font-mono text-primary">
-                                  ${Number(item.sellingPrice).toFixed(2)}
-                                </div>
-                              )}
-                              {item.costPrice !== undefined && item.costPrice !== null && (
-                                <div className="text-[10px] font-mono text-muted-foreground">
-                                  Cost: ${Number(item.costPrice).toFixed(2)}
-                                </div>
-                              )}
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
+                              <div className="text-right shrink-0">
+                                {item.sellingPrice !== undefined &&
+                                  item.sellingPrice !== null && (
+                                    <div className="text-xs font-bold font-mono text-primary">
+                                      ${Number(item.sellingPrice).toFixed(2)}
+                                    </div>
+                                  )}
+                                {item.costPrice !== undefined &&
+                                  item.costPrice !== null && (
+                                    <div className="text-[10px] font-mono text-muted-foreground">
+                                      Cost: ${Number(item.costPrice).toFixed(2)}
+                                    </div>
+                                  )}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -397,9 +570,13 @@ export default function AddProductPage() {
                       <label className="text-xs font-medium text-foreground">
                         Category
                       </label>
-                      {/* <button className="text-[11px] text-primary hover:underline font-medium">
+                      <button
+                        type="button"
+                        onClick={() => setShowCategoryModal(true)}
+                        className="text-[11px] text-primary hover:underline font-medium cursor-pointer"
+                      >
                         + Add
-                      </button> */}
+                      </button>
                     </div>
                     <select
                       value={categoryId}
@@ -505,7 +682,7 @@ export default function AddProductPage() {
                         }
                         className={cn(
                           "bg-background/50 border border-input rounded-lg px-2.5 h-10 text-xs text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all",
-                          warranty === "YES" ? "w-24 shrink-0" : "w-full"
+                          warranty === "YES" ? "w-24 shrink-0" : "w-full",
                         )}
                       >
                         <option value="NO">No</option>
@@ -522,7 +699,7 @@ export default function AddProductPage() {
                               setWarrantyValue(
                                 e.target.value === ""
                                   ? ""
-                                  : Math.max(0, Number(e.target.value))
+                                  : Math.max(0, Number(e.target.value)),
                               )
                             }
                             placeholder="1"
@@ -532,7 +709,7 @@ export default function AddProductPage() {
                             value={warrantyUnit}
                             onChange={(e) =>
                               setWarrantyUnit(
-                                e.target.value as "DAYS" | "MONTHS" | "YEARS"
+                                e.target.value as "DAYS" | "MONTHS" | "YEARS",
                               )
                             }
                             className="bg-background/50 border border-input rounded-lg px-2.5 h-10 text-xs text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all shrink-0 cursor-pointer"
@@ -770,32 +947,32 @@ export default function AddProductPage() {
                         </p>
                       )}
                     </div>
-                      <div>
-                  <label className="block text-xs font-medium text-foreground mb-1">
-                    Tax Category
-                  </label>
-                  <select
-                    value={taxCategoryId || ""}
-                    onChange={(e) => {
-                      const selectedId = e.target.value;
-                      setTaxCategoryId(selectedId || null);
-                      const selected = taxCategories?.find(
-                        (tc: any) => tc.id === selectedId,
-                      );
-                      if (selected && typeof selected.rate === "number") {
-                        setVatRate(selected.rate);
-                      }
-                    }}
-                    className="w-full bg-background/50 border border-input rounded-lg px-2.5 h-10 text-xs text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all"
-                  >
-                    <option value="">Select Tax Category</option>
-                    {taxCategories?.map((tc: any) => (
-                      <option key={tc.id} value={tc.id}>
-                        {tc.name} {tc.rate}%
-                      </option>
-                    ))}
-                  </select>
-                </div>
+                    <div>
+                      <label className="block text-xs font-medium text-foreground mb-1">
+                        Tax Category
+                      </label>
+                      <select
+                        value={taxCategoryId || ""}
+                        onChange={(e) => {
+                          const selectedId = e.target.value;
+                          setTaxCategoryId(selectedId || null);
+                          const selected = taxCategories?.find(
+                            (tc: any) => tc.id === selectedId,
+                          );
+                          if (selected && typeof selected.rate === "number") {
+                            setVatRate(selected.rate);
+                          }
+                        }}
+                        className="w-full bg-background/50 border border-input rounded-lg px-2.5 h-10 text-xs text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all"
+                      >
+                        <option value="">Select Tax Category</option>
+                        {taxCategories?.map((tc: any) => (
+                          <option key={tc.id} value={tc.id}>
+                            {tc.name} {tc.rate}%
+                          </option>
+                        ))}
+                      </select>
+                    </div>
                   </div>
                   <button
                     type="button"
@@ -910,7 +1087,9 @@ export default function AddProductPage() {
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Profit Margin %:</span>
+                      <span className="text-muted-foreground">
+                        Profit Margin %:
+                      </span>
                       <span className="font-mono text-primary">
                         {marginPercent}%
                       </span>
@@ -991,13 +1170,17 @@ export default function AddProductPage() {
                   </span>
                   <div className="space-y-1 text-xs">
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Opening Balance:</span>
+                      <span className="text-muted-foreground">
+                        Opening Balance:
+                      </span>
                       <span className="font-mono text-foreground">
                         {currentStock || 0} pcs
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Min Alert Level:</span>
+                      <span className="text-muted-foreground">
+                        Min Alert Level:
+                      </span>
                       <span className="font-mono text-amber-500 dark:text-amber-400">
                         {minStock || 0} pcs
                       </span>
@@ -1006,35 +1189,142 @@ export default function AddProductPage() {
                 </div>
               </div>
             </section>
-
-         
           </div>
 
           {/* RIGHT COLUMN SIDEBAR CARDS - STICKY WRAPPER */}
           <div className="space-y-4 sm:space-y-5 lg:sticky lg:top-6">
             {/* Product Media Dropzone Card */}
             <section className="bg-card border border-border rounded-xl p-4.5 space-y-3 shadow-xs">
-              <div className="flex items-center gap-2 pb-2 border-b border-border">
-                <UploadCloud className="w-4 h-4 text-primary" />
-                <h3 className="text-sm font-semibold text-foreground">
-                  Product Media
-                </h3>
+              <div className="flex items-center justify-between gap-2 pb-2 border-b border-border">
+                <div className="flex items-center gap-2">
+                  <UploadCloud className="w-4 h-4 text-primary" />
+                  <h3 className="text-sm font-semibold text-foreground">
+                    Product Media
+                  </h3>
+                </div>
+                {imageUrl && !isUploading && (
+                  <button
+                    type="button"
+                    onClick={handleRemoveImage}
+                    className="inline-flex items-center gap-1 text-xs text-destructive hover:underline cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Remove
+                  </button>
+                )}
               </div>
 
-              <div className="border-2 border-dashed border-input hover:border-primary/60 rounded-lg p-15 text-center transition-colors cursor-pointer bg-background/30 hover:bg-background/50 group">
-                <div className="w-18 h-18 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto mb-2 group-hover:scale-105 transition-transform">
-                  <UploadCloud className="w-8 h-8" />
-                </div>
-                <p className="text-xs text-foreground font-medium mt-1.5">
-                  Drag & drop image here, or{" "}
-                  <span className="text-primary underline font-medium">
-                    browse
-                  </span>
-                </p>
-                <p className="text-[10px] text-muted-foreground mt-1">
-                  PNG, JPG up to 10MB
-                </p>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleImageChange}
+                disabled={isUploading}
+                className="hidden"
+              />
+
+              <div
+                onClick={() => {
+                  if (!isUploading) fileInputRef.current?.click();
+                }}
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  if (!isUploading) setIsDraggingImage(true);
+                }}
+                onDragLeave={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setIsDraggingImage(false);
+                }}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  setIsDraggingImage(false);
+                  if (isUploading) return;
+                  const file = e.dataTransfer.files?.[0];
+                  if (file) {
+                    handleImageFile(file);
+                  }
+                }}
+                className={cn(
+                  "border-2 border-dashed rounded-lg text-center transition-colors bg-background/30 hover:bg-background/50 group overflow-hidden",
+                  isUploading ? "cursor-wait opacity-75" : "cursor-pointer",
+                  isDraggingImage
+                    ? "border-primary bg-primary/5"
+                    : errors.image
+                      ? "border-destructive hover:border-destructive"
+                      : "border-input hover:border-primary/60",
+                  imageUrl && !isUploading ? "p-4" : "p-15",
+                )}
+              >
+                {isUploading ? (
+                  <div className="flex flex-col items-center justify-center space-y-2">
+                    <Loader2 className="w-8 h-8 text-primary animate-spin" />
+                    <p className="text-xs text-foreground font-medium">
+                      Uploading image...
+                    </p>
+                  </div>
+                ) : imageUrl ? (
+                  <div className="space-y-3">
+                    <div className="relative mx-auto w-full max-w-[220px] aspect-square rounded-lg overflow-hidden border border-border bg-muted/20">
+                      <img
+                        src={imageUrl}
+                        alt={name || "Product preview"}
+                        className="h-full w-full object-cover"
+                      />
+                    </div>
+                    <p className="text-xs text-primary underline font-medium">
+                      Click or drag to replace image
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="w-18 h-18 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto mb-2 group-hover:scale-105 transition-transform">
+                      <UploadCloud className="w-8 h-8" />
+                    </div>
+                    <p className="text-xs text-foreground font-medium mt-1.5">
+                      Drag & drop image here, or{" "}
+                      <span className="text-primary underline font-medium">
+                        browse
+                      </span>
+                    </p>
+                    <p className="text-[10px] text-muted-foreground mt-1">
+                      PNG, JPG, WEBP up to 5MB
+                    </p>
+                  </>
+                )}
               </div>
+
+              {errors.image && (
+                <p className="text-[11px] text-destructive font-medium">
+                  {errors.image}
+                </p>
+              )}
+
+              {/* Image URL Input & Use This Image Button */}
+              {!imageUrl && (
+                <div className="pt-2 border-t border-border space-y-2">
+                  <label className="block text-xs font-semibold text-foreground">
+                    Image URL
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      ref={imageUrlInputRef}
+                      type="url"
+                      placeholder="https://example.com/image.png"
+                      className="w-full h-9 px-3 rounded-lg bg-background border border-input focus:border-primary focus:ring-1 focus:ring-primary/20 outline-none text-xs transition-all placeholder:text-muted-foreground"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleUseImageUrl}
+                      className="shrink-0 h-9 px-3 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-medium transition-colors cursor-pointer"
+                    >
+                      Use this image
+                    </button>
+                  </div>
+                </div>
+              )}
             </section>
 
             {/* Creation Summary Card */}
@@ -1066,7 +1356,7 @@ export default function AddProductPage() {
                 </div>
               </div>
             </section> */}
-               {/* CARD 5: Description Section */}
+            {/* CARD 5: Description Section */}
             <section className="bg-card border border-border rounded-xl px-5 py-4.5 space-y-4 shadow-xs">
               <div className="flex items-center gap-2 pb-2.5 border-b border-border">
                 <Tag className="w-4 h-4 text-primary" />
@@ -1097,7 +1387,7 @@ export default function AddProductPage() {
         className={cn(
           "fixed bottom-0 right-0 h-20 bg-background/95 backdrop-blur border-t border-border flex items-center justify-between px-4 sm:px-6 z-30 shadow-lg transition-all duration-300 ease-smooth",
           "left-0 md:left-64",
-          sidebarCollapsed && "md:left-16"
+          sidebarCollapsed && "md:left-16",
         )}
       >
         <button
@@ -1112,6 +1402,7 @@ export default function AddProductPage() {
         <div className="flex items-center gap-2.5">
           <button
             type="button"
+            disabled={isSaving}
             onClick={handleSaveProduct}
             className="px-8 py-4 text-xs font-semibold text-primary-foreground bg-primary hover:bg-primary/90 rounded-lg transition-all shadow-sm shadow-primary/20 cursor-pointer"
           >
@@ -1119,6 +1410,79 @@ export default function AddProductPage() {
           </button>
         </div>
       </footer>
+
+      {/* ================= ADD CATEGORY MODAL ================= */}
+      <Dialog open={showCategoryModal} onOpenChange={setShowCategoryModal}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="text-base">Add New Category</DialogTitle>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="category-name" className="text-xs">
+                Name <span className="text-primary">*</span>
+              </Label>
+              <Input
+                id="category-name"
+                value={newCategoryName}
+                onChange={(e) => setNewCategoryName(e.target.value)}
+                placeholder="Enter category name"
+                className="text-xs"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="category-name-bn" className="text-xs">
+                Name (Bangla)
+              </Label>
+              <Input
+                id="category-name-bn"
+                value={newCategoryNameBn}
+                onChange={(e) => setNewCategoryNameBn(e.target.value)}
+                placeholder="ক্যাটাগরির নাম লিখুন"
+                className="text-xs"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="category-description" className="text-xs">
+                Description
+              </Label>
+              <Textarea
+                id="category-description"
+                rows={3}
+                value={newCategoryDescription}
+                onChange={(e) => setNewCategoryDescription(e.target.value)}
+                placeholder="Enter category description..."
+                className="text-xs resize-none"
+              />
+            </div>
+          </div>
+
+          <DialogFooter className="pt-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setShowCategoryModal(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={isCreatingCategory}
+              onClick={handleCreateCategory}
+            >
+              {isCreatingCategory && (
+                <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" />
+              )}
+              Save Category
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
