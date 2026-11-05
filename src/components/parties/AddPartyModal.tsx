@@ -26,23 +26,35 @@ interface AddPartyModalProps {
   isOpen: boolean;
   onClose: () => void;
   partyToEdit?: Party | null;
+  partyType?: 'customer' | 'supplier';
+  hideTypeSelector?: boolean;
+  onSuccess?: (party: Party) => void;
 }
 
-export function AddPartyModal({ isOpen, onClose, partyToEdit }: AddPartyModalProps) {
+export function AddPartyModal({
+  isOpen,
+  onClose,
+  partyToEdit,
+  partyType,
+  hideTypeSelector = false,
+  onSuccess,
+}: AddPartyModalProps) {
   const { t, isBangla } = useAppTranslation();
   const createMutation = useCreateParty();
   const updateMutation = useUpdateParty(partyToEdit?.id || "");
   const isPending = createMutation.isPending || updateMutation.isPending;
   const user = useUser();
 
+  const defaultType = partyType || 'customer';
+
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
     email: '',
     address: '',
-    type: 'customer' as 'customer' | 'supplier' | 'both',
+    type: defaultType as 'customer' | 'supplier' | 'both',
     openingBalance: '0',
-    balanceType: 'receive' as 'receive' | 'give',
+    balanceType: (defaultType === 'supplier' ? 'give' : 'receive') as 'receive' | 'give',
     creditLimit: '',
     notes: '',
   });
@@ -56,7 +68,7 @@ export function AddPartyModal({ isOpen, onClose, partyToEdit }: AddPartyModalPro
           phone: partyToEdit.phone || '',
           email: partyToEdit.email || '',
           address: partyToEdit.address || '',
-          type: (partyToEdit.type as any) || 'customer',
+          type: (partyToEdit.type as any) || defaultType,
           openingBalance: Math.abs(partyToEdit.openingBalance || 0).toString(),
           balanceType: (partyToEdit.openingBalance || 0) < 0 ? 'give' : 'receive',
           creditLimit: partyToEdit.creditLimit ? partyToEdit.creditLimit.toString() : '',
@@ -68,15 +80,15 @@ export function AddPartyModal({ isOpen, onClose, partyToEdit }: AddPartyModalPro
           phone: '',
           email: '',
           address: '',
-          type: 'customer',
+          type: defaultType,
           openingBalance: '0',
-          balanceType: 'receive',
+          balanceType: defaultType === 'supplier' ? 'give' : 'receive',
           creditLimit: '',
           notes: '',
         });
       }
     }
-  }, [isOpen, partyToEdit]);
+  }, [isOpen, partyToEdit, defaultType]);
 
   const updateForm = (key: keyof typeof formData, value: any) => {
     setFormData((prev) => ({ ...prev, [key]: value }));
@@ -101,22 +113,56 @@ export function AddPartyModal({ isOpen, onClose, partyToEdit }: AddPartyModalPro
       notes: formData.notes || undefined,
     };
 
-    // if (partyToEdit) {
-    //   updateMutation.mutate({ ...partyItem, id: partyToEdit?.id }, {
-    //     onSuccess: () => {
-    //       toast.success(isBangla ? 'পার্টি তথ্য আপডেট হয়েছে!' : 'Party updated successfully!');
-    //       onClose();
-    //     },
-    //   });
-    // } else {
-    //   createMutation.mutate(partyItem, {
-    //     onSuccess: () => {
-    //       toast.success(isBangla ? 'পার্টি তৈরি হয়েছে!' : 'Party created successfully!');
-    //       onClose();
-    //     },
-    //   });
-    // }
+    if (partyToEdit) {
+      updateMutation.mutate({ id: partyToEdit.id, data: partyItem }, {
+        onSuccess: (res: any) => {
+          toast.success(isBangla ? 'পার্টি তথ্য আপডেট হয়েছে!' : 'Party updated successfully!');
+          onSuccess?.(res?.data || res);
+          onClose();
+        },
+        onError: (err: any) => {
+          toast.error(err?.response?.data?.message || (isBangla ? 'আপডেট ব্যর্থ হয়েছে' : 'Failed to update party'));
+        }
+      });
+    } else {
+      createMutation.mutate(partyItem, {
+        onSuccess: (res: any) => {
+          const partyLabel = formData.type === 'supplier'
+            ? (isBangla ? 'সরবরাহকারী' : 'Supplier')
+            : (isBangla ? 'গ্রাহক' : 'Customer');
+          toast.success(isBangla ? `${partyLabel} সফলভাবে তৈরি হয়েছে!` : `${partyLabel} created successfully!`);
+          onSuccess?.(res?.data || res);
+          onClose();
+        },
+        onError: (err: any) => {
+          toast.error(err?.response?.data?.message || (isBangla ? 'তৈরি ব্যর্থ হয়েছে' : 'Failed to create party'));
+        }
+      });
+    }
   };
+
+  // Determine dynamic title and description
+  const activeType = partyType || formData.type;
+  const isSupplier = activeType === 'supplier';
+  const isCustomer = activeType === 'customer';
+
+  const modalTitle = partyToEdit
+    ? (isBangla ? 'পার্টি সম্পাদন করুন' : 'Edit Party')
+    : isSupplier
+    ? (isBangla ? 'নতুন সরবরাহকারী যোগ' : 'Add Supplier')
+    : isCustomer
+    ? (isBangla ? 'নতুন গ্রাহক যোগ' : 'Add Customer')
+    : (isBangla ? 'নতুন পার্টি যোগ' : 'Add Party');
+
+  const modalDescription = partyToEdit
+    ? (isBangla ? 'পার্টির তথ্য সংশোধন করুন' : 'Modify party information')
+    : isSupplier
+    ? (isBangla ? 'নতুন সরবরাহকারী যোগ করুন' : 'Add a new supplier')
+    : isCustomer
+    ? (isBangla ? 'নতুন গ্রাহক যোগ করুন' : 'Add a new customer')
+    : (isBangla ? 'নতুন গ্রাহক বা সরবরাহকারী যোগ করুন' : 'Add a new customer or supplier');
+
+  const shouldShowTypeSelector = !hideTypeSelector && !partyType;
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -124,59 +170,55 @@ export function AddPartyModal({ isOpen, onClose, partyToEdit }: AddPartyModalPro
         <DialogHeader>
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 rounded-xl bg-primary/20 flex items-center justify-center">
-              <Users className="h-5 w-5 text-primary" />
+              {isSupplier ? (
+                <Building2 className="h-5 w-5 text-primary" />
+              ) : isCustomer ? (
+                <User className="h-5 w-5 text-primary" />
+              ) : (
+                <Users className="h-5 w-5 text-primary" />
+              )}
             </div>
             <div>
               <DialogTitle className="text-xl font-bold">
-                {partyToEdit
-                  ? isBangla
-                    ? 'পার্টি সম্পাদন করুন'
-                    : 'Edit Party'
-                  : isBangla
-                  ? 'নতুন পার্টি যোগ'
-                  : 'Add Party'}
+                {modalTitle}
               </DialogTitle>
               <p className="text-sm text-muted-foreground mt-0.5">
-                {partyToEdit
-                  ? isBangla
-                    ? 'পার্টির তথ্য সংশোধন করুন'
-                    : 'Modify party information'
-                  : isBangla
-                  ? 'নতুন গ্রাহক বা সরবরাহকারী যোগ করুন'
-                  : 'Add a new customer or supplier'}
+                {modalDescription}
               </p>
             </div>
           </div>
         </DialogHeader>
 
         <div className="space-y-5 mt-2">
-          {/* Party Type */}
-          <div>
-            <Label className="mb-2 block">
-              {isBangla ? 'ধরন' : 'Type'}
-            </Label>
-            <div className="grid grid-cols-2 gap-2">
-              {[
-                { value: 'customer', icon: User, label: isBangla ? 'গ্রাহক' : 'Customer' },
-                { value: 'supplier', icon: Building2, label: isBangla ? 'সরবরাহকারী' : 'Supplier' },
-              ].map((type) => (
-                <button
-                  key={type.value}
-                  type="button"
-                  onClick={() => updateForm('type', type.value)}
-                  className={cn(
-                    'flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg border text-sm font-medium transition-all',
-                    formData.type === type.value
-                      ? 'border-primary bg-primary/10 text-primary'
-                      : 'border-border bg-transparent text-muted-foreground hover:border-primary/50'
-                  )}
-                >
-                  {type.icon && <type.icon className="h-4 w-4" />}
-                  {type.label}
-                </button>
-              ))}
+          {/* Party Type - only shown if dynamic partyType was not specified and selector not hidden */}
+          {shouldShowTypeSelector && (
+            <div>
+              <Label className="mb-2 block">
+                {isBangla ? 'ধরন' : 'Type'}
+              </Label>
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  { value: 'customer', icon: User, label: isBangla ? 'গ্রাহক' : 'Customer' },
+                  { value: 'supplier', icon: Building2, label: isBangla ? 'সরবরাহকারী' : 'Supplier' },
+                ].map((type) => (
+                  <button
+                    key={type.value}
+                    type="button"
+                    onClick={() => updateForm('type', type.value)}
+                    className={cn(
+                      'flex items-center justify-center gap-2 px-3 py-2.5 rounded-lg border text-sm font-medium transition-all cursor-pointer',
+                      formData.type === type.value
+                        ? 'border-primary bg-primary/10 text-primary'
+                        : 'border-border bg-transparent text-muted-foreground hover:border-primary/50'
+                    )}
+                  >
+                    {type.icon && <type.icon className="h-4 w-4" />}
+                    {type.label}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Name */}
           <div>

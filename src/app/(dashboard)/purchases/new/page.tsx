@@ -3603,6 +3603,14 @@ function NewPurchaseContent() {
       <AddPartyModal
         isOpen={isAddSupplierModalOpen}
         onClose={() => setIsAddSupplierModalOpen(false)}
+        partyType="supplier"
+        hideTypeSelector
+        onSuccess={(newParty) => {
+          if (newParty?.id) {
+            setSelectedSupplierId(String(newParty.id));
+            setSelectedSupplierName(newParty.name || "");
+          }
+        }}
       />
 
       {/* Add New Item Modal */}
