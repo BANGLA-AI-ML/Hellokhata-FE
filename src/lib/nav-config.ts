@@ -37,6 +37,8 @@ import {
   UserCheck,
   FileSpreadsheet,
   Crown,
+  MessageSquare,
+  Globe,
 } from "lucide-react";
 
 export interface SubnavItem {
@@ -44,6 +46,7 @@ export interface SubnavItem {
   icon?: any;
   labelKey: string;
   labelBn: string;
+  disabled?: boolean;
 }
 
 export interface NavItem {
@@ -52,6 +55,7 @@ export interface NavItem {
   icon: any;
   page?: string;
   submenu?: SubnavItem[];
+  disabled?: boolean;
 }
 
 export const navGroups: NavItem[] = [
@@ -198,21 +202,45 @@ export const navGroups: NavItem[] = [
     ],
   },
   {
-    labelKey: "Finance & Accounting",
-    labelBn: "অর্থায়ন ও হিসাববিজ্ঞান",
+    labelKey: "Finance",
+    labelBn: "অর্থায়ন",
     icon: Landmark,
     submenu: [
-      {
-        page: "/finance/overview",
-        icon: LayoutDashboard,
-        labelKey: "Overview",
-        labelBn: "সারসংক্ষেপ",
-      },
+      // {
+      //   page: "/finance/overview",
+      //   icon: LayoutDashboard,
+      //   labelKey: "Overview",
+      //   labelBn: "সারসংক্ষেপ",
+      // },
       {
         page: "/finance/transactions",
         icon: ArrowLeftRight,
         labelKey: "Transactions",
         labelBn: "লেনদেন",
+      },
+       {
+        page: "/finance/banks",
+        icon: Wallet,
+        labelKey: "Bank & Wallets",
+        labelBn: "ব্যাংক ও ওয়ালেট",
+      },
+       {
+        page: "/finance/receivables",
+        icon: Receipt,
+        labelKey: "Receivables",
+        labelBn: "প্রাপ্য হিসাব",
+      },
+      {
+        page: "/finance/payables",
+        icon: CreditCard,
+        labelKey: "Payables",
+        labelBn: "প্রদেয় হিসাব",
+      },
+      {
+        page: "/finance/deposits-withdrawals",
+        icon: ArrowUpRight,
+        labelKey: "Deposit / Withdrawal",
+        labelBn: "জমা / উত্তোলন",
       },
       {
         page: "/finance/income",
@@ -226,36 +254,15 @@ export const navGroups: NavItem[] = [
         labelKey: "Expenses",
         labelBn: "ব্যয়",
       },
-      {
-        page: "/finance/deposits-withdrawals",
-        icon: ArrowUpRight,
-        labelKey: "Deposit / Withdrawal",
-        labelBn: "জমা / উত্তোলন",
-      },
-      {
-        page: "/finance/receivables",
-        icon: Receipt,
-        labelKey: "Receivables",
-        labelBn: "প্রাপ্য হিসাব",
-      },
-      {
-        page: "/finance/payables",
-        icon: CreditCard,
-        labelKey: "Payables",
-        labelBn: "প্রদেয় হিসাব",
-      },
+      
+     
       // {
       //   page: "/finance/loans",
       //   icon: Coins,
       //   labelKey: "Loan",
       //   labelBn: "ঋণ",
       // },
-      {
-        page: "/finance/banks",
-        icon: Wallet,
-        labelKey: "Bank & Wallets",
-        labelBn: "ব্যাংক ও ওয়ালেট",
-      },
+     
       {
         page: "/finance/settings",
         icon: Settings,
@@ -397,6 +404,20 @@ export const navGroups: NavItem[] = [
       //   labelBn: "সংরক্ষিত রিপোর্ট",
       // },
     ],
+  },
+  {
+    page: "/sms",
+    icon: MessageSquare,
+    labelKey: "SMS",
+    labelBn: "এসএমএস",
+    disabled: true,
+  },
+  {
+    page: "/ecommerce",
+    icon: Globe,
+    labelKey: "E-commerce",
+    labelBn: "ই-কমার্স",
+    disabled: true,
   },
    {
     page: "/settings",

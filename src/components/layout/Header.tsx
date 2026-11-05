@@ -14,6 +14,7 @@ import {
   Loader2,
   SquarePlus,
   Settings,
+  ChevronDown,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -448,17 +449,17 @@ export function Header({ onOpenCommandPalette, onOpenVoice }: HeaderProps) {
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
-              className="relative h-9 w-9 rounded-full ring-2 ring-border-subtle hover:ring-primary/30 transition-all duration-200 p-0"
+              className="flex items-center gap-2 h-auto py-1 px-2 hover:bg-muted/60 transition-colors rounded-lg cursor-pointer text-left focus-visible:ring-0 select-none group"
             >
-              <Avatar className="h-9 w-9">
-                <AvatarImage
-                  src={user?.email ? undefined : undefined}
-                  alt={user?.name}
-                />
-                <AvatarFallback className="bg-gradient-to-br from-primary to-emerald text-primary-foreground text-sm font-semibold">
-                  {user?.name ? getInitials(user.name) : "U"}
-                </AvatarFallback>
-              </Avatar>
+              <div className="flex flex-col text-left leading-tight">
+                <span className="text-sm font-semibold text-foreground truncate max-w-[120px] sm:max-w-[170px]">
+                  {business?.name || user?.name || (isBangla ? "আমার ব্যবসা" : "My Business")}
+                </span>
+                <span className="text-[11px] text-muted-foreground capitalize">
+                  {user?.role ? user.role : (isBangla ? "মালিক" : "Owner")}
+                </span>
+              </div>
+              <ChevronDown className="h-3.5 w-3.5 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180 shrink-0" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent

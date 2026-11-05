@@ -189,6 +189,28 @@ export function Sidebar() {
                     </div>
                   )}
                 </div>
+              ) : item.disabled ? (
+                // Disabled Direct Link
+                <div
+                  className={cn(
+                    "flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium w-full select-none cursor-not-allowed opacity-50 text-muted-foreground",
+                    sidebarCollapsed && "justify-center px-2",
+                  )}
+                >
+                  <item.icon
+                    className="h-5 w-5 flex-shrink-0"
+                  />
+                  {!sidebarCollapsed && (
+                    <div className="flex items-center justify-between w-full min-w-0">
+                      <span className="truncate">
+                        {language === "en" ? item.labelKey : item.labelBn}
+                      </span>
+                      <span className="text-[10px] uppercase font-semibold px-1.5 py-0.5 rounded bg-muted/60 text-muted-foreground ml-auto border border-border/40">
+                        {language === "en" ? "Soon" : "শীঘ্রই"}
+                      </span>
+                    </div>
+                  )}
+                </div>
               ) : (
                 // Direct Link
                 <Link
