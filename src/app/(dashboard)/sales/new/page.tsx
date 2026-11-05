@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
-import { PageHeader } from "@/components/common";
+import { PageHeader, FallbackImage } from "@/components/common";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -1374,13 +1374,10 @@ function NewSaleContent() {
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <div className="h-8 w-8 rounded overflow-hidden bg-muted flex items-center justify-center border border-border/80 shrink-0">
-                        <Image
+                        <FallbackImage
                           src={product.imageUrl}
                           alt={product.name}
-                          width={32}
-                          height={32}
-                          className="h-8 w-8 object-cover"
-                          onError={() => '"/images/image.png"'}
+                          className="h-8 w-8 object-cover rounded-none"
                         />
                       </div>
                       <div className="min-w-0">
@@ -1445,9 +1442,18 @@ function NewSaleContent() {
                       {isBangla ? "পণ্য তালিকায় ফিরুন" : "Back to products"}
                     </span>
                   </button>
-                  <span className="font-semibold text-foreground truncate max-w-[150px]">
-                    {selectedProductForBatch.name}
-                  </span>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <div className="h-6 w-6 rounded overflow-hidden bg-muted flex items-center justify-center border border-border/80 shrink-0">
+                      <FallbackImage
+                        src={selectedProductForBatch.imageUrl}
+                        alt={selectedProductForBatch.name}
+                        className="h-6 w-6 object-cover rounded-none"
+                      />
+                    </div>
+                    <span className="font-semibold text-foreground truncate max-w-[150px]">
+                      {selectedProductForBatch.name}
+                    </span>
+                  </div>
                   <span className="text-[10px] text-muted-foreground font-bold font-mono">
                     {formatCurrency(selectedProductForBatch.sellingPrice || 0)}
                   </span>
@@ -2302,12 +2308,10 @@ function NewSaleContent() {
                           {/* Product Thumbnail */}
                           <TableCell className="px-3 py-3 align-middle">
                             <div className="h-8 w-8 rounded overflow-hidden bg-muted flex items-center justify-center border border-border/80">
-                              <Image
-                                src={item.imageUrl || "/images/image.png"}
+                              <FallbackImage
+                                src={item.imageUrl}
                                 alt={item.itemName || "Product"}
-                                width={32}
-                                height={32}
-                                className="h-8 w-8 object-cover"
+                                className="h-8 w-8 object-cover rounded-none"
                               />
                             </div>
                           </TableCell>
@@ -2484,12 +2488,10 @@ function NewSaleContent() {
                           {/* Product Thumbnail with S.N. badge */}
                           <div className="relative shrink-0">
                             <div className="h-12 w-12 rounded-lg overflow-hidden bg-muted flex items-center justify-center border border-border/80">
-                              <Image
-                                src={item.imageUrl || "/images/image.png"}
+                              <FallbackImage
+                                src={item.imageUrl}
                                 alt={item.itemName || "Product"}
-                                width={48}
-                                height={48}
-                                className="h-12 w-12 object-cover"
+                                className="h-12 w-12 object-cover rounded-none"
                               />
                             </div>
                             <span className="absolute -top-1.5 -left-1.5 h-4.5 min-w-4.5 px-1 rounded-full bg-amber-500/15 border border-amber-500/30 text-amber-500 text-[10px] font-bold flex items-center justify-center">
@@ -2900,17 +2902,11 @@ function NewSaleContent() {
                     {/* Top row: Thumbnail, Name & breakdown, Line Total & Delete */}
                     <div className="flex items-start gap-3">
                       <div className="h-11 w-11 rounded-lg border border-border/80 bg-muted/40 flex items-center justify-center shrink-0 overflow-hidden">
-                        {item.imageUrl ? (
-                          <Image
-                            src={item.imageUrl}
-                            alt={item.itemName}
-                            width={44}
-                            height={44}
-                            className="h-11 w-11 object-cover"
-                          />
-                        ) : (
-                          <Package className="h-5 w-5 text-muted-foreground" />
-                        )}
+                        <FallbackImage
+                          src={item.imageUrl}
+                          alt={item.itemName}
+                          className="h-11 w-11 object-cover rounded-none"
+                        />
                       </div>
                       <div className="flex-1 min-w-0">
                         <h4 className="font-bold text-foreground text-sm truncate">
@@ -3206,17 +3202,11 @@ function NewSaleContent() {
                     {/* Top row: Image & Name & Stock */}
                     <div className="flex items-start gap-3">
                       <div className="h-11 w-11 rounded-lg border border-border/80 bg-muted/40 flex items-center justify-center shrink-0 overflow-hidden">
-                        {prod.imageUrl ? (
-                          <Image
-                            src={prod.imageUrl}
-                            alt={prod.name}
-                            width={44}
-                            height={44}
-                            className="h-11 w-11 object-cover"
-                          />
-                        ) : (
-                          <Package className="h-5 w-5 text-muted-foreground" />
-                        )}
+                        <FallbackImage
+                          src={prod.imageUrl}
+                          alt={prod.name}
+                          className="h-11 w-11 object-cover rounded-none"
+                        />
                       </div>
                       <div className="flex-1 min-w-0">
                         <h4 className="font-bold text-foreground text-sm truncate">
@@ -3402,9 +3392,18 @@ function NewSaleContent() {
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
-            <p className="text-xs text-muted-foreground">
-              {editingItemForPrice?.itemName}
-            </p>
+            <div className="flex items-center gap-2.5">
+              <div className="h-9 w-9 rounded-lg overflow-hidden bg-muted flex items-center justify-center border border-border/80 shrink-0">
+                <FallbackImage
+                  src={editingItemForPrice?.imageUrl}
+                  alt={editingItemForPrice?.itemName || "Product"}
+                  className="h-9 w-9 object-cover rounded-none"
+                />
+              </div>
+              <p className="text-xs font-semibold text-foreground truncate">
+                {editingItemForPrice?.itemName}
+              </p>
+            </div>
             <div className="relative">
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground">
                 ৳

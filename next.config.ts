@@ -15,6 +15,12 @@ const nextConfig: NextConfig = {
         port: '',
         pathname: '/**',
       },
+      {
+        protocol: 'https',
+        hostname: 'voiceerp.mapleitfirm.com',
+        port: '',
+        pathname: '/**',
+      },
     ],
   },
 };
