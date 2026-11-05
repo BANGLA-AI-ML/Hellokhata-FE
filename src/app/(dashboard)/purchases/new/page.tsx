@@ -3615,8 +3615,8 @@ function NewPurchaseContent() {
 
       {/* Add New Item Modal */}
       <Dialog open={isAddItemModalOpen} onOpenChange={setIsAddItemModalOpen}>
-        <DialogContent className="w-[95vw] sm:max-w-4xl max-h-[90vh] overflow-y-auto p-4 sm:p-6">
-          <DialogHeader>
+        <DialogContent className="w-[95vw] sm:max-w-4xl h-[90vh] max-h-[90vh] p-0 flex flex-col overflow-hidden">
+          <DialogHeader className="px-4 sm:px-6 pt-5 pb-3 border-b border-border shrink-0">
             <DialogTitle className="text-lg font-bold">
               {isBangla ? "নতুন পণ্য যুক্ত করুন" : "Add New Product"}
             </DialogTitle>

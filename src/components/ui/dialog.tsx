@@ -72,14 +72,12 @@ function DialogContent({
           "flex flex-col", // Flex direction column
           "gap-4 rounded-lg border p-6 shadow-lg",
           "duration-200",
-          "max-h-[90vh] overflow-hidden",
+          "max-h-[90vh] overflow-y-auto",
           className
         )}
         {...props}
       >
-        <div className="flex-1 overflow-y-auto">
-          {children}
-        </div>
+        {children}
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"

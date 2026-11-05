@@ -186,7 +186,6 @@ export function Header({ onOpenCommandPalette, onOpenVoice }: HeaderProps) {
       {/* <div className="hidden md:block">
         <BranchSwitcher compact />
       </div> */}
-      <div className="hidden md:block">{business ? business.name : ""}</div>
 
       {/* Left Side: Search Bar + POS & AI Buttons */}
       <div className="flex-1 flex items-center gap-2.5 justify-center md:justify-start">
@@ -453,10 +452,12 @@ export function Header({ onOpenCommandPalette, onOpenVoice }: HeaderProps) {
             >
               <div className="flex flex-col text-left leading-tight">
                 <span className="text-sm font-semibold text-foreground truncate max-w-[120px] sm:max-w-[170px]">
-                  {business?.name || user?.name || (isBangla ? "আমার ব্যবসা" : "My Business")}
+                  {business?.name ||
+                    user?.name ||
+                    (isBangla ? "আমার ব্যবসা" : "My Business")}
                 </span>
                 <span className="text-[11px] text-muted-foreground capitalize">
-                  {user?.role ? user.role : (isBangla ? "মালিক" : "Owner")}
+                  {user?.role ? user.role : isBangla ? "মালিক" : "Owner"}
                 </span>
               </div>
               <ChevronDown className="h-3.5 w-3.5 text-muted-foreground transition-transform duration-200 group-data-[state=open]:rotate-180 shrink-0" />

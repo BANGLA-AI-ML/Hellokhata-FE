@@ -419,6 +419,13 @@ export const navGroups: NavItem[] = [
     labelBn: "ই-কমার্স",
     disabled: true,
   },
+  {
+    page: "/fcommerce",
+    icon: Globe,
+    labelKey: "F-commerce",
+    labelBn: "এফ-কমার্স",
+    disabled: true,
+  },
    {
     page: "/settings",
     icon: Settings,

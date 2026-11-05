@@ -3,7 +3,7 @@
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -35,17 +35,28 @@ interface ExportItemsModalProps {
   isOpen: boolean;
   onClose: () => void;
   items: any[];
+  exportData?: any;
+  isLoading?: boolean;
+  onExportTrigger?: () => Promise<any> | void;
 }
 
 type ExportFormat = 'csv' | 'excel' | 'pdf';
 
-export function ExportItemsModal({ isOpen, onClose, items }: ExportItemsModalProps) {
+export function ExportItemsModal({ isOpen, onClose, items, exportData, isLoading = false, onExportTrigger }: ExportItemsModalProps) {
   const { isBangla } = useAppTranslation();
   const { business } = useSessionStore();
   
   const [format, setFormat] = useState<ExportFormat>('csv');
   const [isExporting, setIsExporting] = useState(false);
   const [exportSuccess, setExportSuccess] = useState(false);
+
+  const effectiveItems = useMemo(() => {
+    if (Array.isArray(exportData)) return exportData;
+    if (Array.isArray(exportData?.data)) return exportData.data;
+    if (Array.isArray(exportData?.items)) return exportData.items;
+    if (Array.isArray(items) && items.length > 0) return items;
+    return [];
+  }, [exportData, items]);
 
   const formatConfig = {
     csv: {
@@ -73,12 +84,35 @@ export function ExportItemsModal({ isOpen, onClose, items }: ExportItemsModalPro
     setExportSuccess(false);
     
     try {
+      if (onExportTrigger) {
+        try {
+          await onExportTrigger();
+        } catch (e) {
+          console.warn('onExportTrigger error:', e);
+        }
+      }
+
+      if (format === 'csv' && typeof exportData === 'string' && exportData.trim().length > 0) {
+        const blob = new Blob([exportData], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `inventory_${new Date().toISOString().slice(0, 10)}.csv`;
+        link.click();
+        URL.revokeObjectURL(url);
+        setExportSuccess(true);
+        toast.success(isBangla ? 'রপ্তানি সফল হয়েছে' : 'Export successful');
+        setTimeout(() => onClose(), 1500);
+        return;
+      }
+
+      const itemsToExport = effectiveItems;
       if (format === 'csv') {
         // Generate CSV
         const headers = ['Name', 'NameBn', 'Category', 'SKU', 'Barcode', 'Unit', 'Cost Price', 'Selling Price', 'Wholesale Price', 'VIP Price', 'Current Stock', 'Min Stock'];
         const csvRows = [
           headers.join(','),
-          ...items.map(item => [
+          ...itemsToExport.map(item => [
             `"${item.name || ''}"`,
             `"${item.nameBn || ''}"`,
             `"${item.category?.name || ''}"`,
@@ -120,7 +154,7 @@ export function ExportItemsModal({ isOpen, onClose, items }: ExportItemsModalPro
                   <th>Current Stock</th>
                   <th>Stock Value</th>
                 </tr>
-                ${items.map(item => `
+                ${itemsToExport.map(item => `
                   <tr>
                     <td>${item.name || ''}</td>
                     <td>${item.category?.name || ''}</td>
@@ -168,7 +202,7 @@ export function ExportItemsModal({ isOpen, onClose, items }: ExportItemsModalPro
                 <h1>Inventory Report</h1>
                 <p>Generated: ${new Date().toLocaleString()}</p>
                 <p>Business: ${business?.name || ''}</p>
-                <p>Total Items: ${items.length}</p>
+                <p>Total Items: ${effectiveItems.length}</p>
                 <table>
                   <thead>
                     <tr>
@@ -182,7 +216,7 @@ export function ExportItemsModal({ isOpen, onClose, items }: ExportItemsModalPro
                     </tr>
                   </thead>
                   <tbody>
-                    ${items.map(item => `
+                    ${itemsToExport.map(item => `
                       <tr class="${item.currentStock === 0 ? 'out-of-stock' : item.currentStock <= item.minStock ? 'low-stock' : ''}">
                         <td>${item.name}</td>
                         <td>${item.sku || '-'}</td>
@@ -228,8 +262,8 @@ export function ExportItemsModal({ isOpen, onClose, items }: ExportItemsModalPro
           </DialogTitle>
           <DialogDescription>
             {isBangla 
-              ? `${items.length}টি পণ্য রপ্তানি করুন` 
-              : `Export ${items.length} items`}
+              ? `${effectiveItems.length}টি পণ্য রপ্তানি করুন` 
+              : `Export ${effectiveItems.length} items`}
           </DialogDescription>
         </DialogHeader>
 
@@ -277,7 +311,7 @@ export function ExportItemsModal({ isOpen, onClose, items }: ExportItemsModalPro
             <Button variant="outline" onClick={onClose}>
               {isBangla ? 'বাতিল' : 'Cancel'}
             </Button>
-            <Button onClick={handleExport} disabled={isExporting || items.length === 0}>
+            <Button onClick={handleExport} disabled={isExporting || effectiveItems.length === 0}>
               {isExporting ? (
                 <>
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
