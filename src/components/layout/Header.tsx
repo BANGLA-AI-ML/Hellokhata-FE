@@ -186,7 +186,6 @@ export function Header({ onOpenCommandPalette, onOpenVoice }: HeaderProps) {
       {/* <div className="hidden md:block">
         <BranchSwitcher compact />
       </div> */}
-      <div className="hidden md:block">{business ? business.name : ""}</div>
 
       {/* Left Side: Search Bar + POS & AI Buttons */}
       <div className="flex-1 flex items-center gap-2.5 justify-center md:justify-start">

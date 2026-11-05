@@ -39,6 +39,7 @@ import {
   Trash2,
   ArrowUpDown,
   Eye,
+  ArrowDownToLine,
 } from "lucide-react";
 import { useCurrency } from "@/hooks/useAppTranslation";
 import { useAppTranslation } from "@/hooks/useAppTranslation";
@@ -51,6 +52,7 @@ import { BatchesModal } from "@/components/inventory/BatchesModal";
 import { useRouter } from "next/navigation";
 import {
   useDeleteItem,
+  useExportItems,
   useGetItems,
   useGetItemsStatus,
 } from "@/hooks/api/useItems";
@@ -95,6 +97,17 @@ export default function InventoryPage() {
   });
   const { data: categories } = useGetItemsCategories();
   const { data: statusData, isLoading: statusLoading } = useGetItemsStatus();
+  const {
+    data: exportItems,
+    refetch: fetchExportItems,
+    isLoading: isExportLoading,
+    isFetching: isExportFetching,
+  } = useExportItems({ enabled: false });
+
+  const handleOpenExportModal = () => {
+    fetchExportItems();
+    setShowExportModal(true);
+  };
   const router = useRouter();
 
   // Status KPIs from API
@@ -115,15 +128,27 @@ export default function InventoryPage() {
           }
           showBack
           actions={
-            <Button
-              onClick={() => router.push("/inventory/new")}
-              className="shrink-0 h-9 sm:h-10 px-3.5 sm:px-4 rounded-xl font-semibold shadow-md shadow-primary/20 hover:shadow-lg hover:shadow-primary/30 hover:-translate-y-0.5 transition-all duration-200 cursor-pointer flex items-center gap-2 text-xs sm:text-sm"
-            >
-              <Plus className="h-4 w-4" />
-              <span className="whitespace-nowrap">
-                {t("inventory.addItem")}
-              </span>
-            </Button>
+            <>
+              <Button
+                onClick={handleOpenExportModal}
+                className="shrink-0 h-9 sm:h-10 px-3.5 sm:px-4 rounded-xl font-semibold shadow-md shadow-primary/20 hover:shadow-lg hover:shadow-primary/30 hover:-translate-y-0.5 transition-all duration-200 cursor-pointer flex items-center gap-2 text-xs sm:text-sm"
+              >
+                {" "}
+                <ArrowDownToLine size={20} />{" "}
+                <span className="whitespace-nowrap">
+                  {isBangla ? "রপ্তানি" : "Export"}
+                </span>
+              </Button>
+              <Button
+                onClick={() => router.push("/inventory/new")}
+                className="shrink-0 h-9 sm:h-10 px-3.5 sm:px-4 rounded-xl font-semibold shadow-md shadow-primary/20 hover:shadow-lg hover:shadow-primary/30 hover:-translate-y-0.5 transition-all duration-200 cursor-pointer flex items-center gap-2 text-xs sm:text-sm"
+              >
+                <Plus className="h-4 w-4" />
+                <span className="whitespace-nowrap">
+                  {t("inventory.addItem")}
+                </span>
+              </Button>
+            </>
           }
         />
 
@@ -297,13 +322,24 @@ export default function InventoryPage() {
 
         {/* Items List Container */}
         <div className="bg-transparent md:bg-card border-0 md:border md:border-border/60 md:rounded-2xl md:shadow-sm md:overflow-hidden space-y-3 md:space-y-0">
-          <div className="px-1 sm:px-2 md:px-6 pt-1 md:pt-5 pb-1 md:pb-3 flex items-center justify-between">
-            <h3 className="text-sm sm:text-base font-bold text-foreground">
-              {isBangla ? "পণ্য তালিকা" : "Item List"}
-            </h3>
-            <span className="text-xs text-muted-foreground font-medium">
-              {totalItems} {isBangla ? "টি পণ্য" : "items"}
-            </span>
+          <div className="px-1 sm:px-2 md:px-6 pt-1 md:pt-5 pb-1 md:pb-3 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 sm:gap-3">
+              <h3 className="text-sm sm:text-base font-bold text-foreground">
+                {isBangla ? "পণ্য তালিকা" : "Item List"}
+              </h3>
+              <span className="text-xs text-muted-foreground font-medium bg-muted/60 px-2.5 py-0.5 rounded-full border border-border/40">
+                {totalItems} {isBangla ? "টি পণ্য" : "items"}
+              </span>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleOpenExportModal}
+              className="h-8 sm:h-9 px-3 sm:px-3.5 rounded-xl border-border/70 hover:bg-muted/80 hover:border-primary/40 text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-xs transition-all"
+            >
+              <ArrowDownToLine className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-primary" />
+              <span>{isBangla ? "রপ্তানি" : "Export"}</span>
+            </Button>
           </div>
 
           {itemsLoading ? (
@@ -471,6 +507,9 @@ export default function InventoryPage() {
         isOpen={showExportModal}
         onClose={() => setShowExportModal(false)}
         items={products || []}
+        exportData={exportItems}
+        isLoading={isExportLoading || isExportFetching}
+        onExportTrigger={fetchExportItems}
       />
 
       {/* Categories Management Modal */}

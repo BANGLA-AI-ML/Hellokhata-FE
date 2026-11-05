@@ -63,3 +63,10 @@ export const getItemsStatus = async (): Promise<{
   const res = await client.get("/api/items/status");
   return res.data;
 };
+
+
+
+export const exportItem = async () =>{
+  const res = await client.get("/api/items/export/csv");
+  return res.data
+}

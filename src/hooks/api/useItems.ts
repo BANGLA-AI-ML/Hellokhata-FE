@@ -1,6 +1,7 @@
 import {
   createItem,
   deleteItem,
+  exportItem,
   getItemBatches,
   getItems,
   getItemsStatus,
@@ -88,5 +89,14 @@ export const useDeleteItem = () => {
 export const useTransferItem = () => {
   return useMutation({
     mutationFn: transferItem,
+  });
+};
+
+export const useExportItems = (options?: { enabled?: boolean }) => {
+  return useQuery({
+    queryKey: ['export-items'],
+    queryFn: exportItem,
+    enabled: options?.enabled ?? false,
+    ...options,
   });
 };

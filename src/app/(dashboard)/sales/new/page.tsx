@@ -829,71 +829,53 @@ function NewSaleContent() {
   }, [selectedProductForBatch, itemsBatches, loadingBatches]);
 
   // Handle incoming physical barcode scan
-  const handleBarcodeScan = async (scannedCode: string) => {
-    if (!scannedCode || !scannedCode.trim()) return;
-    const code = scannedCode.trim();
-    const normalizedCode = code.toLowerCase();
+  const handleBarcodeScan = async (code: string) => {
+    const query = code.trim().toLowerCase();
+    if (!query) return;
 
-    // 1. Try matching with items already loaded in memory
-    let matchedProduct = items.find((prod: any) => {
-      const prodBarcode = String(prod.barcode || "").trim().toLowerCase();
-      const prodSku = String(prod.sku || "").trim().toLowerCase();
-      return prodBarcode === normalizedCode || prodSku === normalizedCode;
-    });
+    // 1. Find product in loaded list
+    let product = items.find(
+      (p: any) =>
+        p.barcode?.toLowerCase() === query || p.sku?.toLowerCase() === query,
+    );
 
-    // 2. If not found in current items array, query API by search
-    if (!matchedProduct) {
+    // 2. If not found in current list, search via API
+    if (!product) {
       try {
-        const res = await getItems({ search: code, limit: 5 });
-        const fetchedItems = Array.isArray(res?.data)
-          ? res.data
-          : Array.isArray(res)
-          ? res
-          : res?.data?.items || [];
-
-        matchedProduct =
-          fetchedItems.find((prod: any) => {
-            const prodBarcode = String(prod.barcode || "").trim().toLowerCase();
-            const prodSku = String(prod.sku || "").trim().toLowerCase();
-            return prodBarcode === normalizedCode || prodSku === normalizedCode;
-          }) || fetchedItems[0];
-      } catch (err) {
-        console.error("Barcode query failed:", err);
+        const res = await getItems({ search: query, limit: 1 });
+        const list = res?.data || res || [];
+        product = Array.isArray(list) ? list[0] : null;
+      } catch {
+        // Fallback silently if query fails
       }
     }
 
-    // 3. If still not found, trigger error sound & notify
-    if (!matchedProduct) {
+    // 3. If not found, play error sound & alert
+    if (!product) {
       scanAudio.playError();
       toast.error(
-        isBangla
-          ? `পণ্য পাওয়া যায়নি (বারকোড: ${code})`
-          : `Item not found for barcode: ${code}`,
+        isBangla ? `পণ্য পাওয়া যায়নি (${code})` : `Item not found: ${code}`,
       );
       return;
     }
 
-    // 4. Product found! Play success sound
+    // 4. Product found: play chime & add to cart
     scanAudio.playSuccess();
     toast.success(
       isBangla
-        ? `স্ক্যান সম্পন্ন: ${matchedProduct.name}`
-        : `Scanned: ${matchedProduct.name}`,
+        ? `স্ক্যান সম্পন্ন: ${product.name}`
+        : `Scanned: ${product.name}`,
     );
 
-    // 5. Add to table or prompt batch selection
-    if (matchedProduct.trackBatch) {
-      handleSelectProduct(matchedProduct);
+    if (product.trackBatch) {
+      handleSelectProduct(product);
     } else {
-      handleSelectBatchAndAdd(matchedProduct, null);
+      handleSelectBatchAndAdd(product, null);
     }
   };
 
-  // Physical barcode scanner listener
-  useBarcodeScanner({
-    enabled: true,
-    onScan: handleBarcodeScan,
-  });
+  // Listen to physical barcode scanner
+  useBarcodeScanner(handleBarcodeScan);
 
   // Remove Item Row
   const removeItemRow = (id: string) => {
@@ -1318,9 +1300,13 @@ function NewSaleContent() {
         <Label className="text-sm font-medium text-foreground">
           {isBangla ? "পণ্য খুঁজুন" : "Search Product"}
         </Label>
-        <div 
+        <div
           className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[11px] font-medium shadow-2xs select-none"
-          title={isBangla ? "ফিজিক্যাল বারকোড স্ক্যানার সক্রিয় আছে" : "Physical barcode scanner is active"}
+          title={
+            isBangla
+              ? "ফিজিক্যাল বারকোড স্ক্যানার সক্রিয় আছে"
+              : "Physical barcode scanner is active"
+          }
         >
           <span className="relative flex h-2 w-2">
             <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
@@ -1338,6 +1324,15 @@ function NewSaleContent() {
             setProductSearchQuery(e.target.value);
             setSelectedProductForBatch(null);
             setShowProductSuggestions(true);
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" && productSearchQuery.trim()) {
+              e.preventDefault();
+              const query = productSearchQuery.trim();
+              setProductSearchQuery("");
+              setShowProductSuggestions(false);
+              handleBarcodeScan(query);
+            }
           }}
           onFocus={() => setShowProductSuggestions(true)}
           onBlur={() => {
@@ -3154,6 +3149,14 @@ function NewSaleContent() {
               <Input
                 value={mobileProductSearch}
                 onChange={(e) => setMobileProductSearch(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && mobileProductSearch.trim()) {
+                    e.preventDefault();
+                    const query = mobileProductSearch.trim();
+                    setMobileProductSearch("");
+                    handleBarcodeScan(query);
+                  }
+                }}
                 placeholder={isBangla ? "পণ্য খুঁজুন..." : "Search Product"}
                 className="pl-9 h-11 bg-background/60 border-input text-xs"
               />
@@ -3169,7 +3172,9 @@ function NewSaleContent() {
                 )
               }
               className="h-11 w-11 rounded-xl border border-emerald-500/40 bg-emerald-500/10 hover:bg-emerald-500/20 flex items-center justify-center text-emerald-600 dark:text-emerald-400 shrink-0 shadow-2xs relative cursor-pointer"
-              title={isBangla ? "বারকোড স্ক্যানার সক্রিয়" : "Barcode Scanner Active"}
+              title={
+                isBangla ? "বারকোড স্ক্যানার সক্রিয়" : "Barcode Scanner Active"
+              }
             >
               <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-emerald-500 animate-ping opacity-75" />
               <span className="absolute top-1.5 right-1.5 h-1.5 w-1.5 rounded-full bg-emerald-500" />
