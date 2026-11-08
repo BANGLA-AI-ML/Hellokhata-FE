@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useRef, useState, useEffect } from "react";
+import React, { useRef, useState, useEffect, useMemo } from "react";
 import { useAppTranslation } from "@/hooks/useAppTranslation";
 import { toast } from "@/hooks/use-toast";
 import { useSessionStore } from "@/stores/sessionStore";
@@ -16,12 +16,26 @@ import {
   Camera,
   Trash2,
   Pencil,
+  Store,
+  Check,
 } from "lucide-react";
 
-import { Button, Input } from "@/components/ui/premium";
+import { Button, Input, Badge } from "@/components/ui/premium";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { useUpdateBusiness, useUpdateUser } from "@/hooks/api/useSettings";
+import { useChangeBusinessTypes, useGetMasterBusinessTypes } from "@/hooks/api/useMasterItems";
+import { useQueryClient } from "@tanstack/react-query";
+
+interface MasterBusinessType {
+  id: string;
+  value: string;
+  labelEn: string;
+  labelBn: string;
+  isDefault: boolean;
+  isSelected: boolean;
+}
 
 export default function AccountSettingsPage() {
   const { isBangla } = useAppTranslation();
@@ -57,6 +71,59 @@ export default function AccountSettingsPage() {
   });
 
   const [isEditingBusiness, setIsEditingBusiness] = useState(false);
+
+  // 3. Business Types State & Hooks
+  const queryClient = useQueryClient();
+  const { data: masterTypesData, isLoading: isLoadingMasterTypes } =
+    useGetMasterBusinessTypes();
+  const masterTypes: MasterBusinessType[] = masterTypesData?.businessTypes ?? [];
+  const { mutate: changeMasterTypes, isPending: isLoadingMasterItemsChange } =
+    useChangeBusinessTypes();
+  const [userSelectedIds, setUserSelectedIds] = useState<string[] | null>(null);
+
+  const selectedIds = useMemo(() => {
+    if (userSelectedIds !== null) return userSelectedIds;
+    return masterTypes.filter((type) => type.isSelected).map((type) => type.id);
+  }, [userSelectedIds, masterTypes]);
+
+  const toggleType = (id: string) => {
+    setUserSelectedIds((prev) => {
+      const current =
+        prev !== null
+          ? prev
+          : masterTypes.filter((type) => type.isSelected).map((type) => type.id);
+      return current.includes(id)
+        ? current.filter((item) => item !== id)
+        : [...current, id];
+    });
+  };
+
+  const handleSaveBusinessTypes = () => {
+    changeMasterTypes(selectedIds, {
+      onSuccess: (data) => {
+        if (data.success) {
+          toast({
+            title: isBangla ? "সফলভাবে আপডেট করা হয়েছে" : "Updated Successfully",
+            description: isBangla
+              ? "ব্যবসার ধরন সফলভাবে আপডেট হয়েছে"
+              : "Business types updated successfully",
+          });
+          setUserSelectedIds(null);
+          queryClient.invalidateQueries({ queryKey: ["master-business-types"] });
+        }
+      },
+      onError: (error: any) => {
+        toast({
+          title: isBangla ? "ত্রুটি ঘটেছে" : "Error",
+          description:
+            error?.response?.data?.message ||
+            error?.message ||
+            (isBangla ? "কিছু একটা ভুল হয়েছে" : "Something went wrong"),
+          variant: "destructive",
+        });
+      },
+    });
+  };
 
   // Sync with sessionStore on load when not actively editing
   useEffect(() => {
@@ -497,6 +564,107 @@ export default function AccountSettingsPage() {
           </div>
         )}
       </form>
+
+      {/* SECTION 3: BUSINESS TYPES */}
+      <div className="rounded-2xl border border-border/60 bg-card p-6 shadow-sm space-y-6">
+        {/* Header */}
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-border/40">
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-xl flex items-center justify-center bg-primary/10 text-primary shrink-0">
+              <Store className="h-5 w-5" />
+            </div>
+            <div>
+              <h2 className="text-lg font-semibold text-foreground">
+                {isBangla ? "ব্যবসার ধরন" : "Business Types"}
+              </h2>
+              <p className="text-xs text-muted-foreground mt-0.5">
+                {isBangla
+                  ? "আপনার ব্যবসার সাথে প্রযোজ্য এক বা একাধিক ধরন নির্বাচন করুন"
+                  : "Select one or more types that apply to your business"}
+              </p>
+            </div>
+          </div>
+          <Badge variant="secondary" size="lg">
+            {selectedIds.length} {isBangla ? "নির্বাচিত" : "selected"}
+          </Badge>
+        </div>
+
+        {/* Business Types Grid */}
+        {isLoadingMasterTypes ? (
+          <div className="flex items-center justify-center py-12 text-muted-foreground">
+            <Loader2 className="h-5 w-5 animate-spin" />
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {masterTypes.map((type) => {
+              const isChecked = selectedIds.includes(type.id);
+              return (
+                <button
+                  key={type.id}
+                  type="button"
+                  onClick={() => toggleType(type.id)}
+                  className={cn(
+                    "flex items-center gap-3 rounded-xl border px-4 py-3 text-left transition-all cursor-pointer",
+                    isChecked
+                      ? "border-primary bg-primary/10 shadow-xs"
+                      : "border-border/60 hover:bg-muted/50"
+                  )}
+                >
+                  <Checkbox
+                    checked={isChecked}
+                    onCheckedChange={() => toggleType(type.id)}
+                    className="pointer-events-none"
+                  />
+                  <span
+                    className={cn(
+                      "flex-1 text-sm font-medium",
+                      isChecked ? "text-primary" : "text-foreground"
+                    )}
+                  >
+                    {isBangla ? type.labelBn : type.labelEn}
+                  </span>
+                  {type.isDefault && (
+                    <Badge variant="secondary" size="sm" className="text-[10px] font-medium shrink-0">
+                      {isBangla ? "ডিফল্ট" : "Default"}
+                    </Badge>
+                  )}
+                  {isChecked && <Check className="h-4 w-4 text-primary shrink-0" />}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {/* Save button */}
+        <div className="flex items-center justify-end gap-2 pt-4 border-t border-border/40">
+          {userSelectedIds !== null && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setUserSelectedIds(null)}
+              disabled={isLoadingMasterItemsChange}
+              className="rounded-xl cursor-pointer hover:bg-muted hover:text-foreground transition-all duration-150 active:scale-95"
+            >
+              {isBangla ? "রিসেট" : "Reset"}
+            </Button>
+          )}
+          <Button
+            type="button"
+            size="sm"
+            onClick={handleSaveBusinessTypes}
+            disabled={isLoadingMasterItemsChange}
+            className="rounded-xl cursor-pointer hover:bg-primary/90 transition-all duration-150 active:scale-95 shadow-sm"
+          >
+            {isLoadingMasterItemsChange ? (
+              <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+            ) : (
+              <Save className="h-4 w-4 mr-2" />
+            )}
+            {isBangla ? "সংরক্ষণ করুন" : "Save"}
+          </Button>
+        </div>
+      </div>
     </div>
   );
 }
