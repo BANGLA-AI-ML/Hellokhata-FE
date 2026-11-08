@@ -1,4 +1,5 @@
 import {
+  bulkUploadItems,
   createItem,
   deleteItem,
   exportItem,
@@ -100,3 +101,10 @@ export const useExportItems = (options?: { enabled?: boolean }) => {
     ...options,
   });
 };
+
+export const useBulkUploadItems = () =>{
+  return useMutation({
+    mutationKey:['items'],
+    mutationFn: bulkUploadItems,
+  })
+}
