@@ -1,10 +1,6 @@
-// Hello Khata OS - Premium Inventory Page
-// Elite SaaS Design - Dark Theme First
-// Multi-Price Support
-
 "use client";
 
-import { useState, useEffect, memo } from "react";
+import { useState, memo } from "react";
 import { Button, KPICard, EmptyState, Skeleton } from "@/components/ui/premium";
 import { Input } from "@/components/ui/input";
 import { PaginationHelper } from "@/components/shared/PaginationHelper";
@@ -40,17 +36,20 @@ import {
   ArrowUpDown,
   Eye,
   ArrowDownToLine,
+  Loader2,
+  FileDown,
+  Upload,
 } from "lucide-react";
 import { useCurrency } from "@/hooks/useAppTranslation";
 import { useAppTranslation } from "@/hooks/useAppTranslation";
 import { cn } from "@/lib/utils";
 // import type { Item } from '@/types';
 import { toast } from "sonner";
-import { ImportItemsModal } from "@/components/inventory/ImportItemsModal";
-import { ExportItemsModal } from "@/components/inventory/ExportItemsModal";
+import { useQueryClient } from "@tanstack/react-query";
 import { BatchesModal } from "@/components/inventory/BatchesModal";
 import { useRouter } from "next/navigation";
 import {
+  useBulkUploadItems,
   useDeleteItem,
   useExportItems,
   useGetItems,
@@ -65,9 +64,13 @@ import {
 } from "@/components/ui/dialog";
 import { useGetItemsCategories } from "@/hooks/api/useItemCategories";
 import { PageHeader, FallbackImage } from "@/components/common";
+import ImportItemsModal from "@/components/common/ImportItemsModal";
+import ExportItemsModal from "@/components/common/ExportItemsModal";
+import { bulkUploadItems } from "@/services/item.services";
 
 export default function InventoryPage() {
   const { t, isBangla } = useAppTranslation();
+  const queryClient = useQueryClient();
   const [searchTerm, setSearchTerm] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [stockFilter, setStockFilter] = useState<string>("all");
@@ -81,6 +84,7 @@ export default function InventoryPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
 
+  // call api hooks
   const {
     data: products,
     isLoading: itemsLoading,
@@ -95,17 +99,119 @@ export default function InventoryPage() {
     page: currentPage,
     limit: pageSize,
   });
+
   const { data: categories } = useGetItemsCategories();
   const { data: statusData, isLoading: statusLoading } = useGetItemsStatus();
-  const {
-    data: exportItems,
-    refetch: fetchExportItems,
-    isLoading: isExportLoading,
-    isFetching: isExportFetching,
-  } = useExportItems({ enabled: false });
+  const { refetch: fetchExportItems, isFetching: isExportFetching } =
+    useExportItems({ enabled: false });
+
+  const { mutate: uploadCSV } = useBulkUploadItems();
+
+  const handleBulkUpload = (formData: FormData, file: File) => {
+    uploadCSV(formData, {
+      onSuccess: (data: any) => {
+        if (data) {
+          toast.success("Success", {
+            description: data?.message,
+          });
+          queryClient.invalidateQueries({ queryKey: ["items"] });
+          queryClient.invalidateQueries({ queryKey: ["itemsStatus"] });
+          refetch();
+          setShowImportModal(false);
+        }
+      },
+      onError: (error: any) => {
+        const errorMsg =
+          error?.response?.data?.message ||
+          error?.message ||
+          (isBangla ? "আমদানি ব্যর্থ হয়েছে" : "Import failed");
+        toast.error(errorMsg);
+      },
+    });
+  };
+  const downloadCsvFile = (csvData: any) => {
+    let content: string;
+    if (typeof csvData === "string") {
+      content = csvData.startsWith("\ufeff") ? csvData : "\ufeff" + csvData;
+    } else if (Array.isArray(csvData) || typeof csvData === "object") {
+      content = JSON.stringify(csvData, null, 2);
+    } else {
+      content = String(csvData || "");
+    }
+
+    const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `inventory_items_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleDownloadExportCsv = async () => {
+    try {
+      toast.loading(
+        isBangla
+          ? "রপ্তানি ফাইল ডাউনলোড হচ্ছে..."
+          : "Downloading export file...",
+        { id: "export-csv" },
+      );
+
+      const res = await fetchExportItems();
+      const csvData = res.data;
+
+      if (!csvData) {
+        toast.error(
+          isBangla ? "কোনো তথ্য পাওয়া যায়নি" : "No export data found",
+          { id: "export-csv" },
+        );
+        return;
+      }
+
+      downloadCsvFile(csvData);
+
+      toast.success(
+        isBangla
+          ? "রপ্তানি সফলভাবে সম্পন্ন হয়েছে"
+          : "Export downloaded successfully",
+        { id: "export-csv" },
+      );
+    } catch (error) {
+      console.error("Export download error:", error);
+      toast.error(
+        isBangla ? "রপ্তানি ডাউনলোড ব্যর্থ হয়েছে" : "Export download failed",
+        { id: "export-csv" },
+      );
+    }
+  };
+
+  const handleDownloadTemplate = () => {
+    const template = `name,sku,barcode,category,unit,costPrice,sellingPrice,wholesalePrice,currentStock,minStock,brand,description,imageUrl
+Miniket Rice 5kg,RICE-MIN-5KG,8.90123E+11,Grains,kg,350,420,390,50,10,Pran,Premium Miniket rice 5kg pack,https://images.unsplash.com/photo-1586201375761-83865001e31c?w=500
+Soybean Oil 1L,OIL-SOY-1L,8.90123E+11,Oils,L,160,185,175,100,20,Rupchanda,Pure refined soybean oil 1 litre bottle,https://images.unsplash.com/photo-1474979266404-7eaacbcd87c5?w=500
+Aroma Beauty Soap 100g,SOAP-ARM-100G,8.90123E+11,Personal Care,pcs,45,60,52,200,30,Aroma,Moisturizing beauty bath soap,https://images.unsplash.com/photo-1607006314640-547dfb21ef1b?w=500`;
+
+    const blob = new Blob(["\ufeff" + template], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "items_import_template.csv";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    toast.success(
+      isBangla
+        ? "টেমপ্লেট ডাউনলোড সম্পন্ন হয়েছে"
+        : "Template downloaded successfully",
+    );
+  };
 
   const handleOpenExportModal = () => {
-    fetchExportItems();
     setShowExportModal(true);
   };
   const router = useRouter();
@@ -130,13 +236,43 @@ export default function InventoryPage() {
           actions={
             <>
               <Button
-                onClick={handleOpenExportModal}
+                variant="outline"
+                onClick={handleDownloadTemplate}
+                className="shrink-0 h-9 sm:h-10 px-3.5 sm:px-4 rounded-xl font-semibold border-border/80 hover:bg-muted/80 hover:border-primary/40 transition-all duration-200 cursor-pointer flex items-center gap-2 text-xs sm:text-sm"
+              >
+                <FileDown className="h-4 w-4 text-muted-foreground" />
+                <span className="whitespace-nowrap">
+                  {isBangla ? "টেমপ্লেট ডাউনলোড" : "Download Template"}
+                </span>
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => setShowImportModal(true)}
+                className="shrink-0 h-9 sm:h-10 px-3.5 sm:px-4 rounded-xl font-semibold border-border/80 hover:bg-muted/80 hover:border-primary/40 transition-all duration-200 cursor-pointer flex items-center gap-2 text-xs sm:text-sm"
+              >
+                <Upload className="h-4 w-4 text-primary" />
+                <span className="whitespace-nowrap">
+                  {isBangla ? "বাল্ক আপলোড" : "Bulk Upload"}
+                </span>
+              </Button>
+              <Button
+                onClick={handleDownloadExportCsv}
+                disabled={isExportFetching}
                 className="shrink-0 h-9 sm:h-10 px-3.5 sm:px-4 rounded-xl font-semibold shadow-md shadow-primary/20 hover:shadow-lg hover:shadow-primary/30 hover:-translate-y-0.5 transition-all duration-200 cursor-pointer flex items-center gap-2 text-xs sm:text-sm"
               >
-                {" "}
-                <ArrowDownToLine size={20} />{" "}
+                {isExportFetching ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <ArrowDownToLine size={20} />
+                )}
                 <span className="whitespace-nowrap">
-                  {isBangla ? "রপ্তানি" : "Export"}
+                  {isExportFetching
+                    ? isBangla
+                      ? "ডাউনলোড হচ্ছে..."
+                      : "Downloading..."
+                    : isBangla
+                      ? "রপ্তানি"
+                      : "Export"}
                 </span>
               </Button>
               <Button
@@ -497,9 +633,7 @@ export default function InventoryPage() {
       <ImportItemsModal
         isOpen={showImportModal}
         onClose={() => setShowImportModal(false)}
-        onSuccess={() => {
-          window.location.reload();
-        }}
+        onSuccess={handleBulkUpload}
       />
 
       {/* Export Items Modal */}
@@ -507,16 +641,7 @@ export default function InventoryPage() {
         isOpen={showExportModal}
         onClose={() => setShowExportModal(false)}
         items={products || []}
-        exportData={exportItems}
-        isLoading={isExportLoading || isExportFetching}
-        onExportTrigger={fetchExportItems}
       />
-
-      {/* Categories Management Modal */}
-      {/* <CategoriesModal
-        isOpen={showCategoriesModal}
-        onClose={() => setShowCategoriesModal(false)}
-      /> */}
     </>
   );
 }

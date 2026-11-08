@@ -69,4 +69,10 @@ export const getItemsStatus = async (): Promise<{
 export const exportItem = async () =>{
   const res = await client.get("/api/items/export/csv");
   return res.data
+};
+
+
+export const bulkUploadItems = async (formData:FormData) =>{
+  const res=  await client.post('/api/items/bulk-upload/csv',formData);
+  return res.data
 }
