@@ -25,7 +25,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { useUpdateBusiness, useUpdateUser } from "@/hooks/api/useSettings";
-import { useChangeBusinessTypes, useGetMasterBusinessTypes } from "@/hooks/api/useMasterItems";
+import {
+  useChangeBusinessTypes,
+  useGetMasterBusinessTypes,
+} from "@/hooks/api/useMasterItems";
 import { useQueryClient } from "@tanstack/react-query";
 
 interface MasterBusinessType {
@@ -76,7 +79,8 @@ export default function AccountSettingsPage() {
   const queryClient = useQueryClient();
   const { data: masterTypesData, isLoading: isLoadingMasterTypes } =
     useGetMasterBusinessTypes();
-  const masterTypes: MasterBusinessType[] = masterTypesData?.businessTypes ?? [];
+  const masterTypes: MasterBusinessType[] =
+    masterTypesData?.businessTypes ?? [];
   const { mutate: changeMasterTypes, isPending: isLoadingMasterItemsChange } =
     useChangeBusinessTypes();
   const [userSelectedIds, setUserSelectedIds] = useState<string[] | null>(null);
@@ -91,7 +95,9 @@ export default function AccountSettingsPage() {
       const current =
         prev !== null
           ? prev
-          : masterTypes.filter((type) => type.isSelected).map((type) => type.id);
+          : masterTypes
+              .filter((type) => type.isSelected)
+              .map((type) => type.id);
       return current.includes(id)
         ? current.filter((item) => item !== id)
         : [...current, id];
@@ -103,24 +109,18 @@ export default function AccountSettingsPage() {
       onSuccess: (data) => {
         if (data.success) {
           toast({
-            title: isBangla ? "সফলভাবে আপডেট করা হয়েছে" : "Updated Successfully",
+            title: isBangla
+              ? "সফলভাবে আপডেট করা হয়েছে"
+              : "Updated Successfully",
             description: isBangla
               ? "ব্যবসার ধরন সফলভাবে আপডেট হয়েছে"
               : "Business types updated successfully",
           });
           setUserSelectedIds(null);
-          queryClient.invalidateQueries({ queryKey: ["master-business-types"] });
+          queryClient.invalidateQueries({
+            queryKey: ["master-business-types"],
+          });
         }
-      },
-      onError: (error: any) => {
-        toast({
-          title: isBangla ? "ত্রুটি ঘটেছে" : "Error",
-          description:
-            error?.response?.data?.message ||
-            error?.message ||
-            (isBangla ? "কিছু একটা ভুল হয়েছে" : "Something went wrong"),
-          variant: "destructive",
-        });
       },
     });
   };
@@ -150,7 +150,6 @@ export default function AccountSettingsPage() {
   // Handlers
   const handleSavePersonal = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-
     updateUser(personalForm, {
       onSuccess: () => {
         updateSessionUser?.(personalForm);
@@ -189,16 +188,6 @@ export default function AccountSettingsPage() {
           description: isBangla
             ? "ব্যবসার তথ্য সফলভাবে আপডেট হয়েছে"
             : "Business details saved successfully",
-        });
-      },
-      onError: (error: any) => {
-        toast({
-          title: isBangla ? "ত্রুটি ঘটেছে" : "Error",
-          description:
-            error?.response?.data?.message ||
-            error?.message ||
-            (isBangla ? "কিছু একটা ভুল হয়েছে" : "Something went wrong"),
-          variant: "destructive",
         });
       },
     });
@@ -260,11 +249,13 @@ export default function AccountSettingsPage() {
                 "relative h-20 w-20 rounded-full overflow-hidden border-2 border-border/80 shadow-sm shrink-0 transition-all",
                 isEditingPersonal
                   ? "group cursor-pointer hover:border-primary/50"
-                  : "cursor-default"
+                  : "cursor-default",
               )}
               title={
                 isEditingPersonal
-                  ? (isBangla ? "ছবি আপলোড/পরিবর্তন করুন" : "Upload or change photo")
+                  ? isBangla
+                    ? "ছবি আপলোড/পরিবর্তন করুন"
+                    : "Upload or change photo"
                   : undefined
               }
             >
@@ -523,7 +514,10 @@ export default function AccountSettingsPage() {
               disabled={!isEditingBusiness}
               value={businessForm.address}
               onChange={(e) =>
-                setBusinessForm((prev) => ({ ...prev, address: e.target.value }))
+                setBusinessForm((prev) => ({
+                  ...prev,
+                  address: e.target.value,
+                }))
               }
               placeholder={
                 isBangla
@@ -575,7 +569,9 @@ export default function AccountSettingsPage() {
             </div>
             <div>
               <h2 className="text-lg font-semibold text-foreground">
-                {isBangla ? "ব্যবসার ধরন" : "Business Types"}
+                {isBangla
+                  ? "ব্যবসায়ের ধরন কনফিগারেশন"
+                  : "Business Type Configuration"}
               </h2>
               <p className="text-xs text-muted-foreground mt-0.5">
                 {isBangla
@@ -607,7 +603,7 @@ export default function AccountSettingsPage() {
                     "flex items-center gap-3 rounded-xl border px-4 py-3 text-left transition-all cursor-pointer",
                     isChecked
                       ? "border-primary bg-primary/10 shadow-xs"
-                      : "border-border/60 hover:bg-muted/50"
+                      : "border-border/60 hover:bg-muted/50",
                   )}
                 >
                   <Checkbox
@@ -618,17 +614,23 @@ export default function AccountSettingsPage() {
                   <span
                     className={cn(
                       "flex-1 text-sm font-medium",
-                      isChecked ? "text-primary" : "text-foreground"
+                      isChecked ? "text-primary" : "text-foreground",
                     )}
                   >
                     {isBangla ? type.labelBn : type.labelEn}
                   </span>
                   {type.isDefault && (
-                    <Badge variant="secondary" size="sm" className="text-[10px] font-medium shrink-0">
+                    <Badge
+                      variant="secondary"
+                      size="sm"
+                      className="text-[10px] font-medium shrink-0"
+                    >
                       {isBangla ? "ডিফল্ট" : "Default"}
                     </Badge>
                   )}
-                  {isChecked && <Check className="h-4 w-4 text-primary shrink-0" />}
+                  {isChecked && (
+                    <Check className="h-4 w-4 text-primary shrink-0" />
+                  )}
                 </button>
               );
             })}

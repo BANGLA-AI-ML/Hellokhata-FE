@@ -26,7 +26,6 @@ import { Textarea } from "@/components/ui/textarea";
 import { useGetTaxCategories } from "@/hooks/api/useTaxCategories";
 import { useGetUnits } from "@/hooks/api/useUnits";
 import {
-  useCreateItemCategories,
   useGetItemsCategories,
 } from "@/hooks/api/useItemCategories";
 import { useCreateItem } from "@/hooks/api/useItems";
@@ -38,6 +37,8 @@ import { PageHeader } from "@/components/common";
 import { useUploadImage } from "@/hooks/api/useUpload";
 import { ERP_API_ORIGIN } from "@/lib/api-url";
 import { useAppTranslation } from "@/hooks/useAppTranslation";
+import { AddCategoryModal } from "./AddCategoryModal";
+import { AddUnitModal } from "./AddUnitModal";
 
 export interface InventoryItemFormProps {
   /** If true, adjusts layout for embedding in a modal dialog */
@@ -112,11 +113,9 @@ export function InventoryItemForm({
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  // Add Category Modal State
+  // Add Category & Unit Modal States
   const [showCategoryModal, setShowCategoryModal] = useState(false);
-  const [newCategoryName, setNewCategoryName] = useState("");
-  const [newCategoryNameBn, setNewCategoryNameBn] = useState("");
-  const [newCategoryDescription, setNewCategoryDescription] = useState("");
+  const [showUnitModal, setShowUnitModal] = useState(false);
 
   // API hooks
   const { data: masterItemsData } = useGetMasterItems(name);
@@ -124,41 +123,9 @@ export function InventoryItemForm({
   const { data: taxCategories } = useGetTaxCategories();
   const { data: units } = useGetUnits();
   const { data: itemCategories } = useGetItemsCategories();
-  const { mutate: createCategory, isPending: isCreatingCategory } =
-    useCreateItemCategories();
   const { mutate: uploadProductImage, isPending: isUploading } =
     useUploadImage();
   const { mutate: saveProduct, isPending: isSaving } = useCreateItem();
-
-  const handleCreateCategory = () => {
-    if (!newCategoryName.trim()) {
-      toast.error(isBangla ? "ক্যাটাগরির নাম আবশ্যক" : "Category name is required");
-      return;
-    }
-
-    createCategory(
-      {
-        name: newCategoryName.trim(),
-        nameBn: newCategoryNameBn.trim(),
-        description: newCategoryDescription.trim(),
-      },
-      {
-        onSuccess: (res: any) => {
-          if (res?.success) {
-            toast.success(res?.message || (isBangla ? "ক্যাটাগরি যুক্ত হয়েছে" : "Category added successfully"));
-            const createdId = res?.data?.id || res?.id;
-            if (createdId) {
-              setCategoryId(createdId);
-            }
-            setNewCategoryName("");
-            setNewCategoryNameBn("");
-            setNewCategoryDescription("");
-            setShowCategoryModal(false);
-          }
-        },
-      },
-    );
-  };
 
   const handleImageFile = (file: File) => {
     if (!file.type.startsWith("image/")) {
@@ -653,9 +620,18 @@ export function InventoryItemForm({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-medium text-foreground mb-1">
-                      {isBangla ? "পরিমাপ একক" : "Unit Measure"} <span className="text-primary">*</span>
-                    </label>
+                    <div className="flex justify-between items-center mb-1">
+                      <label className="text-xs font-medium text-foreground">
+                        {isBangla ? "পরিমাপ একক" : "Unit Measure"} <span className="text-primary">*</span>
+                      </label>
+                      <button
+                        type="button"
+                        onClick={() => setShowUnitModal(true)}
+                        className="text-[11px] text-primary hover:underline font-medium cursor-pointer"
+                      >
+                        + Add
+                      </button>
+                    </div>
                     <select
                       value={unitId}
                       onChange={(e) => {
@@ -1452,80 +1428,28 @@ export function InventoryItemForm({
         </footer>
       )}
 
-      {/* ================= ADD CATEGORY MODAL ================= */}
-      <Dialog open={showCategoryModal} onOpenChange={setShowCategoryModal}>
-        <DialogContent className="sm:max-w-md z-[70]">
-          <DialogHeader>
-            <DialogTitle className="text-base">
-              {isBangla ? "নতুন ক্যাটাগরি যোগ করুন" : "Add New Category"}
-            </DialogTitle>
-          </DialogHeader>
+      {/* ================= REUSABLE MODALS ================= */}
+      <AddCategoryModal
+        open={showCategoryModal}
+        onOpenChange={setShowCategoryModal}
+        onSuccess={(cat: any) => {
+          const createdId = cat?.id || cat?.data?.id;
+          if (createdId) {
+            setCategoryId(createdId);
+          }
+        }}
+      />
 
-          <div className="space-y-4 py-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="category-name" className="text-xs">
-                {isBangla ? "নাম" : "Name"} <span className="text-primary">*</span>
-              </Label>
-              <Input
-                id="category-name"
-                value={newCategoryName}
-                onChange={(e) => setNewCategoryName(e.target.value)}
-                placeholder="Enter category name"
-                className="text-xs"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="category-name-bn" className="text-xs">
-                {isBangla ? "নাম (বাংলা)" : "Name (Bangla)"}
-              </Label>
-              <Input
-                id="category-name-bn"
-                value={newCategoryNameBn}
-                onChange={(e) => setNewCategoryNameBn(e.target.value)}
-                placeholder="ক্যাটাগরির নাম লিখুন"
-                className="text-xs"
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="category-description" className="text-xs">
-                {isBangla ? "বিবরণ" : "Description"}
-              </Label>
-              <Textarea
-                id="category-description"
-                rows={3}
-                value={newCategoryDescription}
-                onChange={(e) => setNewCategoryDescription(e.target.value)}
-                placeholder="Enter category description..."
-                className="text-xs resize-none"
-              />
-            </div>
-          </div>
-
-          <DialogFooter className="pt-2">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setShowCategoryModal(false)}
-            >
-              {isBangla ? "বাতিল" : "Cancel"}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              disabled={isCreatingCategory}
-              onClick={handleCreateCategory}
-            >
-              {isCreatingCategory && (
-                <Loader2 className="w-3.5 h-3.5 animate-spin mr-1.5" />
-              )}
-              {isBangla ? "সংরক্ষণ করুন" : "Save Category"}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <AddUnitModal
+        open={showUnitModal}
+        onOpenChange={setShowUnitModal}
+        onSuccess={(u: any) => {
+          const createdId = u?.id || u?.data?.id;
+          if (createdId) {
+            setUnitId(createdId);
+          }
+        }}
+      />
     </div>
   );
 }
