@@ -22,6 +22,7 @@ import {
 import { Button } from "../ui/button";
 import {
   ArrowDown,
+  Bot,
   ChevronDown,
   Loader2,
   MapPin,
@@ -503,33 +504,34 @@ export function V2InvoiceChat() {
   );
   return (
     <section
-      className="mx-auto flex h-[calc(100dvh-13rem)] min-h-[18rem] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-border bg-card shadow-sm md:h-[calc(100dvh-9rem)] md:min-h-[28rem]"
+      className="-m-4 md:-m-6 lg:-m-8 -mb-6 md:-mb-8 flex h-[calc(100dvh-4rem)] flex-col bg-background overflow-hidden relative"
       aria-label="ERP AI assistant"
     >
-      <header className="flex shrink-0 items-center justify-between gap-3 border-b border-border px-4 py-2.5 sm:px-6">
+      <header className="sticky top-0 z-20 flex shrink-0 items-center justify-between gap-3 border-b border-border/40 bg-background/80 backdrop-blur-md px-4 py-2.5 sm:px-8">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <Sparkles className="h-5 w-5" />
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-primary/20 bg-primary/10 text-primary shadow-xs">
+            <Sparkles className="h-4 w-4" />
           </span>
           <div className="min-w-0">
-            <h1 className="text-base font-semibold tracking-tight sm:text-lg">
+            <h1 className="text-sm font-semibold tracking-tight text-foreground sm:text-base">
               AI Assistant
             </h1>
-            <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-              <MapPin className="h-3 w-3 shrink-0" />
-              <span className="truncate">{branchLabel}</span>
-            </p>
-            {assignedBranchId && (!branch || branch === "main") && (
-              <Button
-                variant="link"
-                size="sm"
-                className="h-6 px-0 text-xs"
-                disabled={!canNewChat}
-                onClick={chooseAssignedBranch}
-              >
-                Use assigned branch
-              </Button>
-            )}
+            <div className="flex items-center gap-2 mt-0.5">
+              <p className="flex items-center gap-1 text-[11px] sm:text-xs text-muted-foreground">
+                <MapPin className="h-3 w-3 shrink-0 text-primary/70" />
+                <span className="truncate">{branchLabel}</span>
+              </p>
+              {assignedBranchId && (!branch || branch === "main") && (
+                <button
+                  type="button"
+                  disabled={!canNewChat}
+                  onClick={chooseAssignedBranch}
+                  className="text-[11px] font-medium text-primary hover:underline cursor-pointer disabled:opacity-50"
+                >
+                  Use assigned branch
+                </button>
+              )}
+            </div>
           </div>
         </div>
         <Button
@@ -537,18 +539,19 @@ export function V2InvoiceChat() {
           size="sm"
           disabled={!canNewChat}
           onClick={newChat}
+          className="rounded-xl h-8 px-3 text-xs gap-1.5 border-border/60 hover:bg-card hover:border-primary/40 transition-all font-medium shadow-xs active:scale-95 cursor-pointer"
           title={
             canNewChat
               ? "Start a new conversation"
               : "Resolve the current action before starting a new conversation"
           }
         >
-          <Plus className="h-4 w-4" />
+          <Plus className="h-3.5 w-3.5 text-primary" />
           <span className="hidden sm:inline">New chat</span>
           <span className="sm:hidden">New</span>
         </Button>
       </header>
-      <div className="relative min-h-0 flex-1">
+      <div className="relative min-h-0 flex-1 overflow-hidden">
         <div
           ref={scrollRef}
           onScroll={() => {
@@ -559,13 +562,13 @@ export function V2InvoiceChat() {
               100;
             setShowJump(!nearBottom.current);
           }}
-          className="h-full overflow-y-auto overscroll-contain px-3 py-4 sm:px-6"
+          className="h-full overflow-y-auto overscroll-contain px-4 sm:px-6 scroll-smooth"
         >
-          <div className="mx-auto max-w-4xl space-y-6">
+          <div className="mx-auto w-full max-w-[800px] space-y-6 pt-4 sm:pt-6 pb-28">
             {contextChanged ? (
               <div
                 role="alert"
-                className="rounded-xl border border-[color:var(--warning)]/25 bg-[var(--warning-subtle)] p-4 text-sm"
+                className="rounded-2xl border border-[color:var(--warning)]/25 bg-[var(--warning-subtle)] p-4 text-sm text-[var(--warning)] shadow-xs"
               >
                 Your business or branch changed during an active request. Return
                 to the original business and branch to check its status.
@@ -583,7 +586,7 @@ export function V2InvoiceChat() {
                   aria-label="Conversation"
                   aria-live="polite"
                   aria-relevant="additions"
-                  className="space-y-6"
+                  className="space-y-6 sm:space-y-7"
                 >
                   {messages.map((entry) => (
                     <ChatMessage
@@ -627,15 +630,24 @@ export function V2InvoiceChat() {
                     (entry) =>
                       entry.response?.kind === "CLARIFICATION" &&
                       entry.response.clarificationId === state.clarificationId,
-                  ) && <p className="text-sm">{clarification}</p>}
+                  ) && <p className="text-sm font-medium">{clarification}</p>}
                 {waiting && (
                   <div
                     role="status"
                     aria-live="polite"
-                    className="flex items-center gap-3 text-sm text-muted-foreground"
+                    className="flex items-center gap-3 text-sm text-muted-foreground animate-in fade-in duration-200"
                   >
-                    <Loader2 className="h-4 w-4 animate-spin motion-reduce:animate-none text-primary" />
-                    {statusText}
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-xl border border-primary/25 bg-primary/10 text-primary shadow-xs">
+                      <Bot className="h-4 w-4" />
+                    </span>
+                    <div className="flex items-center gap-2 rounded-2xl border border-border/60 bg-card px-3.5 py-2 shadow-xs">
+                      <div className="flex items-center gap-1">
+                        <span className="h-2 w-2 rounded-full bg-primary/60 animate-bounce" style={{ animationDelay: "0ms" }} />
+                        <span className="h-2 w-2 rounded-full bg-primary/60 animate-bounce" style={{ animationDelay: "150ms" }} />
+                        <span className="h-2 w-2 rounded-full bg-primary/60 animate-bounce" style={{ animationDelay: "300ms" }} />
+                      </div>
+                      <span className="text-xs text-muted-foreground ml-1 font-medium">{statusText}</span>
+                    </div>
                   </div>
                 )}
                 {(error || state.kind === "FAILED") && (
@@ -653,17 +665,18 @@ export function V2InvoiceChat() {
                     variant="outline"
                     disabled={contextChanged || busy}
                     onClick={() => run(() => clientRef.current!.recover())}
+                    className="rounded-xl"
                   >
                     Check request status
                   </Button>
                 )}
                 {responseDetails && (
                   <details className="text-xs text-muted-foreground">
-                    <summary className="flex cursor-pointer list-none items-center gap-1">
+                    <summary className="flex cursor-pointer list-none items-center gap-1 font-medium hover:text-foreground transition-colors">
                       <ChevronDown className="h-3 w-3" />
                       Technical details
                     </summary>
-                    <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-xl bg-muted p-3">
+                    <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-all rounded-xl border border-border/70 bg-card p-3 font-mono text-xs shadow-xs">
                       {responseDetails}
                     </pre>
                   </details>
@@ -672,15 +685,17 @@ export function V2InvoiceChat() {
             )}
           </div>
         </div>
+
+        {/* Floating Jump to Latest Button */}
         {showJump && !contextChanged && (
           <Button
-            variant="secondary"
+            variant="outline"
             size="sm"
-            className="absolute bottom-3 left-1/2 -translate-x-1/2 rounded-full shadow-md"
+            className="absolute bottom-6 left-1/2 -translate-x-1/2 z-30 rounded-full shadow-lg border border-border/80 bg-card hover:bg-card/90 text-foreground px-4 py-2 text-xs font-medium gap-1.5 flex items-center transition-all hover:-translate-y-0.5 active:scale-95 cursor-pointer"
             onClick={scrollToLatest}
           >
-            <ArrowDown className="h-3 w-3" />
-            Jump to latest
+            <ArrowDown className="h-3.5 w-3.5 text-primary" />
+            <span>Jump to latest</span>
           </Button>
         )}
       </div>
