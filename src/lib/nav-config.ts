@@ -39,6 +39,8 @@ import {
   Crown,
   MessageSquare,
   Globe,
+  Send,
+  History,
 } from "lucide-react";
 
 export interface SubnavItem {
@@ -406,11 +408,59 @@ export const navGroups: NavItem[] = [
     ],
   },
   {
-    page: "/sms",
-    icon: MessageSquare,
     labelKey: "SMS",
     labelBn: "এসএমএস",
-    disabled: true,
+    icon: MessageSquare,
+    submenu: [
+      {
+        page: "/sms",
+        icon: MessageSquare,
+        labelKey: "SMS Overview",
+        labelBn: "এসএমএস ওভারভিউ",
+      },
+      {
+        page: "/sms/quick-send",
+        icon: Send,
+        labelKey: "Quick Send",
+        labelBn: "কুইক সেন্ড",
+      },
+      {
+        page: "/sms/group-send",
+        icon: Users,
+        labelKey: "Group Send",
+        labelBn: "গ্রুপ সেন্ড",
+      },
+      {
+        page: "/sms/due-reminder",
+        icon: Bell,
+        labelKey: "Due Reminder",
+        labelBn: "বকেয়া রিমাইন্ডার",
+      },
+      {
+        page: "/sms/sms-groups",
+        icon: UserSquare2,
+        labelKey: "SMS Groups",
+        labelBn: "এসএমএস গ্রুপ",
+      },
+      {
+        page: "/sms/sms-history",
+        icon: History,
+        labelKey: "SMS History",
+        labelBn: "এসএমএস ইতিহাস",
+      },
+      {
+        page: "/sms/sms-packages",
+        icon: Package,
+        labelKey: "SMS Packages",
+        labelBn: "এসএমএস প্যাকেজ",
+      },
+      {
+        page: "/sms/templates",
+        icon: FileText,
+        labelKey: "Templates",
+        labelBn: "টেমপ্লেট",
+      },
+    ],
   },
   {
     page: "/ecommerce",
