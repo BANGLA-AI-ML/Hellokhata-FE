@@ -431,17 +431,18 @@ export const navGroups: NavItem[] = [
         labelBn: "গ্রুপ সেন্ড",
       },
       {
-        page: "/sms/due-reminder",
-        icon: Bell,
-        labelKey: "Due Reminder",
-        labelBn: "বকেয়া রিমাইন্ডার",
-      },
-      {
         page: "/sms/sms-groups",
         icon: UserSquare2,
         labelKey: "SMS Groups",
         labelBn: "এসএমএস গ্রুপ",
       },
+      {
+        page: "/sms/due-reminder",
+        icon: Bell,
+        labelKey: "Due Reminder",
+        labelBn: "বকেয়া রিমাইন্ডার",
+      },
+      
       {
         page: "/sms/sms-history",
         icon: History,
@@ -455,25 +456,24 @@ export const navGroups: NavItem[] = [
         labelBn: "এসএমএস প্যাকেজ",
       },
       {
-        page: "/sms/templates",
+        page: "/sms/sms-templates",
         icon: FileText,
-        labelKey: "Templates",
-        labelBn: "টেমপ্লেট",
+        labelKey: "SMS Templates",
+        labelBn: "এসএমএস টেমপ্লেট",
       },
     ],
+  },
+  {
+    page: "https://chat.hellokhata.com/",
+    icon: Globe,
+    labelKey: "F-commerce",
+    labelBn: "এফ-কমার্স",
   },
   {
     page: "/ecommerce",
     icon: Globe,
     labelKey: "E-commerce",
     labelBn: "ই-কমার্স",
-    disabled: true,
-  },
-  {
-    page: "/fcommerce",
-    icon: Globe,
-    labelKey: "F-commerce",
-    labelBn: "এফ-কমার্স",
     disabled: true,
   },
    {

@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useMemo } from 'react';
-import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { useState, useEffect, useMemo } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   TrendingUp,
   TrendingDown,
@@ -26,7 +26,7 @@ import {
   Landmark,
   Check,
   ChevronRight,
-} from 'lucide-react';
+} from "lucide-react";
 import {
   ResponsiveContainer,
   AreaChart,
@@ -40,9 +40,9 @@ import {
   XAxis,
   YAxis,
   CartesianGrid,
-} from 'recharts';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
+} from "recharts";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -50,35 +50,84 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { useAppTranslation, useCurrency } from '@/hooks/useAppTranslation';
-import { useBranchStore } from '@/stores/branchStore';
-import { cn } from '@/lib/utils';
-import { useDashboardStats } from '@/hooks/api/useDashboard';
-import { useGetWhatDroveSales } from '@/hooks/api/useReports';
-import { useExpenseSummary, useGetExpenseCategories } from '@/hooks/api/useExpense';
-import { useGetItems } from '@/hooks/api/useItems';
+} from "@/components/ui/dropdown-menu";
+import { useAppTranslation, useCurrency } from "@/hooks/useAppTranslation";
+import { useBranchStore } from "@/stores/branchStore";
+import { cn } from "@/lib/utils";
+import { useDashboardStats } from "@/hooks/api/useDashboard";
+import { useGetWhatDroveSales } from "@/hooks/api/useReports";
+import {
+  useExpenseSummary,
+  useGetExpenseCategories,
+} from "@/hooks/api/useExpense";
+import { useGetItems } from "@/hooks/api/useItems";
 
 const STATIC_BRANCHES = [
-  { id: 'main', name: 'Main Branch', code: 'MAIN', isDefault: true, isActive: true },
-  { id: 'branch-2', name: 'Dhanmondi Branch', code: 'DHN', isDefault: false, isActive: true },
-  { id: 'branch-3', name: 'Uttara Outlet', code: 'UTT', isDefault: false, isActive: true },
+  {
+    id: "main",
+    name: "Main Branch",
+    code: "MAIN",
+    isDefault: true,
+    isActive: true,
+  },
+  {
+    id: "branch-2",
+    name: "Dhanmondi Branch",
+    code: "DHN",
+    isDefault: false,
+    isActive: true,
+  },
+  {
+    id: "branch-3",
+    name: "Uttara Outlet",
+    code: "UTT",
+    isDefault: false,
+    isActive: true,
+  },
 ];
 
 // ==========================================
 // MOCK DATA & CONSTANTS
 // ==========================================
 
-type PerformanceTab = 'revenue' | 'profit' | 'expense';
-type PerformancePeriod = 'weekly' | 'monthly' | 'yearly';
-type DateRangeOption = '7d' | '30d' | 'this_month' | 'last_month' | 'this_year';
+type PerformanceTab = "revenue" | "profit" | "expense";
+type PerformancePeriod = "weekly" | "monthly" | "yearly";
+type DateRangeOption = "7d" | "30d" | "this_month" | "last_month" | "this_year";
 
-const dateRangeLabels: Record<DateRangeOption, { en: string; bn: string; rangeTextEn: string; rangeTextBn: string }> = {
-  '7d': { en: 'Last 7 Days', bn: 'গত ৭ দিন', rangeTextEn: 'May 11 – May 18, 2025', rangeTextBn: '১১ মে – ১৮ মে, ২০২৫' },
-  '30d': { en: 'Last 30 Days', bn: 'গত ৩০ দিন', rangeTextEn: 'Apr 18 – May 18, 2025', rangeTextBn: '১৮ এপ্রিল – ১৮ মে, ২০২৫' },
-  'this_month': { en: 'This Month', bn: 'চলতি মাস', rangeTextEn: 'May 01 – May 31, 2025', rangeTextBn: '০১ মে – ৩১ মে, ২০২৫' },
-  'last_month': { en: 'Last Month', bn: 'গত মাস', rangeTextEn: 'Apr 01 – Apr 30, 2025', rangeTextBn: '০১ এপ্রিল – ৩০ এপ্রিল, ২০২৫' },
-  'this_year': { en: 'This Year', bn: 'চলতি বছর', rangeTextEn: 'Jan 01 – Dec 31, 2025', rangeTextBn: '০১ জানু – ৩১ ডিসে, ২০২৫' },
+const dateRangeLabels: Record<
+  DateRangeOption,
+  { en: string; bn: string; rangeTextEn: string; rangeTextBn: string }
+> = {
+  "7d": {
+    en: "Last 7 Days",
+    bn: "গত ৭ দিন",
+    rangeTextEn: "May 11 – May 18, 2025",
+    rangeTextBn: "১১ মে – ১৮ মে, ২০২৫",
+  },
+  "30d": {
+    en: "Last 30 Days",
+    bn: "গত ৩০ দিন",
+    rangeTextEn: "Apr 18 – May 18, 2025",
+    rangeTextBn: "১৮ এপ্রিল – ১৮ মে, ২০২৫",
+  },
+  this_month: {
+    en: "This Month",
+    bn: "চলতি মাস",
+    rangeTextEn: "May 01 – May 31, 2025",
+    rangeTextBn: "০১ মে – ৩১ মে, ২০২৫",
+  },
+  last_month: {
+    en: "Last Month",
+    bn: "গত মাস",
+    rangeTextEn: "Apr 01 – Apr 30, 2025",
+    rangeTextBn: "০১ এপ্রিল – ৩০ এপ্রিল, ২০২৫",
+  },
+  this_year: {
+    en: "This Year",
+    bn: "চলতি বছর",
+    rangeTextEn: "Jan 01 – Dec 31, 2025",
+    rangeTextBn: "০১ জানু – ৩১ ডিসে, ২০২৫",
+  },
 };
 
 // Financial Performance Time-Series Data (mock - currently commented out)
@@ -116,91 +165,89 @@ const performanceData: Record<PerformancePeriod, { date: string; dateBn: string;
 
 // Category Chart Color Palette
 const CATEGORY_COLORS = [
-  '#0FBF9F', // Emerald
-  '#3B82F6', // Blue
-  '#F59E0B', // Amber
-  '#8B5CF6', // Purple
-  '#EC4899', // Pink
-  '#06B6D4', // Cyan
-  '#10B981', // Green
-  '#F43F5E', // Rose
-  '#6366F1', // Indigo
-  '#14B8A6', // Teal
+  "#0FBF9F", // Emerald
+  "#3B82F6", // Blue
+  "#F59E0B", // Amber
+  "#8B5CF6", // Purple
+  "#EC4899", // Pink
+  "#06B6D4", // Cyan
+  "#10B981", // Green
+  "#F43F5E", // Rose
+  "#6366F1", // Indigo
+  "#14B8A6", // Teal
 ];
-
-
 
 // Quick Reports Links (matching active reports from nav-config)
 const quickReports = [
   {
-    id: 'sales-report',
-    title: 'Sales Report',
-    titleBn: 'বিক্রয় রিপোর্ট',
-    subtitle: 'Product wise sales',
-    subtitleBn: 'পণ্যভিত্তিক বিক্রয়',
+    id: "sales-report",
+    title: "Sales Report",
+    titleBn: "বিক্রয় রিপোর্ট",
+    subtitle: "Product wise sales",
+    subtitleBn: "পণ্যভিত্তিক বিক্রয়",
     icon: ShoppingCart,
-    iconColor: 'text-blue-500 bg-blue-500/10 border-blue-500/20',
-    path: '/reports/sales',
+    iconColor: "text-blue-500 bg-blue-500/10 border-blue-500/20",
+    path: "/reports/sales",
   },
   {
-    id: 'purchase-report',
-    title: 'Purchase Reports',
-    titleBn: 'ক্রয় রিপোর্ট',
-    subtitle: 'Supplier purchase history',
-    subtitleBn: 'সরবরাহকারীভিত্তিক ক্রয়',
+    id: "purchase-report",
+    title: "Purchase Reports",
+    titleBn: "ক্রয় রিপোর্ট",
+    subtitle: "Supplier purchase history",
+    subtitleBn: "সরবরাহকারীভিত্তিক ক্রয়",
     icon: Truck,
-    iconColor: 'text-purple-500 bg-purple-500/10 border-purple-500/20',
-    path: '/reports/purchase',
+    iconColor: "text-purple-500 bg-purple-500/10 border-purple-500/20",
+    path: "/reports/purchase",
   },
   {
-    id: 'inventory-report',
-    title: 'Inventory Report',
-    titleBn: 'ইনভেন্টরি রিপোর্ট',
-    subtitle: 'Stock summary & status',
-    subtitleBn: 'স্টকের সামগ্রিক বিবরণ',
+    id: "inventory-report",
+    title: "Inventory Report",
+    titleBn: "ইনভেন্টরি রিপোর্ট",
+    subtitle: "Stock summary & status",
+    subtitleBn: "স্টকের সামগ্রিক বিবরণ",
     icon: Package,
-    iconColor: 'text-amber-500 bg-amber-500/10 border-amber-500/20',
-    path: '/reports/inventory',
+    iconColor: "text-amber-500 bg-amber-500/10 border-amber-500/20",
+    path: "/reports/inventory",
   },
   {
-    id: 'customers-report',
-    title: 'Customers',
-    titleBn: 'কাস্টমার',
-    subtitle: 'Customer ledger & dues',
-    subtitleBn: 'গ্রাহক লেজার ও বকেয়া',
+    id: "customers-report",
+    title: "Customers",
+    titleBn: "কাস্টমার",
+    subtitle: "Customer ledger & dues",
+    subtitleBn: "গ্রাহক লেজার ও বকেয়া",
     icon: Users,
-    iconColor: 'text-emerald-500 bg-emerald-500/10 border-emerald-500/20',
-    path: '/reports/customers',
+    iconColor: "text-emerald-500 bg-emerald-500/10 border-emerald-500/20",
+    path: "/reports/customers",
   },
   {
-    id: 'suppliers-report',
-    title: 'Suppliers',
-    titleBn: 'সরবরাহকারী',
-    subtitle: 'Supplier ledger & payables',
-    subtitleBn: 'সরবরাহকারী লেজার ও দেনা',
+    id: "suppliers-report",
+    title: "Suppliers",
+    titleBn: "সরবরাহকারী",
+    subtitle: "Supplier ledger & payables",
+    subtitleBn: "সরবরাহকারী লেজার ও দেনা",
     icon: Users,
-    iconColor: 'text-indigo-500 bg-indigo-500/10 border-indigo-500/20',
-    path: '/reports/suppliers',
+    iconColor: "text-indigo-500 bg-indigo-500/10 border-indigo-500/20",
+    path: "/reports/suppliers",
   },
   {
-    id: 'income-report',
-    title: 'Income Report',
-    titleBn: 'আয় রিপোর্ট',
-    subtitle: 'Revenue & other income',
-    subtitleBn: 'আয় ও রাজস্ব বিবরণী',
+    id: "income-report",
+    title: "Income Report",
+    titleBn: "আয় রিপোর্ট",
+    subtitle: "Revenue & other income",
+    subtitleBn: "আয় ও রাজস্ব বিবরণী",
     icon: TrendingUp,
-    iconColor: 'text-teal-500 bg-teal-500/10 border-teal-500/20',
-    path: '/reports/income',
+    iconColor: "text-teal-500 bg-teal-500/10 border-teal-500/20",
+    path: "/reports/income",
   },
   {
-    id: 'expense-report',
-    title: 'Expense Report',
-    titleBn: 'ব্যয় রিপোর্ট',
-    subtitle: 'Category wise spend',
-    subtitleBn: 'খাতভিত্তিক খরচ',
+    id: "expense-report",
+    title: "Expense Report",
+    titleBn: "ব্যয় রিপোর্ট",
+    subtitle: "Category wise spend",
+    subtitleBn: "খাতভিত্তিক খরচ",
     icon: TrendingDown,
-    iconColor: 'text-rose-500 bg-rose-500/10 border-rose-500/20',
-    path: '/reports/expense',
+    iconColor: "text-rose-500 bg-rose-500/10 border-rose-500/20",
+    path: "/reports/expense",
   },
 ];
 
@@ -228,14 +275,17 @@ function MiniSparkline({
       const y = height - ((val - min) / range) * (height - 8) - 4;
       return `${x},${y}`;
     })
-    .join(' ');
+    .join(" ");
 
   const areaPoints = `0,${height} ${points} ${width},${height}`;
 
   return (
     <svg
       viewBox={`0 0 ${width} ${height}`}
-      className={cn('w-10 sm:w-[84px] h-4 sm:h-[32px] overflow-visible shrink-0', className)}
+      className={cn(
+        "w-10 sm:w-[84px] h-4 sm:h-[32px] overflow-visible shrink-0",
+        className,
+      )}
     >
       <defs>
         <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
@@ -256,7 +306,6 @@ function MiniSparkline({
   );
 }
 
-
 // ==========================================
 // MAIN COMPONENT
 // ==========================================
@@ -265,14 +314,27 @@ export default function DashboardPage() {
   const router = useRouter();
   const { formatCurrency, formatNumber } = useCurrency();
   const { t, isBangla } = useAppTranslation();
-  const { currentBranchId, setCurrentBranch, viewAllBranches, setViewAllBranches } = useBranchStore();
+  const {
+    currentBranchId,
+    setCurrentBranch,
+    viewAllBranches,
+    setViewAllBranches,
+  } = useBranchStore();
   const branches = STATIC_BRANCHES;
 
   // api data
-  const { data: dashboardStats = { inventory: 0, purchases: 0, revenue: 0, sales: 0 }, isLoading: isLoadingDashboardStats } = useDashboardStats();
-  const { data: whatDroveSales1, isLoading: isLoadingCategories } = useGetWhatDroveSales({ driver: 'categories' });
-  const { data: whatDroveSales2, isLoading: isLoadingTopSelling } = useGetWhatDroveSales({ driver: 'products' });
-  const { data: expenseCategories = [], isLoading: isLoadingExpenseCategories } = useGetExpenseCategories();
+  const {
+    data: dashboardStats = { inventory: 0, purchases: 0, revenue: 0, sales: 0 },
+    isLoading: isLoadingDashboardStats,
+  } = useDashboardStats();
+  const { data: whatDroveSales1, isLoading: isLoadingCategories } =
+    useGetWhatDroveSales({ driver: "categories" });
+  const { data: whatDroveSales2, isLoading: isLoadingTopSelling } =
+    useGetWhatDroveSales({ driver: "products" });
+  const {
+    data: expenseCategories = [],
+    isLoading: isLoadingExpenseCategories,
+  } = useGetExpenseCategories();
   const { data: expenseSummary } = useExpenseSummary();
   const { data: items = [], isLoading: isLoadingItems } = useGetItems();
   const { revenue, sales } = dashboardStats;
@@ -282,24 +344,31 @@ export default function DashboardPage() {
 
   // Prepared Expense Breakdown Data
   const expenseBreakdown = useMemo(() => {
-    if (!expenseCategories || !Array.isArray(expenseCategories) || expenseCategories.length === 0) {
+    if (
+      !expenseCategories ||
+      !Array.isArray(expenseCategories) ||
+      expenseCategories.length === 0
+    ) {
       return [];
     }
-    const hasAmounts = expenseCategories.some((cat: any) => Number(cat.total ?? cat.amount ?? cat.value ?? 0) > 0);
+    const hasAmounts = expenseCategories.some(
+      (cat: any) => Number(cat.total ?? cat.amount ?? cat.value ?? 0) > 0,
+    );
     const totalVal = Number(revenue?.totalExpenses || 0);
 
     return expenseCategories.map((cat: any, index: number) => {
       const rawVal = Number(cat.total ?? cat.amount ?? cat.value ?? 0);
       const val = hasAmounts ? rawVal : 1;
-      const percentage = hasAmounts && totalVal > 0
-        ? Math.round((rawVal / totalVal) * 100)
-        : Math.round(100 / expenseCategories.length);
-      const amountStr = hasAmounts && rawVal > 0 ? formatCurrency(rawVal) : '';
+      const percentage =
+        hasAmounts && totalVal > 0
+          ? Math.round((rawVal / totalVal) * 100)
+          : Math.round(100 / expenseCategories.length);
+      const amountStr = hasAmounts && rawVal > 0 ? formatCurrency(rawVal) : "";
 
       return {
         id: cat.id || `exp-cat-${index}`,
-        name: cat.name || 'Expense',
-        nameBn: cat.nameBn || cat.name || 'ব্যয়',
+        name: cat.name || "Expense",
+        nameBn: cat.nameBn || cat.name || "ব্যয়",
         value: val,
         percentage,
         amount: amountStr,
@@ -311,12 +380,16 @@ export default function DashboardPage() {
 
   // Prepared Category Data for Chart
   const categoryChartData = useMemo(() => {
-    if (!salesCategories || !Array.isArray(salesCategories) || salesCategories.length === 0) {
+    if (
+      !salesCategories ||
+      !Array.isArray(salesCategories) ||
+      salesCategories.length === 0
+    ) {
       return [];
     }
     return salesCategories.map((cat: any, index: number) => ({
       id: cat.id || `cat-${index}`,
-      name: cat.name || (isBangla ? 'অন্যান্য' : 'Other'),
+      name: cat.name || (isBangla ? "অন্যান্য" : "Other"),
       value: Number(cat.share) || 0,
       share: cat.share,
       formattedShare: cat.formattedShare || `${cat.share}%`,
@@ -328,7 +401,10 @@ export default function DashboardPage() {
   }, [salesCategories, formatCurrency, isBangla]);
 
   const totalCategorySales = useMemo(() => {
-    return salesCategories.reduce((acc: number, curr: any) => acc + (Number(curr.totalSales) || 0), 0);
+    return salesCategories.reduce(
+      (acc: number, curr: any) => acc + (Number(curr.totalSales) || 0),
+      0,
+    );
   }, [salesCategories]);
 
   // Prepared Stock Status Metrics from real items
@@ -342,7 +418,8 @@ export default function DashboardPage() {
     for (const item of list) {
       const stock = Number(item.currentStock) || 0;
       const minStock = Number(item.minStock) || 0;
-      const isLow = Boolean(item.isLowStock) || (minStock > 0 && stock <= minStock);
+      const isLow =
+        Boolean(item.isLowStock) || (minStock > 0 && stock <= minStock);
 
       if (stock <= 0) {
         outOfStockCount++;
@@ -366,9 +443,11 @@ export default function DashboardPage() {
     };
   }, [items]);
   // State
-  const [dateRange, setDateRange] = useState<DateRangeOption>('7d');
-  const [activePerformanceTab, setActivePerformanceTab] = useState<PerformanceTab>('revenue');
-  const [performancePeriod, setPerformancePeriod] = useState<PerformancePeriod>('weekly');
+  const [dateRange, setDateRange] = useState<DateRangeOption>("7d");
+  const [activePerformanceTab, setActivePerformanceTab] =
+    useState<PerformanceTab>("revenue");
+  const [performancePeriod, setPerformancePeriod] =
+    useState<PerformancePeriod>("weekly");
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -382,13 +461,13 @@ export default function DashboardPage() {
   // Active chart color based on active tab
   const activeTabColor = useMemo(() => {
     switch (activePerformanceTab) {
-      case 'profit':
-        return '#0FBF9F'; // Emerald
-      case 'expense':
-        return '#F43F5E'; // Rose
-      case 'revenue':
+      case "profit":
+        return "#0FBF9F"; // Emerald
+      case "expense":
+        return "#F43F5E"; // Rose
+      case "revenue":
       default:
-        return '#0FBF9F'; // Primary Emerald
+        return "#0FBF9F"; // Primary Emerald
     }
   }, [activePerformanceTab]);
 
@@ -396,25 +475,25 @@ export default function DashboardPage() {
   const financialPerformanceData = useMemo(() => {
     return [
       {
-        key: 'revenue',
-        name: isBangla ? 'মোট আয়' : 'Revenue',
+        key: "revenue",
+        name: isBangla ? "মোট আয়" : "Revenue",
         value: Number(revenue?.totalRevenue) || 0,
         amount: formatCurrency(revenue?.totalRevenue || 0),
-        color: '#0FBF9F',
+        color: "#0FBF9F",
       },
       {
-        key: 'expense',
-        name: isBangla ? 'মোট ব্যয়' : 'Expense',
+        key: "expense",
+        name: isBangla ? "মোট ব্যয়" : "Expense",
         value: Number(revenue?.totalExpenses) || 0,
         amount: formatCurrency(revenue?.totalExpenses || 0),
-        color: '#F43F5E',
+        color: "#F43F5E",
       },
       {
-        key: 'profit',
-        name: isBangla ? 'নিট লাভ' : 'Net Profit',
+        key: "profit",
+        name: isBangla ? "নিট লাভ" : "Net Profit",
         value: Number(revenue?.netProfit) || 0,
         amount: formatCurrency(revenue?.netProfit || 0),
-        color: '#14B8A6',
+        color: "#14B8A6",
       },
     ];
   }, [revenue, isBangla, formatCurrency]);
@@ -439,11 +518,13 @@ export default function DashboardPage() {
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-xl sm:text-3xl font-bold tracking-tight text-foreground">
-                {isBangla ? 'ড্যাশবোর্ড' : 'Dashboard'}
+                {isBangla ? "ড্যাশবোর্ড" : "Dashboard"}
               </h1>
             </div>
             <p className="text-[11px] sm:text-sm text-muted-foreground mt-0.5">
-              {isBangla ? 'এক নজরে ব্যবসার গুরুত্বপূর্ণ তথ্য ও বিশ্লেষণ' : 'Business insights at a glance'}
+              {isBangla
+                ? "এক নজরে ব্যবসার গুরুত্বপূর্ণ তথ্য ও বিশ্লেষণ"
+                : "Business insights at a glance"}
             </p>
           </div>
         </div>
@@ -566,7 +647,7 @@ export default function DashboardPage() {
                 <BarChart3 className="w-3.5 h-3.5 sm:w-4.5 sm:h-4.5" />
               </div>
               <p className="text-[11px] sm:text-xs font-medium text-muted-foreground truncate">
-                {isBangla ? 'মোট আয়' : 'Total Revenue'}
+                {isBangla ? "মোট আয়" : "Total Revenue"}
               </p>
             </div>
             {/* <span className="inline-flex items-center gap-0.5 text-[10px] sm:text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 shrink-0">
@@ -578,7 +659,12 @@ export default function DashboardPage() {
             <h3 className="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-foreground font-mono truncate leading-none">
               {formatCurrency(revenue?.totalRevenue || 0)}
             </h3>
-            <MiniSparkline data={[40, 52, 48, 65, 58, 80, 95]} color="#0FBF9F" gradientId="grad-revenue" className="w-10 h-4 sm:w-[84px] sm:h-[30px]" />
+            <MiniSparkline
+              data={[40, 52, 48, 65, 58, 80, 95]}
+              color="#0FBF9F"
+              gradientId="grad-revenue"
+              className="w-10 h-4 sm:w-[84px] sm:h-[30px]"
+            />
           </div>
         </div>
 
@@ -590,7 +676,7 @@ export default function DashboardPage() {
                 <Receipt className="w-3.5 h-3.5 sm:w-4.5 sm:h-4.5" />
               </div>
               <p className="text-[11px] sm:text-xs font-medium text-muted-foreground truncate">
-                {isBangla ? 'মোট ব্যয়' : 'Total Expense'}
+                {isBangla ? "মোট ব্যয়" : "Total Expense"}
               </p>
             </div>
             {/* <span className="inline-flex items-center gap-0.5 text-[10px] sm:text-[11px] font-semibold text-rose-600 dark:text-rose-400 shrink-0">
@@ -602,7 +688,12 @@ export default function DashboardPage() {
             <h3 className="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-foreground font-mono truncate leading-none">
               {formatCurrency(toalExpense || 0)}
             </h3>
-            <MiniSparkline data={[70, 65, 55, 60, 50, 48, 42]} color="#F43F5E" gradientId="grad-expense" className="w-10 h-4 sm:w-[84px] sm:h-[30px]" />
+            <MiniSparkline
+              data={[70, 65, 55, 60, 50, 48, 42]}
+              color="#F43F5E"
+              gradientId="grad-expense"
+              className="w-10 h-4 sm:w-[84px] sm:h-[30px]"
+            />
           </div>
         </div>
 
@@ -614,7 +705,7 @@ export default function DashboardPage() {
                 <TrendingUp className="w-3.5 h-3.5 sm:w-4.5 sm:h-4.5" />
               </div>
               <p className="text-[11px] sm:text-xs font-medium text-muted-foreground truncate">
-                {isBangla ? 'মোট লাভ' : 'Total Profit'}
+                {isBangla ? "মোট লাভ" : "Total Profit"}
               </p>
             </div>
             {/* <span className="inline-flex items-center gap-0.5 text-[10px] sm:text-[11px] font-semibold text-teal-600 dark:text-teal-400 shrink-0">
@@ -626,7 +717,12 @@ export default function DashboardPage() {
             <h3 className="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-foreground font-mono truncate leading-none">
               {formatCurrency(sales?.totalProfit || 0)}
             </h3>
-            <MiniSparkline data={[30, 42, 38, 55, 62, 75, 88]} color="#14B8A6" gradientId="grad-profit" className="w-10 h-4 sm:w-[84px] sm:h-[30px]" />
+            <MiniSparkline
+              data={[30, 42, 38, 55, 62, 75, 88]}
+              color="#14B8A6"
+              gradientId="grad-profit"
+              className="w-10 h-4 sm:w-[84px] sm:h-[30px]"
+            />
           </div>
         </div>
 
@@ -638,7 +734,7 @@ export default function DashboardPage() {
                 <ShoppingCart className="w-3.5 h-3.5 sm:w-4.5 sm:h-4.5" />
               </div>
               <p className="text-[11px] sm:text-xs font-medium text-muted-foreground truncate">
-                {isBangla ? 'বিক্রয় অর্ডার' : 'Sales Orders'}
+                {isBangla ? "বিক্রয় অর্ডার" : "Sales Orders"}
               </p>
             </div>
             {/* <span className="inline-flex items-center gap-0.5 text-[10px] sm:text-[11px] font-semibold text-blue-600 dark:text-blue-400 shrink-0">
@@ -650,7 +746,12 @@ export default function DashboardPage() {
             <h3 className="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-foreground font-mono truncate leading-none">
               {formatCurrency(sales?.totalSales)}
             </h3>
-            <MiniSparkline data={[45, 48, 55, 62, 58, 70, 85]} color="#3B82F6" gradientId="grad-orders" className="w-10 h-4 sm:w-[84px] sm:h-[30px]" />
+            <MiniSparkline
+              data={[45, 48, 55, 62, 58, 70, 85]}
+              color="#3B82F6"
+              gradientId="grad-orders"
+              className="w-10 h-4 sm:w-[84px] sm:h-[30px]"
+            />
           </div>
         </div>
       </div>
@@ -666,44 +767,44 @@ export default function DashboardPage() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-4">
               <div>
                 <h2 className="text-base font-bold text-foreground tracking-tight">
-                  {isBangla ? 'আর্থিক পারফরম্যান্স' : 'Financial Performance'}
+                  {isBangla ? "আর্থিক পারফরম্যান্স" : "Financial Performance"}
                 </h2>
               </div>
               <div className="flex items-center gap-2">
                 {/* Metric Tabs */}
                 <div className="flex items-center bg-muted/60 p-0.5 rounded-lg border border-border text-xs">
                   <button
-                    onClick={() => setActivePerformanceTab('revenue')}
+                    onClick={() => setActivePerformanceTab("revenue")}
                     className={cn(
-                      'px-2.5 py-1 rounded-md font-medium transition-all',
-                      activePerformanceTab === 'revenue'
-                        ? 'bg-card text-emerald-600 dark:text-emerald-400 shadow-xs font-semibold'
-                        : 'text-muted-foreground hover:text-foreground'
+                      "px-2.5 py-1 rounded-md font-medium transition-all",
+                      activePerformanceTab === "revenue"
+                        ? "bg-card text-emerald-600 dark:text-emerald-400 shadow-xs font-semibold"
+                        : "text-muted-foreground hover:text-foreground",
                     )}
                   >
-                    {isBangla ? 'আয়' : 'Revenue'}
+                    {isBangla ? "আয়" : "Revenue"}
                   </button>
                   <button
-                    onClick={() => setActivePerformanceTab('profit')}
+                    onClick={() => setActivePerformanceTab("profit")}
                     className={cn(
-                      'px-2.5 py-1 rounded-md font-medium transition-all',
-                      activePerformanceTab === 'profit'
-                        ? 'bg-card text-emerald-600 dark:text-emerald-400 shadow-xs font-semibold'
-                        : 'text-muted-foreground hover:text-foreground'
+                      "px-2.5 py-1 rounded-md font-medium transition-all",
+                      activePerformanceTab === "profit"
+                        ? "bg-card text-emerald-600 dark:text-emerald-400 shadow-xs font-semibold"
+                        : "text-muted-foreground hover:text-foreground",
                     )}
                   >
-                    {isBangla ? 'লাভ' : 'Profit'}
+                    {isBangla ? "লাভ" : "Profit"}
                   </button>
                   <button
-                    onClick={() => setActivePerformanceTab('expense')}
+                    onClick={() => setActivePerformanceTab("expense")}
                     className={cn(
-                      'px-2.5 py-1 rounded-md font-medium transition-all',
-                      activePerformanceTab === 'expense'
-                        ? 'bg-card text-rose-600 dark:text-rose-400 shadow-xs font-semibold'
-                        : 'text-muted-foreground hover:text-foreground'
+                      "px-2.5 py-1 rounded-md font-medium transition-all",
+                      activePerformanceTab === "expense"
+                        ? "bg-card text-rose-600 dark:text-rose-400 shadow-xs font-semibold"
+                        : "text-muted-foreground hover:text-foreground",
                     )}
                   >
-                    {isBangla ? 'ব্যয়' : 'Expense'}
+                    {isBangla ? "ব্যয়" : "Expense"}
                   </button>
                 </div>
 
@@ -736,19 +837,25 @@ export default function DashboardPage() {
             <div className="flex items-baseline gap-2 mb-2">
               <span className="text-xl sm:text-2xl font-bold font-mono tracking-tight text-foreground">
                 {formatCurrency(
-                  activePerformanceTab === 'revenue'
-                    ? (revenue?.totalRevenue || 0)
-                    : activePerformanceTab === 'expense'
-                      ? (revenue?.totalExpenses || 0)
-                      : (revenue?.netProfit || 0)
+                  activePerformanceTab === "revenue"
+                    ? revenue?.totalRevenue || 0
+                    : activePerformanceTab === "expense"
+                      ? revenue?.totalExpenses || 0
+                      : revenue?.netProfit || 0,
                 )}
               </span>
               <span className="text-xs font-medium text-muted-foreground">
-                {activePerformanceTab === 'revenue'
-                  ? (isBangla ? 'মোট আয়' : 'Total Revenue')
-                  : activePerformanceTab === 'expense'
-                    ? (isBangla ? 'মোট ব্যয়' : 'Total Expense')
-                    : (isBangla ? 'নিট লাভ' : 'Net Profit')}
+                {activePerformanceTab === "revenue"
+                  ? isBangla
+                    ? "মোট আয়"
+                    : "Total Revenue"
+                  : activePerformanceTab === "expense"
+                    ? isBangla
+                      ? "মোট ব্যয়"
+                      : "Total Expense"
+                    : isBangla
+                      ? "নিট লাভ"
+                      : "Net Profit"}
               </span>
             </div>
 
@@ -758,85 +865,140 @@ export default function DashboardPage() {
                 <div className="w-full h-full flex items-center justify-center">
                   <div className="w-7 h-7 rounded-full border-2 border-primary border-t-transparent animate-spin" />
                 </div>
-              ) : mounted && (
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart
-                    data={financialPerformanceData}
-                    margin={{ top: 12, right: 10, left: -15, bottom: 0 }}
-                  >
-                    <defs>
-                      <linearGradient id="barGradRevenue" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#0FBF9F" stopOpacity={0.9} />
-                        <stop offset="100%" stopColor="#0FBF9F" stopOpacity={0.4} />
-                      </linearGradient>
-                      <linearGradient id="barGradExpense" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#F43F5E" stopOpacity={0.9} />
-                        <stop offset="100%" stopColor="#F43F5E" stopOpacity={0.4} />
-                      </linearGradient>
-                      <linearGradient id="barGradProfit" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#14B8A6" stopOpacity={0.9} />
-                        <stop offset="100%" stopColor="#14B8A6" stopOpacity={0.4} />
-                      </linearGradient>
-                    </defs>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--border)" opacity={0.6} />
-                    <XAxis
-                      dataKey="name"
-                      tickLine={false}
-                      axisLine={false}
-                      tick={{ fill: 'var(--muted-foreground)', fontSize: 11 }}
-                      dy={8}
-                    />
-                    <YAxis
-                      tickLine={false}
-                      axisLine={false}
-                      tick={{ fill: 'var(--muted-foreground)', fontSize: 10 }}
-                      tickFormatter={(val) => {
-                        if (val >= 100000) return `৳${(val / 100000).toFixed(1)}L`;
-                        if (val >= 1000) return `৳${(val / 1000).toFixed(0)}k`;
-                        return `৳${val}`;
-                      }}
-                    />
-                    <Tooltip
-                      cursor={{ fill: 'var(--muted)', opacity: 0.15 }}
-                      formatter={(val: any, name: any, item: any) => [
-                        formatCurrency(val),
-                        item.payload.name,
-                      ]}
-                      contentStyle={{
-                        backgroundColor: 'var(--card)',
-                        borderColor: 'var(--border)',
-                        borderRadius: '12px',
-                        fontSize: '12px',
-                      }}
-                    />
-                    <Bar
-                      dataKey="value"
-                      radius={[8, 8, 0, 0]}
-                      maxBarSize={52}
+              ) : (
+                mounted && (
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart
+                      data={financialPerformanceData}
+                      margin={{ top: 12, right: 10, left: -15, bottom: 0 }}
                     >
-                      {financialPerformanceData.map((entry) => {
-                        const isSelected = activePerformanceTab === entry.key;
-                        const gradId =
-                          entry.key === 'revenue'
-                            ? 'url(#barGradRevenue)'
-                            : entry.key === 'expense'
-                              ? 'url(#barGradExpense)'
-                              : 'url(#barGradProfit)';
-                        return (
-                          <Cell
-                            key={entry.key}
-                            fill={gradId}
-                            stroke={entry.color}
-                            strokeWidth={isSelected ? 2 : 1}
-                            opacity={isSelected ? 1 : 0.6}
-                            className="cursor-pointer transition-all duration-200"
-                            onClick={() => setActivePerformanceTab(entry.key as PerformanceTab)}
+                      <defs>
+                        <linearGradient
+                          id="barGradRevenue"
+                          x1="0"
+                          y1="0"
+                          x2="0"
+                          y2="1"
+                        >
+                          <stop
+                            offset="0%"
+                            stopColor="#0FBF9F"
+                            stopOpacity={0.9}
                           />
-                        );
-                      })}
-                    </Bar>
-                  </BarChart>
-                </ResponsiveContainer>
+                          <stop
+                            offset="100%"
+                            stopColor="#0FBF9F"
+                            stopOpacity={0.4}
+                          />
+                        </linearGradient>
+                        <linearGradient
+                          id="barGradExpense"
+                          x1="0"
+                          y1="0"
+                          x2="0"
+                          y2="1"
+                        >
+                          <stop
+                            offset="0%"
+                            stopColor="#F43F5E"
+                            stopOpacity={0.9}
+                          />
+                          <stop
+                            offset="100%"
+                            stopColor="#F43F5E"
+                            stopOpacity={0.4}
+                          />
+                        </linearGradient>
+                        <linearGradient
+                          id="barGradProfit"
+                          x1="0"
+                          y1="0"
+                          x2="0"
+                          y2="1"
+                        >
+                          <stop
+                            offset="0%"
+                            stopColor="#14B8A6"
+                            stopOpacity={0.9}
+                          />
+                          <stop
+                            offset="100%"
+                            stopColor="#14B8A6"
+                            stopOpacity={0.4}
+                          />
+                        </linearGradient>
+                      </defs>
+                      <CartesianGrid
+                        strokeDasharray="3 3"
+                        vertical={false}
+                        stroke="var(--border)"
+                        opacity={0.6}
+                      />
+                      <XAxis
+                        dataKey="name"
+                        tickLine={false}
+                        axisLine={false}
+                        tick={{ fill: "var(--muted-foreground)", fontSize: 11 }}
+                        dy={8}
+                      />
+                      <YAxis
+                        tickLine={false}
+                        axisLine={false}
+                        tick={{ fill: "var(--muted-foreground)", fontSize: 10 }}
+                        tickFormatter={(val) => {
+                          if (val >= 100000)
+                            return `৳${(val / 100000).toFixed(1)}L`;
+                          if (val >= 1000)
+                            return `৳${(val / 1000).toFixed(0)}k`;
+                          return `৳${val}`;
+                        }}
+                      />
+                      <Tooltip
+                        cursor={{ fill: "var(--muted)", opacity: 0.15 }}
+                        formatter={(val: any, name: any, item: any) => [
+                          formatCurrency(val),
+                          item.payload.name,
+                        ]}
+                        contentStyle={{
+                          backgroundColor: "var(--card)",
+                          borderColor: "var(--border)",
+                          borderRadius: "12px",
+                          fontSize: "12px",
+                        }}
+                      />
+                      <Bar
+                        dataKey="value"
+                        radius={[8, 8, 0, 0]}
+                        maxBarSize={52}
+                      >
+                        {financialPerformanceData.map((entry) => {
+                          const isSelected = activePerformanceTab === entry.key;
+                          const gradId =
+                            entry.key === "revenue"
+                              ? "url(#barGradRevenue)"
+                              : entry.key === "expense"
+                                ? "url(#barGradExpense)"
+                                : "url(#barGradProfit)";
+                          return (
+                            <Cell
+                              key={entry.key}
+                              fill={gradId}
+                              stroke={entry.color}
+                              strokeWidth={isSelected ? 2 : 1}
+                              opacity={isSelected ? 1 : 0.6}
+                              className="cursor-pointer transition-all duration-200"
+                              onClick={() =>
+                                setActivePerformanceTab(
+                                  entry.key as PerformanceTab,
+                                )
+                              }
+                            />
+                          );
+                        })}
+                      </Bar>
+                    </BarChart>
+                  </ResponsiveContainer>
+                )
               )}
             </div>
           </div>
@@ -847,15 +1009,19 @@ export default function DashboardPage() {
               <TrendingUp className="w-3.5 h-3.5" />
               <span>
                 {revenue?.totalRevenue > 0
-                  ? `${(((revenue?.netProfit || 0) / revenue?.totalRevenue) * 100).toFixed(1)}% ${isBangla ? 'মার্জিন' : 'Net Margin'}`
-                  : (isBangla ? 'আর্থিক বিবরণী' : 'Financial Performance')}
+                  ? `${(((revenue?.netProfit || 0) / revenue?.totalRevenue) * 100).toFixed(1)}% ${isBangla ? "মার্জিন" : "Net Margin"}`
+                  : isBangla
+                    ? "আর্থিক বিবরণী"
+                    : "Financial Performance"}
               </span>
             </span>
             <Link
               href="/reports/finance"
               className="text-muted-foreground hover:text-emerald-600 dark:hover:text-emerald-400 font-medium inline-flex items-center gap-1 transition-colors group"
             >
-              <span>{isBangla ? 'বিস্তারিত রিপোর্ট দেখুন' : 'View Detailed Report'}</span>
+              <span>
+                {isBangla ? "বিস্তারিত রিপোর্ট দেখুন" : "View Detailed Report"}
+              </span>
               <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
             </Link>
           </div>
@@ -866,7 +1032,7 @@ export default function DashboardPage() {
           <div>
             <div className="flex items-center justify-between mb-2">
               <h2 className="text-base font-bold text-foreground tracking-tight">
-                {isBangla ? 'ক্যাটাগরি অনুযায়ী বিক্রয়' : 'Sales by Category'}
+                {isBangla ? "ক্যাটাগরি অনুযায়ী বিক্রয়" : "Sales by Category"}
               </h2>
             </div>
 
@@ -880,7 +1046,9 @@ export default function DashboardPage() {
                 <div className="w-full h-full flex flex-col items-center justify-center text-center p-3">
                   <BarChart3 className="w-8 h-8 text-muted-foreground/30 mb-1" />
                   <p className="text-xs text-muted-foreground">
-                    {isBangla ? 'কোনো ক্যাটাগরির বিক্রয়ের তথ্য নেই' : 'No category sales data'}
+                    {isBangla
+                      ? "কোনো ক্যাটাগরির বিক্রয়ের তথ্য নেই"
+                      : "No category sales data"}
                   </p>
                 </div>
               ) : (
@@ -908,10 +1076,10 @@ export default function DashboardPage() {
                             item.payload.name || name,
                           ]}
                           contentStyle={{
-                            backgroundColor: 'var(--card)',
-                            borderColor: 'var(--border)',
-                            borderRadius: '12px',
-                            fontSize: '12px',
+                            backgroundColor: "var(--card)",
+                            borderColor: "var(--border)",
+                            borderRadius: "12px",
+                            fontSize: "12px",
                           }}
                         />
                       </PieChart>
@@ -923,7 +1091,7 @@ export default function DashboardPage() {
                       {formatCurrency(totalCategorySales || 0)}
                     </span>
                     <span className="text-[10px] text-muted-foreground font-medium">
-                      {isBangla ? 'মোট বিক্রয়' : 'Total Sales'}
+                      {isBangla ? "মোট বিক্রয়" : "Total Sales"}
                     </span>
                   </div>
                 </>
@@ -934,19 +1102,32 @@ export default function DashboardPage() {
             <div className="space-y-2 mt-3 pt-3 border-t border-border/50 max-h-48 overflow-y-auto pr-1">
               {categoryChartData.length === 0 ? (
                 <p className="text-xs text-muted-foreground text-center py-2">
-                  {isBangla ? 'কোনো ক্যাটাগরি পাওয়া যায়নি' : 'No categories found'}
+                  {isBangla
+                    ? "কোনো ক্যাটাগরি পাওয়া যায়নি"
+                    : "No categories found"}
                 </p>
               ) : (
                 categoryChartData.map((cat) => (
-                  <div key={cat.id} className="flex items-center justify-between text-xs">
+                  <div
+                    key={cat.id}
+                    className="flex items-center justify-between text-xs"
+                  >
                     <div className="flex items-center gap-2 min-w-0 pr-2">
-                      <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: cat.color }} />
-                      <span className="text-foreground font-medium truncate" title={cat.name}>
+                      <span
+                        className="w-2.5 h-2.5 rounded-full shrink-0"
+                        style={{ backgroundColor: cat.color }}
+                      />
+                      <span
+                        className="text-foreground font-medium truncate"
+                        title={cat.name}
+                      >
                         {cat.name}
                       </span>
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
-                      <span className="text-muted-foreground font-mono text-[11px]">{cat.amount}</span>
+                      <span className="text-muted-foreground font-mono text-[11px]">
+                        {cat.amount}
+                      </span>
                       <span className="font-semibold text-foreground font-mono w-12 text-right">
                         {cat.formattedShare}
                       </span>
@@ -966,7 +1147,7 @@ export default function DashboardPage() {
                 <Zap className="w-4 h-4" />
               </div>
               <h2 className="text-base font-bold text-foreground tracking-tight">
-                {isBangla ? 'কুইক রিপোর্টস' : 'Quick Reports'}
+                {isBangla ? "কুইক রিপোর্টস" : "Quick Reports"}
               </h2>
             </div>
 
@@ -982,8 +1163,8 @@ export default function DashboardPage() {
                     <div className="flex items-center gap-3">
                       <div
                         className={cn(
-                          'w-8 h-8 rounded-lg flex items-center justify-center border shrink-0',
-                          report.iconColor
+                          "w-8 h-8 rounded-lg flex items-center justify-center border shrink-0",
+                          report.iconColor,
                         )}
                       >
                         <IconComp className="w-4 h-4" />
@@ -1017,14 +1198,14 @@ export default function DashboardPage() {
               <div className="flex items-center gap-2">
                 <span className="text-base">🏆</span>
                 <h3 className="text-sm font-bold text-foreground tracking-tight">
-                  {isBangla ? 'শীর্ষ বিক্রীত পণ্য' : 'Top Selling Products'}
+                  {isBangla ? "শীর্ষ বিক্রীত পণ্য" : "Top Selling Products"}
                 </h3>
               </div>
               <Link
                 href="/reports/sales"
                 className="text-xs text-primary hover:underline font-medium"
               >
-                {isBangla ? 'সব দেখুন' : 'View All'}
+                {isBangla ? "সব দেখুন" : "View All"}
               </Link>
             </div>
 
@@ -1042,7 +1223,9 @@ export default function DashboardPage() {
               </div>
             ) : topSelling.length === 0 ? (
               <div className="py-8 text-center text-xs text-muted-foreground">
-                {isBangla ? 'কোনো পণ্য বিক্রয়ের তথ্য পাওয়া যায়নি' : 'No top selling products found'}
+                {isBangla
+                  ? "কোনো পণ্য বিক্রয়ের তথ্য পাওয়া যায়নি"
+                  : "No top selling products found"}
               </div>
             ) : (
               <div className="space-y-3.5">
@@ -1058,7 +1241,8 @@ export default function DashboardPage() {
                               alt={prod.name}
                               className="w-7 h-7 rounded-md object-cover border border-border/60 shrink-0 bg-muted"
                               onError={(e) => {
-                                (e.target as HTMLElement).style.display = 'none';
+                                (e.target as HTMLElement).style.display =
+                                  "none";
                               }}
                             />
                           ) : (
@@ -1067,7 +1251,10 @@ export default function DashboardPage() {
                             </span>
                           )}
                           <div className="min-w-0 flex-1">
-                            <span className="font-medium text-foreground truncate block leading-snug" title={prod.name}>
+                            <span
+                              className="font-medium text-foreground truncate block leading-snug"
+                              title={prod.name}
+                            >
                               {prod.name}
                             </span>
                             {prod.subtitle && (
@@ -1091,7 +1278,9 @@ export default function DashboardPage() {
                       <div className="w-full bg-muted/60 h-2 rounded-full overflow-hidden">
                         <div
                           className="bg-emerald-500 h-full rounded-full transition-all duration-500"
-                          style={{ width: `${Math.min(Math.max(shareVal, 0), 100)}%` }}
+                          style={{
+                            width: `${Math.min(Math.max(shareVal, 0), 100)}%`,
+                          }}
                         />
                       </div>
                     </div>
@@ -1108,7 +1297,7 @@ export default function DashboardPage() {
             <div className="flex items-center gap-2 mb-2">
               <Receipt className="w-4 h-4 text-rose-500" />
               <h3 className="text-sm font-bold text-foreground tracking-tight">
-                {isBangla ? 'ব্যয়ের বিভাজন' : 'Expense Breakdown'}
+                {isBangla ? "ব্যয়ের বিভাজন" : "Expense Breakdown"}
               </h3>
             </div>
 
@@ -1122,7 +1311,9 @@ export default function DashboardPage() {
                 <div className="w-full h-full flex flex-col items-center justify-center text-center p-3">
                   <Receipt className="w-8 h-8 text-muted-foreground/30 mb-1" />
                   <p className="text-xs text-muted-foreground">
-                    {isBangla ? 'কোনো ব্যয়ের ক্যাটাগরি নেই' : 'No expense categories'}
+                    {isBangla
+                      ? "কোনো ব্যয়ের ক্যাটাগরি নেই"
+                      : "No expense categories"}
                   </p>
                 </div>
               ) : (
@@ -1146,14 +1337,16 @@ export default function DashboardPage() {
                         </Pie>
                         <Tooltip
                           formatter={(val: any, name: any, item: any) => [
-                            item.payload.amount ? `${item.payload.percentage}% (${item.payload.amount})` : `${item.payload.percentage}%`,
+                            item.payload.amount
+                              ? `${item.payload.percentage}% (${item.payload.amount})`
+                              : `${item.payload.percentage}%`,
                             isBangla ? item.payload.nameBn : item.payload.name,
                           ]}
                           contentStyle={{
-                            backgroundColor: 'var(--card)',
-                            borderColor: 'var(--border)',
-                            borderRadius: '12px',
-                            fontSize: '12px',
+                            backgroundColor: "var(--card)",
+                            borderColor: "var(--border)",
+                            borderRadius: "12px",
+                            fontSize: "12px",
                           }}
                         />
                       </PieChart>
@@ -1165,7 +1358,7 @@ export default function DashboardPage() {
                       {formatCurrency(toalExpense || 0)}
                     </span>
                     <span className="text-[9px] text-muted-foreground font-medium">
-                      {isBangla ? 'মোট ব্যয়' : 'Total Expense'}
+                      {isBangla ? "মোট ব্যয়" : "Total Expense"}
                     </span>
                   </div>
                 </>
@@ -1175,10 +1368,19 @@ export default function DashboardPage() {
             {/* Legend */}
             <div className="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-border/50 max-h-40 overflow-y-auto pr-1">
               {expenseBreakdown.map((item) => (
-                <div key={item.id} className="flex items-center justify-between text-[11px] p-1.5 rounded-lg bg-muted/30">
+                <div
+                  key={item.id}
+                  className="flex items-center justify-between text-[11px] p-1.5 rounded-lg bg-muted/30"
+                >
                   <div className="flex items-center gap-1.5 min-w-0 pr-1">
-                    <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: item.color }} />
-                    <span className="text-muted-foreground truncate" title={isBangla ? item.nameBn : item.name}>
+                    <span
+                      className="w-2 h-2 rounded-full shrink-0"
+                      style={{ backgroundColor: item.color }}
+                    />
+                    <span
+                      className="text-muted-foreground truncate"
+                      title={isBangla ? item.nameBn : item.name}
+                    >
                       {isBangla ? item.nameBn : item.name}
                     </span>
                   </div>
@@ -1197,16 +1399,19 @@ export default function DashboardPage() {
             <div className="flex items-center gap-2 mb-3">
               <Package className="w-4 h-4 text-amber-500" />
               <h3 className="text-xs font-bold text-foreground uppercase tracking-wider">
-                {isBangla ? 'স্টক অবস্থা' : 'Stock Status'}
+                {isBangla ? "স্টক অবস্থা" : "Stock Status"}
               </h3>
             </div>
             <div className="space-y-2.5 text-xs">
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground flex items-center gap-1.5">
                   <AlertTriangle className="w-3.5 h-3.5 text-amber-500" />
-                  {isBangla ? 'লো স্টক' : 'Low Stock'}
+                  {isBangla ? "লো স্টক" : "Low Stock"}
                 </span>
-                <Badge variant="outline" className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 font-bold px-2 py-0.5 text-xs">
+                <Badge
+                  variant="outline"
+                  className="bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20 font-bold px-2 py-0.5 text-xs"
+                >
                   {isLoadingItems ? (
                     <span className="w-4 h-3 bg-amber-500/20 animate-pulse rounded inline-block" />
                   ) : (
@@ -1217,9 +1422,12 @@ export default function DashboardPage() {
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground flex items-center gap-1.5">
                   <AlertTriangle className="w-3.5 h-3.5 text-rose-500" />
-                  {isBangla ? 'আউট অফ স্টক' : 'Out of Stock'}
+                  {isBangla ? "আউট অফ স্টক" : "Out of Stock"}
                 </span>
-                <Badge variant="outline" className="bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20 font-bold px-2 py-0.5 text-xs">
+                <Badge
+                  variant="outline"
+                  className="bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20 font-bold px-2 py-0.5 text-xs"
+                >
                   {isLoadingItems ? (
                     <span className="w-4 h-3 bg-rose-500/20 animate-pulse rounded inline-block" />
                   ) : (
@@ -1228,7 +1436,9 @@ export default function DashboardPage() {
                 </Badge>
               </div>
               <div className="flex items-center justify-between pt-1 border-t border-border/40">
-                <span className="text-muted-foreground">{isBangla ? 'মোট পণ্য আইটেম' : 'Total Products'}</span>
+                <span className="text-muted-foreground">
+                  {isBangla ? "মোট পণ্য আইটেম" : "Total Products"}
+                </span>
                 <span className="font-bold text-foreground font-mono">
                   {isLoadingItems ? (
                     <span className="w-10 h-3.5 bg-muted animate-pulse rounded inline-block" />
@@ -1238,7 +1448,9 @@ export default function DashboardPage() {
                 </span>
               </div>
               <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">{isBangla ? 'বর্তমান স্টক মূল্য' : 'Stock Value'}</span>
+                <span className="text-muted-foreground">
+                  {isBangla ? "বর্তমান স্টক মূল্য" : "Stock Value"}
+                </span>
                 <span className="font-bold text-emerald-600 dark:text-emerald-400 font-mono">
                   {isLoadingItems ? (
                     <span className="w-16 h-3.5 bg-muted animate-pulse rounded inline-block" />
