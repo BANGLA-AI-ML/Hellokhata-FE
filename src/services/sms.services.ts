@@ -19,4 +19,34 @@ export const updateSmsTemplate = async({templateId,templateData}) =>{
 export const deleteSmsTemplate = async(id:string) =>{
     const res = await client.delete(`/api/sms-server/template-requests/${id}`);
     return res.data
+};
+
+// sms groups
+
+export  const getSmsGroups = async() =>{
+    const res = await client.get('/api/sms-server/groups')
+    return res.data
+};
+
+
+export const getSmsGroupById = async(id:string) =>{
+    const res = await client.get(`/api/sms-server/groups/${id}`);
+    return res.data
 }
+
+export const createSmsGroup = async(data) =>{
+    const res = await client.post('/api/sms-server/groups',data);
+    return res.data
+};
+
+export const updateSmsGroup = async({groupId,groupData}) =>{
+    console.log(groupData)
+    const res = await client.patch(`/api/sms-server/groups/${groupId}`,groupData);
+    return res.data
+};
+
+export const deleteSmsGroup = async(groupId:string) =>{
+    const res = await client.delete(`/api/sms-server/groups/${groupId}`);
+    return res.data
+};
+
