@@ -1,7 +1,15 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
-import { Search, Plus, Pencil, Trash2, Info, FileText } from "lucide-react";
+import React, { useState } from "react";
+import {
+  Search,
+  Plus,
+  Pencil,
+  Trash2,
+  Info,
+  FileText,
+  Loader2,
+} from "lucide-react";
 import { PageHeader } from "@/components/common";
 import { EmptyState } from "@/components/ui/premium";
 import { Button } from "@/components/ui/button";
@@ -40,19 +48,25 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useAppTranslation } from "@/hooks/useAppTranslation";
-import {
-  SmsPaginationFooter,
-  DUMMY_TEMPLATES,
-  calculateSmsSegments,
-  type SmsTemplate,
-} from "@/components/sms";
+import { calculateSmsSegments } from "@/components/sms/SmsPhonePreview";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
   useCreatSmsTemplate,
   useDeleteSmsTemplate,
+  useGetSmsTemplate,
   useUpdateSmsTemplate,
 } from "@/hooks/api/useSMS";
+
+interface SmsTemplate {
+  id: string;
+  title: string;
+  message: string;
+  approvedStatus?: string;
+  status?: string;
+  rejectionReason?: string;
+  createdAt?: string;
+}
 
 interface TemplateFormData {
   title: string;
@@ -63,7 +77,6 @@ export default function SmsTemplatesPage() {
   const { isBangla } = useAppTranslation();
 
   // Local dummy templates list
-  const [templates, setTemplates] = useState<SmsTemplate[]>(DUMMY_TEMPLATES);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
@@ -71,12 +84,17 @@ export default function SmsTemplatesPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
+  const { data: templates, isLoading: isLoadingTemplates } =
+    useGetSmsTemplate();
+
   const { mutate: createSmsTemplate, isPending: isCreatingSmsTemplate } =
     useCreatSmsTemplate();
   const { mutate: updateSmsTemplate, isPending: isUpdatingSmsTemplate } =
     useUpdateSmsTemplate();
   const { mutate: deleteSmsTemplate, isPending: isDeletingSmsTemplate } =
     useDeleteSmsTemplate();
+
+  const isSavingTemplate = isCreatingSmsTemplate || isUpdatingSmsTemplate;
 
   // Add / Edit Modal & Form State
   const [modalOpen, setModalOpen] = useState(false);
@@ -88,30 +106,6 @@ export default function SmsTemplatesPage() {
 
   // Delete Confirmation
   const [deletingId, setDeletingId] = useState<string | null>(null);
-
-  const filteredTemplates = useMemo(() => {
-    return templates.filter((tpl) => {
-      if (
-        statusFilter !== "all" &&
-        tpl.status.toLowerCase() !== statusFilter.toLowerCase()
-      ) {
-        return false;
-      }
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        return (
-          tpl.title.toLowerCase().includes(q) ||
-          tpl.message.toLowerCase().includes(q)
-        );
-      }
-      return true;
-    });
-  }, [templates, statusFilter, searchQuery]);
-
-  const paginatedTemplates = useMemo(() => {
-    const start = (page - 1) * pageSize;
-    return filteredTemplates.slice(start, start + pageSize);
-  }, [filteredTemplates, page, pageSize]);
 
   const openAddModal = () => {
     setEditingTpl(null);
@@ -139,49 +133,54 @@ export default function SmsTemplatesPage() {
       return;
     }
 
-    const payload = editingTpl
-      ? { id: editingTpl.id, title: cleanTitle, message: cleanMessage }
-      : { title: cleanTitle, message: cleanMessage };
+    const payload = { title: cleanTitle, message: cleanMessage };
 
     if (editingTpl) {
-      setTemplates((prev) =>
-        prev.map((item) =>
-          item.id === editingTpl.id
-            ? { ...item, title: cleanTitle, message: cleanMessage }
-            : item,
-        ),
-      );
-      toast.success(
-        isBangla ? "টেমপ্লেট আপডেট হয়েছে" : "Template updated successfully.",
+      updateSmsTemplate(
+        { templateId: editingTpl.id, templateData: payload },
+        {
+          onSuccess: (data) => {
+            if (data?.success) {
+              toast.success(
+                isBangla
+                  ? "টেমপ্লেট আপডেট হয়েছে"
+                  : "Template updated successfully.",
+              );
+            }
+            setModalOpen(false);
+          },
+        },
       );
     } else {
-      setTemplates((prev) => [
-        {
-          id: `tpl-${Date.now()}`,
-          title: cleanTitle,
-          message: cleanMessage,
-          status: "Pending",
-          createdAt: new Date().toLocaleString(),
+      createSmsTemplate(payload, {
+        onSuccess: (data) => {
+          if (data?.success) {
+            toast.success(
+              isBangla
+                ? "নতুন টেমপ্লেট যুক্ত হয়েছে"
+                : "Template added successfully.",
+            );
+          }
+          setModalOpen(false);
         },
-        ...prev,
-      ]);
-      toast.success(
-        isBangla
-          ? "নতুন টেমপ্লেট যুক্ত হয়েছে"
-          : "Template added successfully.",
-      );
+      });
     }
-    setModalOpen(false);
   };
 
   const confirmDelete = () => {
     if (!deletingId) return;
-    console.log("Delete SMS Template ID:", deletingId);
-    setTemplates((prev) => prev.filter((item) => item.id !== deletingId));
-    setDeletingId(null);
-    toast.success(
-      isBangla ? "টেমপ্লেট মুছে ফেলা হয়েছে" : "Template deleted successfully.",
-    );
+    deleteSmsTemplate(deletingId, {
+      onSuccess: (data) => {
+        if (data?.success) {
+          toast.success(
+            isBangla
+              ? "টেমপ্লেট সফলভাবে মুছে ফেলা হয়েছে"
+              : "Template deleted successfully.",
+          );
+        }
+        setDeletingId(null);
+      },
+    });
   };
 
   const toggleExpand = (id: string) => {
@@ -275,13 +274,22 @@ export default function SmsTemplatesPage() {
                 {isBangla ? "টেমপ্লেট তালিকা" : "Template List"}
               </h2>
               <span className="text-xs text-muted-foreground font-medium bg-muted/60 px-2.5 py-0.5 rounded-full border border-border/40">
-                {filteredTemplates.length}{" "}
+                {isLoadingTemplates ? "..." : (templates?.length ?? 0)}{" "}
                 {isBangla ? "টি টেমপ্লেট" : "templates"}
               </span>
             </div>
           </div>
 
-          {paginatedTemplates.length === 0 ? (
+          {isLoadingTemplates ? (
+            <div className="w-full py-16 flex flex-col items-center justify-center gap-3 text-center">
+              <Loader2 className="h-8 w-8 animate-spin text-primary dark:text-emerald-400" />
+              <p className="text-sm text-muted-foreground">
+                {isBangla
+                  ? "টেমপ্লেট লোড হচ্ছে..."
+                  : "Loading SMS templates..."}
+              </p>
+            </div>
+          ) : !templates || templates.length === 0 ? (
             <div className="w-full py-8">
               <EmptyState
                 icon={<FileText className="h-8 w-8" />}
@@ -332,132 +340,140 @@ export default function SmsTemplatesPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border dark:divide-[#1b2231] bg-card dark:bg-[#131823]">
-                  {paginatedTemplates.map((tpl, index) => {
-                    const slNumber = String(
-                      (page - 1) * pageSize + index + 1,
-                    ).padStart(2, "0");
-                    const isLong = tpl.message.length > 85;
-                    const expanded = !!expandedIds[tpl.id];
-                    const shownText =
-                      isLong && !expanded
-                        ? `${tpl.message.slice(0, 85)}... `
-                        : tpl.message;
+                  {templates?.length > 0 &&
+                    templates?.map((tpl, index) => {
+                      const slNumber = String(
+                        (page - 1) * pageSize + index + 1,
+                      ).padStart(2, "0");
+                      const isLong = tpl.message.length > 85;
+                      const expanded = !!expandedIds[tpl.id];
+                      const shownText =
+                        isLong && !expanded
+                          ? `${tpl.message.slice(0, 85)}... `
+                          : tpl.message;
 
-                    return (
-                      <tr
-                        key={tpl.id}
-                        className="hover:bg-muted/50 dark:hover:bg-[#1a2130]/80 transition-colors"
-                      >
-                        <td className="w-[72px] px-5 py-4 align-middle text-muted-foreground dark:text-[#718296] font-mono text-xs font-medium whitespace-nowrap">
-                          {slNumber}
-                        </td>
-                        <td className="w-[22%] min-w-[180px] px-5 py-4 align-middle font-semibold text-foreground dark:text-slate-100">
-                          {tpl.title}
-                        </td>
-                        <td className="px-5 py-4 align-middle text-muted-foreground dark:text-slate-300 leading-relaxed break-words">
-                          <span>{shownText}</span>
-                          {isLong && (
-                            <button
-                              type="button"
-                              onClick={() => toggleExpand(tpl.id)}
-                              className="ml-1.5 text-xs font-semibold text-primary dark:text-emerald-400 underline underline-offset-2 whitespace-nowrap cursor-pointer"
-                            >
-                              {expanded
-                                ? isBangla
-                                  ? "কম দেখুন"
-                                  : "See less"
-                                : isBangla
-                                  ? "আরও দেখুন"
-                                  : "See more"}
-                            </button>
-                          )}
-                        </td>
-                        <td className="w-[160px] px-5 py-4 align-middle whitespace-nowrap">
-                          <div className="inline-flex items-center gap-1.5">
-                            <span
-                              className={cn(
-                                "inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-xs font-semibold",
-                                tpl.status === "Approved" &&
-                                  "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
-                                tpl.status === "Pending" &&
-                                  "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400",
-                                tpl.status === "Rejected" &&
-                                  "border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400",
-                              )}
-                            >
+                      return (
+                        <tr
+                          key={tpl.id}
+                          className="hover:bg-muted/50 dark:hover:bg-[#1a2130]/80 transition-colors"
+                        >
+                          <td className="w-[72px] px-5 py-4 align-middle text-muted-foreground dark:text-[#718296] font-mono text-xs font-medium whitespace-nowrap">
+                            {slNumber}
+                          </td>
+                          <td className="w-[22%] min-w-[180px] px-5 py-4 align-middle font-semibold text-foreground dark:text-slate-100">
+                            {tpl.title}
+                          </td>
+                          <td className="px-5 py-4 align-middle text-muted-foreground dark:text-slate-300 leading-relaxed break-words">
+                            <span>{shownText}</span>
+                            {isLong && (
+                              <button
+                                type="button"
+                                onClick={() => toggleExpand(tpl.id)}
+                                className="ml-1.5 text-xs font-semibold text-primary dark:text-emerald-400 underline underline-offset-2 whitespace-nowrap cursor-pointer"
+                              >
+                                {expanded
+                                  ? isBangla
+                                    ? "কম দেখুন"
+                                    : "See less"
+                                  : isBangla
+                                    ? "আরও দেখুন"
+                                    : "See more"}
+                              </button>
+                            )}
+                          </td>
+                          <td className="w-[160px] px-5 py-4 align-middle whitespace-nowrap">
+                            <div className="inline-flex items-center gap-1.5">
                               <span
                                 className={cn(
-                                  "h-1.5 w-1.5 rounded-full",
-                                  tpl.status === "Approved" && "bg-emerald-500",
-                                  tpl.status === "Pending" && "bg-amber-500",
-                                  tpl.status === "Rejected" && "bg-rose-500",
+                                  "inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-xs font-semibold",
+                                  tpl.approvedStatus === "Approved" &&
+                                    "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+                                  tpl.approvedStatus === "Pending" &&
+                                    "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400",
+                                  tpl.approvedStatus === "Rejected" &&
+                                    "border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400",
                                 )}
-                              />
-                              {tpl.status}
-                            </span>
+                              >
+                                <span
+                                  className={cn(
+                                    "h-1.5 w-1.5 rounded-full",
+                                    tpl.approvedStatus === "Approved" &&
+                                      "bg-emerald-500",
+                                    tpl.approvedStatus === "Pending" &&
+                                      "bg-amber-500",
+                                    tpl.approvedStatus === "Rejected" &&
+                                      "bg-rose-500",
+                                  )}
+                                />
+                                {tpl.approvedStatus}
+                              </span>
 
-                            {tpl.status === "Rejected" &&
-                              tpl.rejectionReason && (
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <button
-                                      type="button"
-                                      aria-label="Rejection reason"
-                                      className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-rose-600 text-white hover:bg-rose-700 transition-colors cursor-pointer"
-                                    >
-                                      <Info className="h-3 w-3" />
-                                    </button>
-                                  </TooltipTrigger>
-                                  <TooltipContent className="max-w-[280px] text-xs leading-relaxed">
-                                    {tpl.rejectionReason}
-                                  </TooltipContent>
-                                </Tooltip>
-                              )}
-                          </div>
-                        </td>
-                        <td className="w-[120px] px-5 py-4 align-middle text-right whitespace-nowrap">
-                          <div className="inline-flex items-center justify-end gap-2">
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => openEditModal(tpl)}
-                              title={isBangla ? "সম্পাদনা" : "Edit"}
-                              className="h-8 w-8 rounded-lg border border-primary/30 bg-primary/10 text-primary dark:text-emerald-400 hover:bg-primary hover:text-primary-foreground transition-colors cursor-pointer"
-                            >
-                              <Pencil className="h-4 w-4" />
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon"
-                              onClick={() => setDeletingId(tpl.id)}
-                              title={isBangla ? "মুছুন" : "Delete"}
-                              className="h-8 w-8 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-600 hover:text-white dark:hover:bg-rose-600 dark:hover:text-white transition-colors cursor-pointer"
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </td>
-                      </tr>
-                    );
-                  })}
+                              {tpl.approvedStatus === "Rejected" &&
+                                tpl.rejectionReason && (
+                                  <Tooltip>
+                                    <TooltipTrigger asChild>
+                                      <button
+                                        type="button"
+                                        aria-label="Rejection reason"
+                                        className="inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-rose-600 text-white hover:bg-rose-700 transition-colors cursor-pointer"
+                                      >
+                                        <Info className="h-3 w-3" />
+                                      </button>
+                                    </TooltipTrigger>
+                                    <TooltipContent className="max-w-[280px] text-xs leading-relaxed">
+                                      {tpl.rejectionReason}
+                                    </TooltipContent>
+                                  </Tooltip>
+                                )}
+                            </div>
+                          </td>
+                          <td className="w-[120px] px-5 py-4 align-middle text-right whitespace-nowrap">
+                            <div className="inline-flex items-center justify-end gap-2">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                disabled={isSavingTemplate || isDeletingSmsTemplate}
+                                onClick={() => openEditModal(tpl)}
+                                title={isBangla ? "সম্পাদনা" : "Edit"}
+                                className="h-8 w-8 rounded-lg border border-primary/30 bg-primary/10 text-primary dark:text-emerald-400 hover:bg-primary hover:text-primary-foreground transition-colors cursor-pointer"
+                              >
+                                <Pencil className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                disabled={isDeletingSmsTemplate || isSavingTemplate}
+                                onClick={() => setDeletingId(tpl.id)}
+                                title={isBangla ? "মুছুন" : "Delete"}
+                                className="h-8 w-8 rounded-lg border border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400 hover:bg-rose-600 hover:text-white dark:hover:bg-rose-600 dark:hover:text-white transition-colors cursor-pointer"
+                              >
+                                {isDeletingSmsTemplate &&
+                                deletingId === tpl.id ? (
+                                  <Loader2 className="h-4 w-4 animate-spin" />
+                                ) : (
+                                  <Trash2 className="h-4 w-4" />
+                                )}
+                              </Button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
                 </tbody>
               </table>
             </div>
           )}
-
-          <SmsPaginationFooter
-            totalItems={filteredTemplates.length}
-            page={page}
-            pageSize={pageSize}
-            onPageChange={setPage}
-            onPageSizeChange={setPageSize}
-          />
         </div>
 
         {/* Wide Add / Edit Template Modal */}
-        <Dialog open={modalOpen} onOpenChange={setModalOpen}>
+        <Dialog
+          open={modalOpen}
+          onOpenChange={(open) => {
+            if (!isSavingTemplate) setModalOpen(open);
+          }}
+        >
           <DialogContent className="w-[95vw] sm:max-w-[680px] rounded-2xl bg-card dark:bg-[#131823] border-border dark:border-[#1e2738]">
             <DialogHeader>
               <DialogTitle>
@@ -483,6 +499,7 @@ export default function SmsTemplatesPage() {
                 </Label>
                 <Input
                   id="tpl-title"
+                  disabled={isSavingTemplate}
                   value={formData.title}
                   onChange={(e) =>
                     setFormData((prev) => ({ ...prev, title: e.target.value }))
@@ -505,6 +522,7 @@ export default function SmsTemplatesPage() {
                 <Textarea
                   id="tpl-msg"
                   rows={5}
+                  disabled={isSavingTemplate}
                   value={formData.message}
                   onChange={(e) =>
                     setFormData((prev) => ({
@@ -526,8 +544,9 @@ export default function SmsTemplatesPage() {
                       <button
                         key={token}
                         type="button"
+                        disabled={isSavingTemplate}
                         onClick={() => insertPlaceholder(token)}
-                        className="rounded-lg border border-border/70 bg-muted/50 px-2.5 py-0.5 text-[11px] font-mono text-foreground hover:bg-primary/10 hover:text-primary dark:hover:text-emerald-400 transition-colors cursor-pointer"
+                        className="rounded-lg border border-border/70 bg-muted/50 px-2.5 py-0.5 text-[11px] font-mono text-foreground hover:bg-primary/10 hover:text-primary dark:hover:text-emerald-400 transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none"
                       >
                         {token}
                       </button>
@@ -540,19 +559,38 @@ export default function SmsTemplatesPage() {
                 <Button
                   type="button"
                   variant="outline"
+                  disabled={isSavingTemplate}
                   className="rounded-xl cursor-pointer"
                   onClick={() => setModalOpen(false)}
                 >
                   {isBangla ? "বাতিল" : "Cancel"}
                 </Button>
-                <Button type="submit" className="rounded-xl cursor-pointer">
-                  {editingTpl
-                    ? isBangla
-                      ? "আপডেট করুন"
-                      : "Update Template"
-                    : isBangla
-                      ? "সংরক্ষণ করুন"
-                      : "Save Template"}
+                <Button
+                  type="submit"
+                  disabled={isSavingTemplate}
+                  className="rounded-xl cursor-pointer"
+                >
+                  {editingTpl ? (
+                    isUpdatingSmsTemplate ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        <span>{isBangla ? "আপডেট হচ্ছে..." : "Updating..."}</span>
+                      </>
+                    ) : isBangla ? (
+                      "আপডেট করুন"
+                    ) : (
+                      "Update Template"
+                    )
+                  ) : isCreatingSmsTemplate ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>{isBangla ? "সংরক্ষণ হচ্ছে..." : "Saving..."}</span>
+                    </>
+                  ) : isBangla ? (
+                    "সংরক্ষণ করুন"
+                  ) : (
+                    "Save Template"
+                  )}
                 </Button>
               </DialogFooter>
             </form>
@@ -563,7 +601,7 @@ export default function SmsTemplatesPage() {
         <AlertDialog
           open={!!deletingId}
           onOpenChange={(open) => {
-            if (!open) setDeletingId(null);
+            if (!open && !isDeletingSmsTemplate) setDeletingId(null);
           }}
         >
           <AlertDialogContent className="w-[95vw] sm:max-w-[460px] rounded-2xl bg-card dark:bg-[#131823] border-border dark:border-[#1e2738]">
@@ -578,14 +616,30 @@ export default function SmsTemplatesPage() {
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel className="rounded-xl cursor-pointer">
+              <AlertDialogCancel
+                disabled={isDeletingSmsTemplate}
+                className="rounded-xl cursor-pointer"
+              >
                 {isBangla ? "বাতিল" : "Cancel"}
               </AlertDialogCancel>
               <AlertDialogAction
-                onClick={confirmDelete}
-                className="rounded-xl bg-rose-600 text-white hover:bg-rose-700 cursor-pointer"
+                disabled={isDeletingSmsTemplate}
+                onClick={(e) => {
+                  e.preventDefault();
+                  confirmDelete();
+                }}
+                className="rounded-xl bg-rose-600 text-white hover:bg-rose-700 cursor-pointer flex items-center gap-2"
               >
-                {isBangla ? "মুছে ফেলুন" : "Delete"}
+                {isDeletingSmsTemplate ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>{isBangla ? "মুছে ফেলা হচ্ছে..." : "Deleting..."}</span>
+                  </>
+                ) : isBangla ? (
+                  "মুছে ফেলুন"
+                ) : (
+                  "Delete"
+                )}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>

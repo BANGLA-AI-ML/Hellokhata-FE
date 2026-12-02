@@ -7,7 +7,16 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/premium";
 import { useAppTranslation } from "@/hooks/useAppTranslation";
 import { useSessionStore } from "@/stores/sessionStore";
-import { calculateSmsSegments } from "./sms-dummy-data";
+
+export function calculateSmsSegments(text: string): number {
+  const trimmed = text.trim();
+  if (!trimmed) return 0;
+  const isUnicode = /[^\x00-\x7F]/.test(trimmed);
+  if (isUnicode) {
+    return trimmed.length <= 70 ? 1 : Math.ceil(trimmed.length / 67);
+  }
+  return trimmed.length <= 160 ? 1 : Math.ceil(trimmed.length / 153);
+}
 
 interface SmsPhonePreviewProps {
   message: string;

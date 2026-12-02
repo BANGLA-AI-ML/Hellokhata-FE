@@ -35,22 +35,90 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { useAppTranslation } from "@/hooks/useAppTranslation";
-import {
-  SmsPaginationFooter,
-  DUMMY_GROUPS,
-  type SmsGroup,
-  type SmsRecipientMember,
-} from "@/components/sms";
 import { toast } from "sonner";
+
+interface SmsRecipientMember {
+  id: string;
+  name: string;
+  phone: string;
+  email?: string;
+}
+
+interface SmsGroup {
+  id: string;
+  name: string;
+  members: SmsRecipientMember[];
+  createdAt: string;
+}
+
+const MOCK_GROUPS: SmsGroup[] = [
+  {
+    id: "grp-1",
+    name: "VIP Regular Customers",
+    members: [
+      {
+        id: "m-1",
+        name: "Rahim Uddin",
+        phone: "+8801711223344",
+        email: "rahim@example.com",
+      },
+      {
+        id: "m-2",
+        name: "Karim Traders",
+        phone: "+8801812334455",
+        email: "karim@traders.bd",
+      },
+      {
+        id: "m-3",
+        name: "Nusrat Jahan",
+        phone: "+8801915667788",
+        email: "nusrat@gmail.com",
+      },
+    ],
+    createdAt: "15, November 2026 11:20 AM",
+  },
+  {
+    id: "grp-2",
+    name: "Wholesale Buyers",
+    members: [
+      {
+        id: "m-4",
+        name: "Bismillah Store",
+        phone: "+8801610998877",
+        email: "bismillah@shop.bd",
+      },
+      {
+        id: "m-5",
+        name: "Mayer Doa Enterprise",
+        phone: "+8801719445566",
+        email: "mayerdoa@gmail.com",
+      },
+    ],
+    createdAt: "20, November 2026 04:05 PM",
+  },
+  {
+    id: "grp-3",
+    name: "Monthly Credit Accounts",
+    members: [
+      {
+        id: "m-6",
+        name: "Tanvir Hasan",
+        phone: "+8801521443322",
+        email: "tanvir.h@outlook.com",
+      },
+    ],
+    createdAt: "26, November 2026 09:40 AM",
+  },
+];
 
 export default function SmsGroupsPage() {
   const { isBangla } = useAppTranslation();
 
-  const [groups, setGroups] = useState<SmsGroup[]>(DUMMY_GROUPS);
+  const [groups, setGroups] = useState<SmsGroup[]>(MOCK_GROUPS);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const pageSize = 10;
 
   // View Modal
   const [viewingGroup, setViewingGroup] = useState<SmsGroup | null>(null);
@@ -338,14 +406,6 @@ export default function SmsGroupsPage() {
             </table>
           </div>
         )}
-
-        <SmsPaginationFooter
-          totalItems={filteredGroups.length}
-          page={page}
-          pageSize={pageSize}
-          onPageChange={setPage}
-          onPageSizeChange={setPageSize}
-        />
       </div>
 
       {/* View Group Members Modal */}

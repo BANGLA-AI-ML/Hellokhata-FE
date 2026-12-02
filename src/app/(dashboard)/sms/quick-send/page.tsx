@@ -31,16 +31,71 @@ import {
 } from "@/components/ui/dialog";
 import { useAppTranslation } from "@/hooks/useAppTranslation";
 import { useParties } from "@/hooks/api/useParties";
+import { SmsBalancePill } from "@/components/sms/SmsBalancePill";
 import {
-  SmsBalancePill,
   SmsPhonePreview,
-  DUMMY_CUSTOMERS,
-  DUMMY_TEMPLATES,
   calculateSmsSegments,
-  type SmsRecipientMember,
-} from "@/components/sms";
+} from "@/components/sms/SmsPhonePreview";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+
+interface SmsRecipientMember {
+  id: string;
+  name: string;
+  phone: string;
+  email?: string;
+}
+
+interface SmsTemplate {
+  id: string;
+  title: string;
+  message: string;
+  status: "Approved" | "Pending" | "Rejected";
+  createdAt: string;
+}
+
+const MOCK_CUSTOMERS: SmsRecipientMember[] = [
+  { id: "c-1", name: "Rahim Uddin", phone: "+8801711223344" },
+  { id: "c-2", name: "Karim Traders", phone: "+8801812334455" },
+  { id: "c-3", name: "Nusrat Jahan", phone: "+8801915667788" },
+  { id: "c-4", name: "Bismillah Store", phone: "+8801610998877" },
+  { id: "c-5", name: "Salma Begum", phone: "+8801914556677" },
+];
+
+const MOCK_TEMPLATES: SmsTemplate[] = [
+  {
+    id: "tpl-1",
+    title: "Payment Due Reminder",
+    message:
+      "(HelloKhata Store) প্রিয় গ্রাহক, আপনার বকেয়া বিল দ্রুত পরিশোধ করার জন্য বিনীত অনুরোধ করা হলো। ধন্যবাদ।",
+    status: "Approved",
+    createdAt: "12 Nov 2026, 10:30 AM",
+  },
+  {
+    id: "tpl-2",
+    title: "Order Dispatched Confirmation",
+    message:
+      "(HelloKhata Store) Dear Customer, your order has been dispatched via courier and will reach you shortly. Thank you for shopping with us!",
+    status: "Approved",
+    createdAt: "16 Nov 2026, 02:15 PM",
+  },
+  {
+    id: "tpl-3",
+    title: "Special Discount Offer",
+    message:
+      "(HelloKhata Store) নতুন কালেকশনে পাচ্ছেন সর্বোচ্চ ২০% পর্যন্ত বিশেষ ছাড়! আজই আমাদের শোরুমে ভিজিট করুন।",
+    status: "Approved",
+    createdAt: "21 Nov 2026, 05:40 PM",
+  },
+  {
+    id: "tpl-4",
+    title: "Payment Received Thank You",
+    message:
+      "(HelloKhata Store) আপনার পেমেন্ট সফলভাবে গ্রহণ করা হয়েছে। আমাদের সাথে লেনদেনের জন্য আন্তরিক ধন্যবাদ।",
+    status: "Approved",
+    createdAt: "25 Nov 2026, 11:10 AM",
+  },
+];
 
 export default function QuickSendPage() {
   const { isBangla } = useAppTranslation();
@@ -89,7 +144,7 @@ export default function QuickSendPage() {
         }));
       if (mapped.length > 0) return mapped;
     }
-    return DUMMY_CUSTOMERS;
+    return MOCK_CUSTOMERS;
   }, [partiesData]);
 
   const filteredCustomers = useMemo(() => {
@@ -102,7 +157,7 @@ export default function QuickSendPage() {
   }, [availableCustomers, recipientSearch]);
 
   const approvedTemplates = useMemo(
-    () => DUMMY_TEMPLATES.filter((t) => t.status === "Approved"),
+    () => MOCK_TEMPLATES.filter((t) => t.status === "Approved"),
     [],
   );
 

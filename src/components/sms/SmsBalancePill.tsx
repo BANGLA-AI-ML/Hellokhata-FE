@@ -5,7 +5,6 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAppTranslation } from "@/hooks/useAppTranslation";
-import { DUMMY_SMS_OVERVIEW } from "./sms-dummy-data";
 import { cn } from "@/lib/utils";
 
 interface SmsBalancePillProps {
@@ -14,7 +13,7 @@ interface SmsBalancePillProps {
 }
 
 export function SmsBalancePill({
-  balance = DUMMY_SMS_OVERVIEW.availableBalance,
+  balance = 380,
   className,
 }: SmsBalancePillProps) {
   const { isBangla } = useAppTranslation();

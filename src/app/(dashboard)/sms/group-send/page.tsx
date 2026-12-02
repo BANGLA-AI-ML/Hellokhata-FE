@@ -29,16 +29,122 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useAppTranslation } from "@/hooks/useAppTranslation";
+import { SmsBalancePill } from "@/components/sms/SmsBalancePill";
 import {
-  SmsBalancePill,
   SmsPhonePreview,
-  DUMMY_GROUPS,
-  DUMMY_TEMPLATES,
   calculateSmsSegments,
-  type SmsRecipientMember,
-} from "@/components/sms";
+} from "@/components/sms/SmsPhonePreview";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+
+interface SmsRecipientMember {
+  id: string;
+  name: string;
+  phone: string;
+  email?: string;
+}
+
+interface SmsGroup {
+  id: string;
+  name: string;
+  members: SmsRecipientMember[];
+  createdAt: string;
+}
+
+interface SmsTemplate {
+  id: string;
+  title: string;
+  message: string;
+  status: "Approved" | "Pending" | "Rejected";
+  createdAt: string;
+}
+
+const MOCK_GROUPS: SmsGroup[] = [
+  {
+    id: "grp-1",
+    name: "VIP Regular Customers",
+    members: [
+      {
+        id: "m-1",
+        name: "Rahim Uddin",
+        phone: "+8801711223344",
+        email: "rahim@example.com",
+      },
+      {
+        id: "m-2",
+        name: "Karim Traders",
+        phone: "+8801812334455",
+        email: "karim@traders.bd",
+      },
+      {
+        id: "m-3",
+        name: "Nusrat Jahan",
+        phone: "+8801915667788",
+        email: "nusrat@gmail.com",
+      },
+    ],
+    createdAt: "15, November 2026 11:20 AM",
+  },
+  {
+    id: "grp-2",
+    name: "Wholesale Buyers",
+    members: [
+      {
+        id: "m-4",
+        name: "Bismillah Store",
+        phone: "+8801610998877",
+        email: "bismillah@shop.bd",
+      },
+      {
+        id: "m-5",
+        name: "Mayer Doa Enterprise",
+        phone: "+8801719445566",
+        email: "mayerdoa@gmail.com",
+      },
+    ],
+    createdAt: "20, November 2026 04:05 PM",
+  },
+  {
+    id: "grp-3",
+    name: "Monthly Credit Accounts",
+    members: [
+      {
+        id: "m-6",
+        name: "Tanvir Hasan",
+        phone: "+8801521443322",
+        email: "tanvir.h@outlook.com",
+      },
+    ],
+    createdAt: "26, November 2026 09:40 AM",
+  },
+];
+
+const MOCK_TEMPLATES: SmsTemplate[] = [
+  {
+    id: "tpl-1",
+    title: "Special Discount Offer",
+    message:
+      "(HelloKhata Store) নতুন কালেকশনে পাচ্ছেন সর্বোচ্চ ২০% পর্যন্ত বিশেষ ছাড়! আজই আমাদের শোরুমে ভিজিট করুন।",
+    status: "Approved",
+    createdAt: "12 Nov 2026, 10:30 AM",
+  },
+  {
+    id: "tpl-2",
+    title: "New Stock Arrival Notice",
+    message:
+      "(HelloKhata Store) প্রিয় গ্রাহক, আমাদের দোকানে নতুন স্টক এসেছে। পাইকারি ও খুচরা মূল্যে অর্ডার করতে যোগাযোগ করুন।",
+    status: "Approved",
+    createdAt: "18 Nov 2026, 03:20 PM",
+  },
+  {
+    id: "tpl-3",
+    title: "Monthly Due Clearance Notice",
+    message:
+      "(HelloKhata Store) Dear Customer, kindly clear your monthly account balance before the 5th of this month. Thank you!",
+    status: "Approved",
+    createdAt: "24 Nov 2026, 09:45 AM",
+  },
+];
 
 export default function GroupSendPage() {
   const { isBangla } = useAppTranslation();
@@ -69,13 +175,13 @@ export default function GroupSendPage() {
   }, []);
 
   const approvedTemplates = useMemo(
-    () => DUMMY_TEMPLATES.filter((t) => t.status === "Approved"),
+    () => MOCK_TEMPLATES.filter((t) => t.status === "Approved"),
     [],
   );
 
   const uniqueRecipients = useMemo<SmsRecipientMember[]>(() => {
     const map = new Map<string, SmsRecipientMember>();
-    DUMMY_GROUPS.filter((g) => selectedGroupIds.includes(g.id)).forEach(
+    MOCK_GROUPS.filter((g) => selectedGroupIds.includes(g.id)).forEach(
       (group) => {
         group.members.forEach((member) => {
           if (!map.has(member.phone)) {
@@ -202,7 +308,7 @@ export default function GroupSendPage() {
                   ) : (
                     <div className="flex flex-wrap gap-1.5">
                       {selectedGroupIds.map((id) => {
-                        const grp = DUMMY_GROUPS.find((g) => g.id === id);
+                        const grp = MOCK_GROUPS.find((g) => g.id === id);
                         if (!grp) return null;
                         return (
                           <span
@@ -236,14 +342,14 @@ export default function GroupSendPage() {
                 {groupDropdownOpen && (
                   <div className="absolute left-0 right-0 z-30 mt-1.5 rounded-xl border border-border dark:border-[#1e2738] bg-popover text-popover-foreground p-2 shadow-xl">
                     <div className="max-h-48 overflow-y-auto space-y-0.5">
-                      {DUMMY_GROUPS.length === 0 ? (
+                      {MOCK_GROUPS.length === 0 ? (
                         <p className="w-full py-3 text-center text-xs text-muted-foreground">
                           {isBangla
                             ? "কোনো গ্রুপ পাওয়া যায়নি"
                             : "No SMS groups available."}
                         </p>
                       ) : (
-                        DUMMY_GROUPS.map((grp) => {
+                        MOCK_GROUPS.map((grp) => {
                           const selected = selectedGroupIds.includes(grp.id);
                           return (
                             <button

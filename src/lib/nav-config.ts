@@ -431,17 +431,18 @@ export const navGroups: NavItem[] = [
         labelBn: "গ্রুপ সেন্ড",
       },
       {
-        page: "/sms/due-reminder",
-        icon: Bell,
-        labelKey: "Due Reminder",
-        labelBn: "বকেয়া রিমাইন্ডার",
-      },
-      {
         page: "/sms/sms-groups",
         icon: UserSquare2,
         labelKey: "SMS Groups",
         labelBn: "এসএমএস গ্রুপ",
       },
+      {
+        page: "/sms/due-reminder",
+        icon: Bell,
+        labelKey: "Due Reminder",
+        labelBn: "বকেয়া রিমাইন্ডার",
+      },
+      
       {
         page: "/sms/sms-history",
         icon: History,

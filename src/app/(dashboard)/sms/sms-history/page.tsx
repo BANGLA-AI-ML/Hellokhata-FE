@@ -22,28 +22,71 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useAppTranslation } from "@/hooks/useAppTranslation";
-import {
-  SmsBalancePill,
-  SmsPaginationFooter,
-  DUMMY_SMS_HISTORY,
-  type SmsHistoryRecord,
-} from "@/components/sms";
+import { SmsBalancePill } from "@/components/sms/SmsBalancePill";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
+interface SmsHistoryRecord {
+  id: string;
+  recipientName: string;
+  recipientPhone: string;
+  category: "Quick Send" | "Group Send" | "Due Reminder" | "Scheduled";
+  message: string;
+  smsCount: number;
+  dateTime: string;
+  status: "Delivered" | "Sent" | "Scheduled" | "Failed";
+}
+
+const MOCK_SMS_HISTORY: SmsHistoryRecord[] = [
+  {
+    id: "hist-1",
+    recipientName: "Rahim Uddin",
+    recipientPhone: "+8801711223344",
+    category: "Due Reminder",
+    message:
+      "(HelloKhata Store) প্রিয় গ্রাহক, আপনার বকেয়া বিল ৳2,450 পরিশোধ করার জন্য বিনীত অনুরোধ করা হলো। ধন্যবাদ।",
+    smsCount: 2,
+    dateTime: "29, November 2026 04:12 PM",
+    status: "Delivered",
+  },
+  {
+    id: "hist-2",
+    recipientName: "VIP Regular Customers (3)",
+    recipientPhone: "3 Recipients",
+    category: "Group Send",
+    message:
+      "(HelloKhata Store) নতুন কালেকশনে পাচ্ছেন সর্বোচ্চ ২০% পর্যন্ত বিশেষ ছাড়! আজই আমাদের শোরুমে ভিজিট করুন।",
+    smsCount: 6,
+    dateTime: "27, November 2026 11:05 AM",
+    status: "Delivered",
+  },
+  {
+    id: "hist-3",
+    recipientName: "Karim Traders",
+    recipientPhone: "+8801812334455",
+    category: "Quick Send",
+    message:
+      "Your order #INV-2026-094 has been dispatched via courier. Thank you!",
+    smsCount: 1,
+    dateTime: "25, November 2026 06:40 PM",
+    status: "Delivered",
+  },
+];
+
 export default function SmsHistoryPage() {
   const { isBangla } = useAppTranslation();
-  const [smsHistory] = useState<SmsHistoryRecord[]>(DUMMY_SMS_HISTORY);
+  const [smsHistory] = useState<SmsHistoryRecord[]>(MOCK_SMS_HISTORY);
 
   const [searchQuery, setSearchQuery] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
-  const [selectedRecord, setSelectedRecord] =
-    useState<SmsHistoryRecord | null>(null);
+  const [selectedRecord, setSelectedRecord] = useState<SmsHistoryRecord | null>(
+    null,
+  );
 
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const pageSize = 10;
 
   const filteredRecords = useMemo(() => {
     return smsHistory.filter((rec) => {
@@ -346,14 +389,6 @@ export default function SmsHistoryPage() {
             </table>
           </div>
         )}
-
-        <SmsPaginationFooter
-          totalItems={filteredRecords.length}
-          page={page}
-          pageSize={pageSize}
-          onPageChange={setPage}
-          onPageSizeChange={setPageSize}
-        />
       </div>
 
       {/* View SMS Log Modal */}

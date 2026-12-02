@@ -25,28 +25,91 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useAppTranslation } from "@/hooks/useAppTranslation";
-import {
-  SmsBalancePill,
-  SmsPaginationFooter,
-  DUMMY_DUE_REMINDERS,
-  calculateSmsSegments,
-  type DueReminderItem,
-} from "@/components/sms";
+import { SmsBalancePill } from "@/components/sms/SmsBalancePill";
+import { calculateSmsSegments } from "@/components/sms/SmsPhonePreview";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+
+interface DueReminderItem {
+  id: string;
+  tab: "invoice" | "custom";
+  invoiceNo?: string;
+  customerName: string;
+  email: string;
+  phone: string;
+  totalDueAmount: number;
+  dueDate?: string;
+  status: "Pending" | "Reminded" | "Overdue";
+}
+
+const MOCK_DUE_REMINDERS: DueReminderItem[] = [
+  {
+    id: "due-1",
+    tab: "invoice",
+    invoiceNo: "INV-2026-089",
+    customerName: "Rahim Uddin",
+    email: "rahim.uddin@gmail.com",
+    phone: "+8801711223344",
+    totalDueAmount: 2450,
+    dueDate: "25 Nov 2026",
+    status: "Overdue",
+  },
+  {
+    id: "due-2",
+    tab: "invoice",
+    invoiceNo: "INV-2026-094",
+    customerName: "Karim Traders",
+    email: "billing@karimtraders.bd",
+    phone: "+8801812334455",
+    totalDueAmount: 8500,
+    dueDate: "29 Nov 2026",
+    status: "Pending",
+  },
+  {
+    id: "due-3",
+    tab: "invoice",
+    invoiceNo: "INV-2026-102",
+    customerName: "Salma Begum",
+    email: "salma.b@yahoo.com",
+    phone: "+8801914556677",
+    totalDueAmount: 1200,
+    dueDate: "02 Dec 2026",
+    status: "Reminded",
+  },
+  {
+    id: "due-4",
+    tab: "custom",
+    customerName: "Bismillah Store",
+    email: "bismillah@shop.bd",
+    phone: "+8801610998877",
+    totalDueAmount: 4300,
+    dueDate: "05 Dec 2026",
+    status: "Pending",
+  },
+  {
+    id: "due-5",
+    tab: "custom",
+    customerName: "Tanvir Hasan",
+    email: "tanvir.h@outlook.com",
+    phone: "+8801521443322",
+    totalDueAmount: 950,
+    dueDate: "30 Nov 2026",
+    status: "Overdue",
+  },
+];
 
 export default function DueReminderPage() {
   const { isBangla } = useAppTranslation();
 
   const [dueReminders, setDueReminders] =
-    useState<DueReminderItem[]>(DUMMY_DUE_REMINDERS);
+    useState<DueReminderItem[]>(MOCK_DUE_REMINDERS);
 
   const [activeTab, setActiveTab] = useState<"invoice" | "custom">("invoice");
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
+  const pageSize = 20;
 
   // View & Send Modal
   const [previewItem, setPreviewItem] = useState<DueReminderItem | null>(null);
@@ -268,7 +331,9 @@ export default function DueReminderPage() {
             className="mb-2 h-9 px-3.5 rounded-xl font-semibold shadow-sm cursor-pointer"
           >
             <Plus className="h-4 w-4" />
-            <span>{isBangla ? "কাস্টম বকেয়া যোগ করুন" : "Add Custom Due"}</span>
+            <span>
+              {isBangla ? "কাস্টম বকেয়া যোগ করুন" : "Add Custom Due"}
+            </span>
           </Button>
         )}
       </div>
@@ -487,15 +552,6 @@ export default function DueReminderPage() {
             </table>
           </div>
         )}
-
-        <SmsPaginationFooter
-          totalItems={filteredItems.length}
-          page={page}
-          pageSize={pageSize}
-          pageSizeOptions={[10, 20, 50]}
-          onPageChange={setPage}
-          onPageSizeChange={setPageSize}
-        />
       </div>
 
       {/* View & Send Modal */}

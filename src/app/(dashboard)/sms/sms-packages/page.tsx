@@ -20,28 +20,72 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useAppTranslation } from "@/hooks/useAppTranslation";
-import {
-  SmsPaginationFooter,
-  STANDARD_PACKAGES,
-  MASKING_PACKAGES,
-  DUMMY_PAYMENT_HISTORY,
-  DUMMY_SMS_OVERVIEW,
-  type SmsPackageTier,
-  type SmsPaymentRecord,
-} from "@/components/sms";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
+interface SmsPackageTier {
+  id: string;
+  name: string;
+  smsCount: number;
+  price: number;
+  category: "standard" | "masking";
+  validityDays: number;
+}
+
+interface SmsPaymentRecord {
+  id: string;
+  dateTime: string;
+  packageName: string;
+  smsCount: number;
+  amount: number;
+  paymentMethod: string;
+  status: "Paid" | "Pending" | "Failed";
+}
+
+const INITIAL_SMS_BALANCE = 380;
 const PAYMENT_METHODS = ["bKash", "Nagad", "Rocket", "Visa / Mastercard"];
+
+const STANDARD_PACKAGES: SmsPackageTier[] = [
+  { id: "std-nano", name: "Nano", smsCount: 25, price: 15, category: "standard", validityDays: 30 },
+  { id: "std-micro", name: "Micro", smsCount: 50, price: 29, category: "standard", validityDays: 30 },
+  { id: "std-starter", name: "Starter", smsCount: 100, price: 55, category: "standard", validityDays: 60 },
+  { id: "std-mini", name: "Mini", smsCount: 200, price: 105, category: "standard", validityDays: 90 },
+  { id: "std-basic", name: "Basic", smsCount: 500, price: 245, category: "standard", validityDays: 180 },
+  { id: "std-growth", name: "Growth", smsCount: 1000, price: 460, category: "standard", validityDays: 180 },
+  { id: "std-business", name: "Business", smsCount: 2000, price: 880, category: "standard", validityDays: 365 },
+  { id: "std-premium-plus", name: "Premium Plus", smsCount: 3500, price: 1330, category: "standard", validityDays: 365 },
+  { id: "std-corporate", name: "Corporate", smsCount: 4000, price: 1480, category: "standard", validityDays: 365 },
+  { id: "std-corporate-plus", name: "Corporate Plus", smsCount: 4500, price: 1620, category: "standard", validityDays: 365 },
+  { id: "std-enterprise", name: "Enterprise", smsCount: 5000, price: 1750, category: "standard", validityDays: 365 },
+];
+
+const MASKING_PACKAGES: SmsPackageTier[] = [
+  { id: "msk-starter", name: "Masking Starter", smsCount: 500, price: 375, category: "masking", validityDays: 90 },
+  { id: "msk-growth", name: "Masking Growth", smsCount: 1000, price: 720, category: "masking", validityDays: 180 },
+  { id: "msk-business", name: "Masking Business", smsCount: 2500, price: 1700, category: "masking", validityDays: 365 },
+  { id: "msk-corporate", name: "Masking Corporate", smsCount: 5000, price: 3250, category: "masking", validityDays: 365 },
+  { id: "msk-enterprise", name: "Masking Enterprise", smsCount: 10000, price: 6200, category: "masking", validityDays: 365 },
+];
+
+const MOCK_PAYMENT_HISTORY: SmsPaymentRecord[] = [
+  {
+    id: "pay-1",
+    dateTime: "10, November 2026 02:30 PM",
+    packageName: "Basic",
+    smsCount: 500,
+    amount: 245,
+    paymentMethod: "bKash",
+    status: "Paid",
+  },
+];
 
 export default function SmsPackagesPage() {
   const { isBangla } = useAppTranslation();
 
-  const [availableBalance, setAvailableBalance] = useState<number>(
-    DUMMY_SMS_OVERVIEW.availableBalance,
-  );
+  const [availableBalance, setAvailableBalance] =
+    useState<number>(INITIAL_SMS_BALANCE);
   const [paymentHistory, setPaymentHistory] = useState<SmsPaymentRecord[]>(
-    DUMMY_PAYMENT_HISTORY,
+    MOCK_PAYMENT_HISTORY,
   );
 
   const [activeTab, setActiveTab] = useState<"standard" | "masking">(
@@ -50,9 +94,8 @@ export default function SmsPackagesPage() {
   const [selectedPkg, setSelectedPkg] = useState<SmsPackageTier | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<string>("bKash");
 
-  // Payment History Pagination
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(10);
+  const page = 1;
+  const pageSize = 10;
 
   const displayedPackages =
     activeTab === "standard" ? STANDARD_PACKAGES : MASKING_PACKAGES;
@@ -304,14 +347,6 @@ export default function SmsPackagesPage() {
               </table>
             </div>
           )}
-
-          <SmsPaginationFooter
-            totalItems={paymentHistory.length}
-            page={page}
-            pageSize={pageSize}
-            onPageChange={setPage}
-            onPageSizeChange={setPageSize}
-          />
         </div>
       </div>
 
