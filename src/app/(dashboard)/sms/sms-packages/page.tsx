@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import {
   Box,
   History,
@@ -22,11 +22,14 @@ import {
 import { useAppTranslation } from "@/hooks/useAppTranslation";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { useBuySmsPack, useGetSmsPackages } from "@/hooks/api/useSMS";
+import { useRouter } from "next/navigation";
+// import { redirect } from "next/dist/server/api-utils";
 
 interface SmsPackageTier {
   id: string;
-  name: string;
-  smsCount: number;
+  packageName: string;
+  quantity: number;
   price: number;
   category: "standard" | "masking";
   validityDays: number;
@@ -43,29 +46,6 @@ interface SmsPaymentRecord {
 }
 
 const INITIAL_SMS_BALANCE = 380;
-const PAYMENT_METHODS = ["bKash", "Nagad", "Rocket", "Visa / Mastercard"];
-
-const STANDARD_PACKAGES: SmsPackageTier[] = [
-  { id: "std-nano", name: "Nano", smsCount: 25, price: 15, category: "standard", validityDays: 30 },
-  { id: "std-micro", name: "Micro", smsCount: 50, price: 29, category: "standard", validityDays: 30 },
-  { id: "std-starter", name: "Starter", smsCount: 100, price: 55, category: "standard", validityDays: 60 },
-  { id: "std-mini", name: "Mini", smsCount: 200, price: 105, category: "standard", validityDays: 90 },
-  { id: "std-basic", name: "Basic", smsCount: 500, price: 245, category: "standard", validityDays: 180 },
-  { id: "std-growth", name: "Growth", smsCount: 1000, price: 460, category: "standard", validityDays: 180 },
-  { id: "std-business", name: "Business", smsCount: 2000, price: 880, category: "standard", validityDays: 365 },
-  { id: "std-premium-plus", name: "Premium Plus", smsCount: 3500, price: 1330, category: "standard", validityDays: 365 },
-  { id: "std-corporate", name: "Corporate", smsCount: 4000, price: 1480, category: "standard", validityDays: 365 },
-  { id: "std-corporate-plus", name: "Corporate Plus", smsCount: 4500, price: 1620, category: "standard", validityDays: 365 },
-  { id: "std-enterprise", name: "Enterprise", smsCount: 5000, price: 1750, category: "standard", validityDays: 365 },
-];
-
-const MASKING_PACKAGES: SmsPackageTier[] = [
-  { id: "msk-starter", name: "Masking Starter", smsCount: 500, price: 375, category: "masking", validityDays: 90 },
-  { id: "msk-growth", name: "Masking Growth", smsCount: 1000, price: 720, category: "masking", validityDays: 180 },
-  { id: "msk-business", name: "Masking Business", smsCount: 2500, price: 1700, category: "masking", validityDays: 365 },
-  { id: "msk-corporate", name: "Masking Corporate", smsCount: 5000, price: 3250, category: "masking", validityDays: 365 },
-  { id: "msk-enterprise", name: "Masking Enterprise", smsCount: 10000, price: 6200, category: "masking", validityDays: 365 },
-];
 
 const MOCK_PAYMENT_HISTORY: SmsPaymentRecord[] = [
   {
@@ -81,13 +61,15 @@ const MOCK_PAYMENT_HISTORY: SmsPaymentRecord[] = [
 
 export default function SmsPackagesPage() {
   const { isBangla } = useAppTranslation();
-
   const [availableBalance, setAvailableBalance] =
     useState<number>(INITIAL_SMS_BALANCE);
-  const [paymentHistory, setPaymentHistory] = useState<SmsPaymentRecord[]>(
-    MOCK_PAYMENT_HISTORY,
-  );
+  const [paymentHistory, setPaymentHistory] =
+    useState<SmsPaymentRecord[]>(MOCK_PAYMENT_HISTORY);
 
+  // hooks
+  const router = useRouter();
+  const { data: packages } = useGetSmsPackages();
+  const { mutate: buySmsPack, isPending } = useBuySmsPack();
   const [activeTab, setActiveTab] = useState<"standard" | "masking">(
     "standard",
   );
@@ -97,9 +79,6 @@ export default function SmsPackagesPage() {
   const page = 1;
   const pageSize = 10;
 
-  const displayedPackages =
-    activeTab === "standard" ? STANDARD_PACKAGES : MASKING_PACKAGES;
-
   const paginatedHistory = useMemo(() => {
     const start = (page - 1) * pageSize;
     return paymentHistory.slice(start, start + pageSize);
@@ -107,35 +86,25 @@ export default function SmsPackagesPage() {
 
   const handleConfirmPurchase = () => {
     if (!selectedPkg) return;
-    const payload = {
-      packageId: selectedPkg.id,
-      packageName: selectedPkg.name,
-      smsCount: selectedPkg.smsCount,
-      amount: selectedPkg.price,
-      paymentMethod,
-    };
-    console.log("SMS Package Purchase Submitted:", payload);
 
-    setAvailableBalance((prev) => prev + selectedPkg.smsCount);
-    setPaymentHistory((prev) => [
+    buySmsPack(
       {
-        id: `pay-${Date.now()}`,
-        dateTime: new Date().toLocaleString(),
-        packageName: selectedPkg.name,
-        smsCount: selectedPkg.smsCount,
-        amount: selectedPkg.price,
-        paymentMethod,
-        status: "Paid",
+        packId: selectedPkg.id,
+        clientRedirectUrl: "http://localhost:8200/sms/sms-packages",
       },
-      ...prev,
-    ]);
-
+      {
+        onSuccess: (data) => {
+          console.log(data);
+          router.push(data?.redirectUrl);
+        },
+      },
+    );
     toast.success(
       isBangla
-        ? `${selectedPkg.name} (${selectedPkg.smsCount} SMS) সফলভাবে ক্রয় করা হয়েছে!`
-        : `Purchased ${selectedPkg.name} (${selectedPkg.smsCount} SMS) via ${paymentMethod}!`,
+        ? `${selectedPkg.packageName} (${selectedPkg.quantity} SMS) সফলভাবে ক্রয় করা হয়েছে!`
+        : `Purchased ${selectedPkg.packageName} (${selectedPkg.quantity} SMS) via ${paymentMethod}!`,
     );
-    setSelectedPkg(null);
+    // setSelectedPkg(null);
   };
 
   return (
@@ -237,7 +206,7 @@ export default function SmsPackagesPage() {
           </div>
 
           <div className="mt-4 max-h-[480px] overflow-y-auto pr-1.5 space-y-3">
-            {displayedPackages.map((pkg) => (
+            {packages?.map((pkg) => (
               <button
                 key={pkg.id}
                 type="button"
@@ -251,10 +220,10 @@ export default function SmsPackagesPage() {
 
                   <div>
                     <p className="text-sm sm:text-base font-bold text-foreground dark:text-slate-100">
-                      {pkg.name}
+                      {pkg.packageName}
                     </p>
                     <p className="mt-0.5 text-xs text-muted-foreground">
-                      {pkg.smsCount.toLocaleString()} SMS · {pkg.validityDays}{" "}
+                      {pkg.quantity.toLocaleString()} SMS · {pkg.validityDays}{" "}
                       {isBangla ? "দিন" : "days"}
                     </p>
                   </div>
@@ -357,7 +326,7 @@ export default function SmsPackagesPage() {
           if (!open) setSelectedPkg(null);
         }}
       >
-        <DialogContent className="w-[95vw] sm:max-w-[480px] rounded-2xl bg-card dark:bg-[#131823] border-border dark:border-[#1e2738]">
+        <DialogContent className="min-w-[800px]  sm:max-w-[400px] rounded-2xl bg-card dark:bg-[#131823] border-border dark:border-[#1e2738]">
           <DialogHeader>
             <DialogTitle>
               {isBangla ? "এসএমএস প্যাকেজ ক্রয়" : "Confirm Package Purchase"}
@@ -374,10 +343,10 @@ export default function SmsPackagesPage() {
               <div className="flex items-center justify-between rounded-xl border border-primary/25 bg-primary/10 p-4">
                 <div>
                   <p className="text-base font-bold text-foreground">
-                    {selectedPkg.name} Package
+                    {selectedPkg.packageName} Package
                   </p>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    {selectedPkg.smsCount.toLocaleString()} SMS ·{" "}
+                    {selectedPkg?.quantity.toLocaleString()} SMS ·{" "}
                     {selectedPkg.validityDays}{" "}
                     {isBangla ? "দিন মেয়াদ" : "days validity"}
                   </p>
@@ -385,29 +354,6 @@ export default function SmsPackagesPage() {
                 <span className="text-2xl font-extrabold text-primary dark:text-emerald-400">
                   ৳{selectedPkg.price.toLocaleString()}
                 </span>
-              </div>
-
-              <div className="space-y-2">
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  {isBangla ? "পেমেন্ট মাধ্যম" : "Payment Method"}
-                </p>
-                <div className="grid grid-cols-2 gap-2.5">
-                  {PAYMENT_METHODS.map((method) => (
-                    <button
-                      key={method}
-                      type="button"
-                      onClick={() => setPaymentMethod(method)}
-                      className={cn(
-                        "rounded-xl border px-3.5 py-2.5 text-xs sm:text-sm font-medium transition cursor-pointer",
-                        paymentMethod === method
-                          ? "border-primary bg-primary/10 text-primary dark:text-emerald-400 font-semibold"
-                          : "border-border/70 bg-background/60 text-foreground hover:bg-muted/60",
-                      )}
-                    >
-                      {method}
-                    </button>
-                  ))}
-                </div>
               </div>
             </div>
           )}
@@ -424,9 +370,7 @@ export default function SmsPackagesPage() {
               className="rounded-xl cursor-pointer"
               onClick={handleConfirmPurchase}
             >
-              {isBangla
-                ? `৳${selectedPkg?.price ?? 0} পরিশোধ করুন`
-                : `Pay ৳${selectedPkg?.price.toLocaleString() ?? 0}`}
+              {isBangla ? `৳${selectedPkg?.price ?? 0} চালিয়ে যান` : `Continue`}
             </Button>
           </DialogFooter>
         </DialogContent>

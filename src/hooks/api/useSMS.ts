@@ -1,8 +1,10 @@
-import { createSmsGroup, createSmsTemplate, deleteSmsGroup, deleteSmsTemplate, getSmsGroupById, getSmsGroups, getSmsTemplate, updateSmsGroup, updateSmsTemplate } from "@/services/sms.services"
+import { buySmsPack, createSmsGroup, createSmsTemplate, deleteSmsGroup, deleteSmsTemplate, getSmsGroupById, getSmsGroups, getSmsPackages, getSmsStats, getSmsTemplate, updateSmsGroup, updateSmsTemplate } from "@/services/sms.services"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 
-// sms template
+/*=====================================
+============= SMS template ==============
+======================================= */
 // get sms templates
 export const useGetSmsTemplate = () =>{
     return useQuery({
@@ -51,7 +53,9 @@ export const useDeleteSmsTemplate = () =>{
 
 
 
-// sms groups
+/*=====================================
+============= SMS Groups ==============
+======================================= */
 // get sms groups
 export const useGetSmsGroups = () =>{
     return useQuery({
@@ -108,4 +112,33 @@ export const useDeleteSmsGroup = () =>{
         queryClient.invalidateQueries({queryKey:['sms-groups']})
         }
     })
+};
+
+/*=====================================
+============= SMS Packages ==============
+======================================= */
+
+export const useGetSmsPackages = () =>{ 
+ return useQuery({
+    queryKey: ['sms-packages'],
+    queryFn: getSmsPackages,
+    select: data => data.data
+  })
+};
+
+
+// buy sms pack
+export const useBuySmsPack = () =>{
+  return useMutation({
+    mutationKey: ['sms-buy'],
+    mutationFn: buySmsPack,
+  })
+};
+
+
+export const useGetSmsStats = () =>{
+  return useQuery({
+    queryKey: ['sms-stats'],
+    queryFn: getSmsStats
+  })
 }

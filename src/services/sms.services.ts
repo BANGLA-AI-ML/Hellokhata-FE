@@ -1,5 +1,7 @@
 import client from "@/lib/axios"
 
+
+/* ========SMS Templates ===========*/
 export const getSmsTemplate = async() =>{
     const res = await client.get('/api/sms-server/template-requests');
     return res.data 
@@ -21,7 +23,7 @@ export const deleteSmsTemplate = async(id:string) =>{
     return res.data
 };
 
-// sms groups
+/* =========== SMS Groups ==========*/
 
 export  const getSmsGroups = async() =>{
     const res = await client.get('/api/sms-server/groups')
@@ -50,3 +52,25 @@ export const deleteSmsGroup = async(groupId:string) =>{
     return res.data
 };
 
+
+
+/* =========== SMS Packages ===========*/
+
+export const getSmsPackages = async() =>{
+    const res = await client.get('/api/sms-server/packages')
+    return res.data
+};
+
+
+/* =========== Buy SMS Pack ===========*/
+export const buySmsPack = async({packId, clientRedirectUrl}:{packId:string;clientRedirectUrl:string}) =>{
+    const res = await client.post(`/api/sms-server/packages/${packId}/purchase`,{clientRedirectUrl});
+    return res.data?.data
+};
+
+
+/* =========== SMS Stats ===========*/
+export const getSmsStats =async() =>{
+    const res = await client.post('/api/sms-server/stats');
+    return res.data
+}
