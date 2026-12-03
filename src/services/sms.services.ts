@@ -81,3 +81,11 @@ export const getSmsPurchaseTransactions = async(purpose?:string) =>{
     const res = await client.get('/api/payment-gateway/transactions',{params: {purpose:purpose}});
     return res.data
 }
+
+/* =========== Quick Send SMS ===========*/
+export const quickSendSms = async(data:any) => {
+    const res = await client.post('/api/sms-server/quick-send',data);
+    return res.data
+}
+
+

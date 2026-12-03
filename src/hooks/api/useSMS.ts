@@ -1,4 +1,4 @@
-import { buySmsPack, createSmsGroup, createSmsTemplate, deleteSmsGroup, deleteSmsTemplate, getSmsGroupById, getSmsGroups, getSmsPackages, getSmsPurchaseTransactions, getSmsStats, getSmsTemplate, updateSmsGroup, updateSmsTemplate } from "@/services/sms.services"
+import { buySmsPack, createSmsGroup, createSmsTemplate, deleteSmsGroup, deleteSmsTemplate, getSmsGroupById, getSmsGroups, getSmsPackages, getSmsPurchaseTransactions, getSmsStats, getSmsTemplate, quickSendSms, updateSmsGroup, updateSmsTemplate } from "@/services/sms.services"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 
@@ -154,3 +154,13 @@ export const useSmsPurchaseTransactions = (purpose?:string) =>{
     select: data => data.data
   })
 }
+
+
+// quick send sms
+
+export const useQuickSendSms = () =>{
+  return useMutation({
+    mutationKey: ['quick-send-sms'],
+    mutationFn: quickSendSms
+  })
+};
