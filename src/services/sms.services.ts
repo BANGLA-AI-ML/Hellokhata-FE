@@ -74,3 +74,10 @@ export const getSmsStats =async() =>{
     const res = await client.post('/api/sms-server/stats');
     return res.data
 }
+
+
+/* =========== SMS Purchase Transactions ===========*/
+export const getSmsPurchaseTransactions = async(purpose?:string) =>{
+    const res = await client.get('/api/payment-gateway/transactions',{params: {purpose:purpose}});
+    return res.data
+}

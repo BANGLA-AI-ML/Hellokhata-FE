@@ -1,4 +1,4 @@
-import { buySmsPack, createSmsGroup, createSmsTemplate, deleteSmsGroup, deleteSmsTemplate, getSmsGroupById, getSmsGroups, getSmsPackages, getSmsStats, getSmsTemplate, updateSmsGroup, updateSmsTemplate } from "@/services/sms.services"
+import { buySmsPack, createSmsGroup, createSmsTemplate, deleteSmsGroup, deleteSmsTemplate, getSmsGroupById, getSmsGroups, getSmsPackages, getSmsPurchaseTransactions, getSmsStats, getSmsTemplate, updateSmsGroup, updateSmsTemplate } from "@/services/sms.services"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 
@@ -140,5 +140,17 @@ export const useGetSmsStats = () =>{
   return useQuery({
     queryKey: ['sms-stats'],
     queryFn: getSmsStats
+  })
+};
+
+
+// purchase transactions
+
+
+export const useSmsPurchaseTransactions = (purpose?:string) =>{   
+   return useQuery({
+    queryKey: ['sms-purchase-transactions'],
+    queryFn: () => getSmsPurchaseTransactions(purpose),
+    select: data => data.data
   })
 }

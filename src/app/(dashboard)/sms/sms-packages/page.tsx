@@ -7,8 +7,10 @@ import {
   MessageSquare,
   ShieldAlert,
   CreditCard,
+  Loader2,
 } from "lucide-react";
 import { PageHeader } from "@/components/common";
+import { PaginationHelper } from "@/components/shared/PaginationHelper";
 import { EmptyState } from "@/components/ui/premium";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,7 +24,11 @@ import {
 import { useAppTranslation } from "@/hooks/useAppTranslation";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { useBuySmsPack, useGetSmsPackages } from "@/hooks/api/useSMS";
+import {
+  useBuySmsPack,
+  useGetSmsPackages,
+  useSmsPurchaseTransactions,
+} from "@/hooks/api/useSMS";
 import { useRouter, useSearchParams } from "next/navigation";
 // import { redirect } from "next/dist/server/api-utils";
 
@@ -35,36 +41,46 @@ interface SmsPackageTier {
   validityDays: number;
 }
 
-interface SmsPaymentRecord {
+interface SmsPurchaseTransaction {
   id: string;
-  dateTime: string;
-  packageName: string;
-  smsCount: number;
+  provider?: string;
+  customerOrderId?: string;
+  merchantTransactionId?: string;
+  financialEntity?: string | null;
   amount: number;
-  paymentMethod: string;
-  status: "Paid" | "Pending" | "Failed";
+  currency?: string;
+  status: string;
+  productName?: string;
+  metadata?: {
+    quantity?: number;
+    packageId?: string;
+    packageName?: string;
+    validityDays?: number;
+  };
+  createdAt: string;
+  verifiedAt?: string | null;
 }
 
-const INITIAL_SMS_BALANCE = 380;
+const formatTransactionDate = (isoDate?: string) => {
+  if (!isoDate) return "—";
+  const parsed = new Date(isoDate);
+  if (Number.isNaN(parsed.getTime())) return isoDate;
+  return parsed.toLocaleString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  });
+};
 
-const MOCK_PAYMENT_HISTORY: SmsPaymentRecord[] = [
-  {
-    id: "pay-1",
-    dateTime: "10, November 2026 02:30 PM",
-    packageName: "Basic",
-    smsCount: 500,
-    amount: 245,
-    paymentMethod: "bKash",
-    status: "Paid",
-  },
-];
+const INITIAL_SMS_BALANCE = 380;
 
 export default function SmsPackagesPage() {
   const { isBangla } = useAppTranslation();
   const [availableBalance, setAvailableBalance] =
     useState<number>(INITIAL_SMS_BALANCE);
-  const [paymentHistory, setPaymentHistory] =
-    useState<SmsPaymentRecord[]>(MOCK_PAYMENT_HISTORY);
 
   // hooks
   const searchParams = useSearchParams();
@@ -73,19 +89,25 @@ export default function SmsPackagesPage() {
   // custom api hooks
   const { data: packages } = useGetSmsPackages();
   const { mutate: buySmsPack, isPending } = useBuySmsPack();
+  const {
+    data: smsPurchaseTransactions = [],
+    isLoading: isLoadingTransactions,
+  } = useSmsPurchaseTransactions();
   const [activeTab, setActiveTab] = useState<"standard" | "masking">(
     "standard",
   );
   const [selectedPkg, setSelectedPkg] = useState<SmsPackageTier | null>(null);
   const [paymentMethod, setPaymentMethod] = useState<string>("bKash");
-
-  const page = 1;
+  const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
 
-  const paginatedHistory = useMemo(() => {
-    const start = (page - 1) * pageSize;
-    return paymentHistory.slice(start, start + pageSize);
-  }, [paymentHistory, page, pageSize]);
+  const totalPages = Math.ceil(
+    (smsPurchaseTransactions?.length ?? 0) / pageSize,
+  );
+  const paginatedTransactions = (smsPurchaseTransactions || []).slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize,
+  );
 
   const handleConfirmPurchase = () => {
     if (!selectedPkg) return;
@@ -270,11 +292,24 @@ export default function SmsPackagesPage() {
               </h2>
             </div>
             <span className="text-xs text-muted-foreground font-medium bg-muted/60 px-2.5 py-0.5 rounded-full border border-border/40">
-              {paymentHistory.length} {isBangla ? "টি লেনদেন" : "entries"}
+              {isLoadingTransactions
+                ? "..."
+                : (smsPurchaseTransactions?.length ?? 0)}{" "}
+              {isBangla ? "টি লেনদেন" : "entries"}
             </span>
           </div>
 
-          {paginatedHistory.length === 0 ? (
+          {isLoadingTransactions ? (
+            <div className="w-full py-14 flex flex-col items-center justify-center gap-2.5 text-center">
+              <Loader2 className="h-7 w-7 animate-spin text-primary dark:text-emerald-400" />
+              <p className="text-xs text-muted-foreground">
+                {isBangla
+                  ? "পেমেন্ট ইতিহাস লোড হচ্ছে..."
+                  : "Loading payment history..."}
+              </p>
+            </div>
+          ) : !smsPurchaseTransactions ||
+            smsPurchaseTransactions.length === 0 ? (
             <div className="w-full py-10">
               <EmptyState
                 icon={<CreditCard className="h-8 w-8" />}
@@ -308,33 +343,93 @@ export default function SmsPackagesPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border dark:divide-[#1b2231] bg-card dark:bg-[#131823]">
-                  {paginatedHistory.map((record) => (
-                    <tr
-                      key={record.id}
-                      className="hover:bg-muted/50 dark:hover:bg-[#1a2130]/80 transition-colors"
-                    >
-                      <td className="px-5 py-4 align-middle text-muted-foreground dark:text-[#718296] text-xs whitespace-nowrap">
-                        {record.dateTime}
-                      </td>
-                      <td className="px-4 py-4 align-middle font-semibold text-foreground dark:text-slate-100 whitespace-nowrap">
-                        {record.packageName}
-                      </td>
-                      <td className="px-4 py-4 align-middle text-foreground/80 dark:text-slate-200 font-medium text-xs whitespace-nowrap">
-                        {record.smsCount.toLocaleString()}
-                      </td>
-                      <td className="px-4 py-4 align-middle font-bold text-foreground dark:text-slate-100 whitespace-nowrap">
-                        ৳{record.amount.toLocaleString()}
-                      </td>
-                      <td className="px-5 py-4 align-middle whitespace-nowrap">
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-0.5 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
-                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                          {record.status} ({record.paymentMethod})
-                        </span>
-                      </td>
-                    </tr>
-                  ))}
+                  {paginatedTransactions.map(
+                    (record: SmsPurchaseTransaction) => {
+                      const normalizedStatus = (
+                        record.status || ""
+                      ).toUpperCase();
+                      const isSuccess =
+                        normalizedStatus === "SUCCESS" ||
+                        normalizedStatus === "PAID";
+                      const isPending =
+                        normalizedStatus === "PENDING" ||
+                        normalizedStatus === "INITIATED";
+                      const isFailed = !isSuccess && !isPending;
+
+                      const pkgName =
+                        record.metadata?.packageName ||
+                        record.productName ||
+                        "—";
+                      const smsQty = record.metadata?.quantity ?? 0;
+                      const gateway =
+                        record.financialEntity || record.provider || "";
+
+                      return (
+                        <tr
+                          key={record.id}
+                          className="hover:bg-muted/50 dark:hover:bg-[#1a2130]/80 transition-colors"
+                        >
+                          <td className="px-5 py-4 align-middle text-muted-foreground dark:text-[#718296] text-xs whitespace-nowrap">
+                            {formatTransactionDate(record.createdAt)}
+                          </td>
+                          <td className="px-4 py-4 align-middle whitespace-nowrap">
+                            <p className="font-semibold text-foreground dark:text-slate-100">
+                              {pkgName}
+                            </p>
+                            {record.metadata?.validityDays && (
+                              <p className="text-[11px] text-muted-foreground">
+                                {record.metadata.validityDays}{" "}
+                                {isBangla ? "দিন মেয়াদ" : "days validity"}
+                              </p>
+                            )}
+                          </td>
+                          <td className="px-4 py-4 align-middle text-foreground/80 dark:text-slate-200 font-medium text-xs whitespace-nowrap">
+                            {smsQty.toLocaleString()}
+                          </td>
+                          <td className="px-4 py-4 align-middle font-bold text-foreground dark:text-slate-100 whitespace-nowrap">
+                            ৳{(record.amount ?? 0).toLocaleString()}
+                          </td>
+                          <td className="px-5 py-4 align-middle whitespace-nowrap">
+                            <span
+                              className={cn(
+                                "inline-flex items-center gap-1.5 rounded-full border px-3 py-0.5 text-xs font-semibold",
+                                isSuccess &&
+                                  "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400",
+                                isPending &&
+                                  "border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400",
+                                isFailed &&
+                                  "border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400",
+                              )}
+                            >
+                              <span
+                                className={cn(
+                                  "h-1.5 w-1.5 rounded-full",
+                                  isSuccess && "bg-emerald-500",
+                                  isPending && "bg-amber-500",
+                                  isFailed && "bg-rose-500",
+                                )}
+                              />
+                              {record.status}
+                              {gateway ? ` (${gateway})` : ""}
+                            </span>
+                          </td>
+                        </tr>
+                      );
+                    },
+                  )}
                 </tbody>
               </table>
+            </div>
+          )}
+
+          {totalPages > 1 && (
+            <div className="px-4 md:px-6 pb-4">
+              <PaginationHelper
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={setCurrentPage}
+                isBangla={isBangla}
+              />
             </div>
           )}
         </div>
