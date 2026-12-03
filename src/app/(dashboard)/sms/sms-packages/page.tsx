@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   Box,
   History,
@@ -23,7 +23,7 @@ import { useAppTranslation } from "@/hooks/useAppTranslation";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useBuySmsPack, useGetSmsPackages } from "@/hooks/api/useSMS";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 // import { redirect } from "next/dist/server/api-utils";
 
 interface SmsPackageTier {
@@ -67,7 +67,10 @@ export default function SmsPackagesPage() {
     useState<SmsPaymentRecord[]>(MOCK_PAYMENT_HISTORY);
 
   // hooks
+  const searchParams = useSearchParams();
   const router = useRouter();
+
+  // custom api hooks
   const { data: packages } = useGetSmsPackages();
   const { mutate: buySmsPack, isPending } = useBuySmsPack();
   const [activeTab, setActiveTab] = useState<"standard" | "masking">(
@@ -90,7 +93,7 @@ export default function SmsPackagesPage() {
     buySmsPack(
       {
         packId: selectedPkg.id,
-        clientRedirectUrl: "http://localhost:8200/sms/sms-packages",
+        clientRedirectUrl: `${process.env.NEXT_PUBLIC_CLIENT_URL}/sms/sms-packages`,
       },
       {
         onSuccess: (data) => {
@@ -99,13 +102,31 @@ export default function SmsPackagesPage() {
         },
       },
     );
-    toast.success(
-      isBangla
-        ? `${selectedPkg.packageName} (${selectedPkg.quantity} SMS) সফলভাবে ক্রয় করা হয়েছে!`
-        : `Purchased ${selectedPkg.packageName} (${selectedPkg.quantity} SMS) via ${paymentMethod}!`,
-    );
-    // setSelectedPkg(null);
+
+    setSelectedPkg(null);
   };
+
+  useEffect(() => {
+    const transactionId = searchParams.get("transactionId");
+    const status = searchParams.get("status");
+
+    if (!transactionId && !status) return;
+
+    if (status?.toLowerCase() === "success") {
+      toast.success(
+        isBangla
+          ? "সফলভাবে ক্রয় করা হয়েছে!"
+          : "Payment completed successfully!",
+      );
+    } else {
+      toast.error(
+        isBangla
+          ? "পেমেন্ট ব্যর্থ হয়েছে। অনুগ্রহ করে আবার চেষ্টা করুন। "
+          : "Payment failed. Please try again.",
+      );
+    }
+    router.replace("/sms/sms-packages");
+  });
 
   return (
     <div className="space-y-6 pb-8">
