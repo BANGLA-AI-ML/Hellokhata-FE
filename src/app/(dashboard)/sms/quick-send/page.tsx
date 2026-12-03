@@ -9,6 +9,7 @@ import {
   X,
   Check,
   Search,
+  Loader2,
 } from "lucide-react";
 import { PageHeader } from "@/components/common";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,7 @@ import {
 } from "@/components/ui/dialog";
 import { useAppTranslation } from "@/hooks/useAppTranslation";
 import { useParties } from "@/hooks/api/useParties";
+import { useGetSmsTemplate, useQuickSendSms } from "@/hooks/api/useSMS";
 import { SmsBalancePill } from "@/components/sms/SmsBalancePill";
 import {
   SmsPhonePreview,
@@ -50,8 +52,9 @@ interface SmsTemplate {
   id: string;
   title: string;
   message: string;
-  status: "Approved" | "Pending" | "Rejected";
-  createdAt: string;
+  approvedStatus?: string;
+  status?: string;
+  createdAt?: string;
 }
 
 const MOCK_CUSTOMERS: SmsRecipientMember[] = [
@@ -62,44 +65,12 @@ const MOCK_CUSTOMERS: SmsRecipientMember[] = [
   { id: "c-5", name: "Salma Begum", phone: "+8801914556677" },
 ];
 
-const MOCK_TEMPLATES: SmsTemplate[] = [
-  {
-    id: "tpl-1",
-    title: "Payment Due Reminder",
-    message:
-      "(HelloKhata Store) প্রিয় গ্রাহক, আপনার বকেয়া বিল দ্রুত পরিশোধ করার জন্য বিনীত অনুরোধ করা হলো। ধন্যবাদ।",
-    status: "Approved",
-    createdAt: "12 Nov 2026, 10:30 AM",
-  },
-  {
-    id: "tpl-2",
-    title: "Order Dispatched Confirmation",
-    message:
-      "(HelloKhata Store) Dear Customer, your order has been dispatched via courier and will reach you shortly. Thank you for shopping with us!",
-    status: "Approved",
-    createdAt: "16 Nov 2026, 02:15 PM",
-  },
-  {
-    id: "tpl-3",
-    title: "Special Discount Offer",
-    message:
-      "(HelloKhata Store) নতুন কালেকশনে পাচ্ছেন সর্বোচ্চ ২০% পর্যন্ত বিশেষ ছাড়! আজই আমাদের শোরুমে ভিজিট করুন।",
-    status: "Approved",
-    createdAt: "21 Nov 2026, 05:40 PM",
-  },
-  {
-    id: "tpl-4",
-    title: "Payment Received Thank You",
-    message:
-      "(HelloKhata Store) আপনার পেমেন্ট সফলভাবে গ্রহণ করা হয়েছে। আমাদের সাথে লেনদেনের জন্য আন্তরিক ধন্যবাদ।",
-    status: "Approved",
-    createdAt: "25 Nov 2026, 11:10 AM",
-  },
-];
-
 export default function QuickSendPage() {
   const { isBangla } = useAppTranslation();
   const { data: partiesData } = useParties({ type: "customer", limit: 50 });
+  const { data: templates = [], isLoading: isLoadingTemplates } =
+    useGetSmsTemplate();
+  const { mutate: sendQuickSms, isPending: isSendingSms } = useQuickSendSms();
 
   const [selectedRecipients, setSelectedRecipients] = useState<
     SmsRecipientMember[]
@@ -156,14 +127,13 @@ export default function QuickSendPage() {
     );
   }, [availableCustomers, recipientSearch]);
 
-  const approvedTemplates = useMemo(
-    () => MOCK_TEMPLATES.filter((t) => t.status === "Approved"),
-    [],
-  );
+  const availableTemplates: SmsTemplate[] = Array.isArray(templates)
+    ? templates
+    : [];
 
   const segments = calculateSmsSegments(message);
   const smsCharge = selectedRecipients.length * segments;
-  const canSend = selectedRecipients.length > 0 && message.trim().length > 0;
+  const canSend = selectedRecipients.length > 0 && !!selectedTemplateId;
 
   const toggleRecipient = (customer: SmsRecipientMember) => {
     setSelectedRecipients((prev) =>
@@ -191,7 +161,7 @@ export default function QuickSendPage() {
 
   const handleTemplateChange = (tplId: string) => {
     setSelectedTemplateId(tplId);
-    const tpl = approvedTemplates.find((t) => t.id === tplId);
+    const tpl = availableTemplates.find((t) => t.id === tplId);
     if (tpl) {
       setMessage(tpl.message);
     }
@@ -207,29 +177,37 @@ export default function QuickSendPage() {
       return;
     }
 
-    const payload = {
-      recipients: selectedRecipients,
-      templateId: selectedTemplateId || null,
-      message: message.trim(),
-      smsCharge,
-      scheduledAt: scheduledAt || null,
+    const payload: {
+      phoneNumbers: string[];
+      templateId: string;
+      scheduledAt?: string;
+    } = {
+      phoneNumbers: selectedRecipients.map((r) => r.phone),
+      templateId: selectedTemplateId,
+      ...(scheduledAt ? { scheduledAt } : {}),
     };
-    console.log("Quick Send SMS Payload:", payload);
 
-    toast.success(
-      scheduledAt
-        ? isBangla
-          ? "এসএমএস সফলভাবে শিডিউল করা হয়েছে"
-          : `Scheduled ${smsCharge} SMS for ${scheduledAt}`
-        : isBangla
-          ? `${selectedRecipients.length} জন প্রাপককে এসএমএস পাঠানো হয়েছে`
-          : `Sent SMS to ${selectedRecipients.length} recipient(s) (${smsCharge} SMS).`,
-    );
-
-    setSelectedRecipients([]);
-    setSelectedTemplateId("");
-    setMessage("");
-    setScheduleOpen(false);
+    sendQuickSms(payload, {
+      onSuccess: (data) => {
+        if (data?.success) {
+          toast.success(
+            scheduledAt
+              ? isBangla
+                ? "এসএমএস সফলভাবে শিডিউল করা হয়েছে"
+                : `Scheduled ${smsCharge} SMS successfully.`
+              : isBangla
+                ? `${selectedRecipients.length} জন প্রাপককে এসএমএস পাঠানো হয়েছে`
+                : `Sent SMS to ${selectedRecipients.length} recipient(s) (${smsCharge} SMS).`,
+          );
+        }
+        setSelectedRecipients([]);
+        setSelectedTemplateId("");
+        setMessage("");
+        setScheduleDate("");
+        setScheduleTime("");
+        setScheduleOpen(false);
+      },
+    });
   };
 
   const canAddCustomNumber =
@@ -416,11 +394,25 @@ export default function QuickSendPage() {
                   />
                 </SelectTrigger>
                 <SelectContent>
-                  {approvedTemplates.map((tpl) => (
-                    <SelectItem key={tpl.id} value={tpl.id}>
-                      {tpl.title}
-                    </SelectItem>
-                  ))}
+                  {isLoadingTemplates ? (
+                    <div className="py-3 text-center text-xs text-muted-foreground">
+                      {isBangla
+                        ? "টেমপ্লেট লোড হচ্ছে..."
+                        : "Loading templates..."}
+                    </div>
+                  ) : availableTemplates.length === 0 ? (
+                    <div className="py-3 text-center text-xs text-muted-foreground">
+                      {isBangla
+                        ? "কোনো টেমপ্লেট পাওয়া যায়নি"
+                        : "No templates found."}
+                    </div>
+                  ) : (
+                    availableTemplates.map((tpl) => (
+                      <SelectItem key={tpl.id} value={tpl.id}>
+                        {tpl.title}
+                      </SelectItem>
+                    ))
+                  )}
                 </SelectContent>
               </Select>
             </div>
@@ -439,18 +431,30 @@ export default function QuickSendPage() {
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Button
                 type="button"
-                disabled={!canSend}
+                disabled={!canSend || isSendingSms}
                 onClick={() => executeSend()}
                 className="h-10 px-5 rounded-xl font-semibold shadow-sm cursor-pointer"
               >
-                <Mail className="h-4 w-4" />
-                <span>{isBangla ? "এখনই পাঠান" : "Send Now"}</span>
+                {isSendingSms ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Mail className="h-4 w-4" />
+                )}
+                <span>
+                  {isSendingSms
+                    ? isBangla
+                      ? "পাঠানো হচ্ছে..."
+                      : "Sending..."
+                    : isBangla
+                      ? "এখনই পাঠান"
+                      : "Send Now"}
+                </span>
               </Button>
 
               <Button
                 type="button"
                 variant="outline"
-                disabled={!canSend}
+                disabled={!canSend || isSendingSms}
                 onClick={() => setScheduleOpen(true)}
                 className="h-10 px-5 rounded-xl font-semibold border-border/80 hover:bg-muted/80 hover:border-primary/40 cursor-pointer"
               >
@@ -472,7 +476,12 @@ export default function QuickSendPage() {
       </div>
 
       {/* Schedule Send Modal */}
-      <Dialog open={scheduleOpen} onOpenChange={setScheduleOpen}>
+      <Dialog
+        open={scheduleOpen}
+        onOpenChange={(open) => {
+          if (!isSendingSms) setScheduleOpen(open);
+        }}
+      >
         <DialogContent className="w-[95vw] sm:max-w-[480px] rounded-2xl bg-card dark:bg-[#131823] border-border dark:border-[#1e2738]">
           <DialogHeader>
             <DialogTitle>
@@ -491,6 +500,7 @@ export default function QuickSendPage() {
               <Input
                 id="sched-date"
                 type="date"
+                disabled={isSendingSms}
                 value={scheduleDate}
                 onChange={(e) => setScheduleDate(e.target.value)}
                 className="h-10 rounded-xl bg-background/80 border-border/60"
@@ -501,6 +511,7 @@ export default function QuickSendPage() {
               <Input
                 id="sched-time"
                 type="time"
+                disabled={isSendingSms}
                 value={scheduleTime}
                 onChange={(e) => setScheduleTime(e.target.value)}
                 className="h-10 rounded-xl bg-background/80 border-border/60"
@@ -511,12 +522,14 @@ export default function QuickSendPage() {
           <DialogFooter>
             <Button
               variant="outline"
+              disabled={isSendingSms}
               className="rounded-xl cursor-pointer"
               onClick={() => setScheduleOpen(false)}
             >
               {isBangla ? "বাতিল" : "Cancel"}
             </Button>
             <Button
+              disabled={isSendingSms}
               className="rounded-xl cursor-pointer"
               onClick={() => {
                 if (!scheduleDate || !scheduleTime) {
@@ -527,10 +540,24 @@ export default function QuickSendPage() {
                   );
                   return;
                 }
-                executeSend(`${scheduleDate} ${scheduleTime}`);
+                const isoScheduledAt = new Date(
+                  `${scheduleDate}T${scheduleTime}`,
+                ).toISOString();
+                executeSend(isoScheduledAt);
               }}
             >
-              {isBangla ? "শিডিউল নিশ্চিত করুন" : "Confirm Schedule"}
+              {isSendingSms ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>
+                    {isBangla ? "শিডিউল হচ্ছে..." : "Scheduling..."}
+                  </span>
+                </>
+              ) : isBangla ? (
+                "শিডিউল নিশ্চিত করুন"
+              ) : (
+                "Confirm Schedule"
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>
