@@ -1,4 +1,4 @@
-import { buySmsPack, createSmsGroup, createSmsTemplate, deleteSmsGroup, deleteSmsTemplate, getSmsGroupById, getSmsGroups, getSmsPackages, getSmsPurchaseTransactions, getSmsStats, getSmsTemplate, quickSendSms, updateSmsGroup, updateSmsTemplate } from "@/services/sms.services"
+import { buySmsPack, createSmsGroup, createSmsTemplate, deleteSmsGroup, deleteSmsTemplate, getSmsGroupById, getSmsGroups, getSmsPackages, getSmsPurchaseTransactions, getSmsStats, getSmsTemplate, quickSendSms, sendGroupSms, updateSmsGroup, updateSmsTemplate } from "@/services/sms.services"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 
@@ -164,3 +164,14 @@ export const useQuickSendSms = () =>{
     mutationFn: quickSendSms
   })
 };
+
+export const useSendGroupSms = () =>{
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey:['send-group-sms'],
+    mutationFn: sendGroupSms,
+    onSuccess:()=>{
+      queryClient.invalidateQueries({queryKey:['sms-groups']})
+    }
+  })
+}

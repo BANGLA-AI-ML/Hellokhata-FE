@@ -1,14 +1,7 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
-import {
-  PenLine,
-  Mail,
-  CalendarClock,
-  ChevronDown,
-  X,
-  Check,
-} from "lucide-react";
+import React, { useState } from "react";
+import { PenLine, Mail, CalendarClock, Loader2 } from "lucide-react";
 import { PageHeader } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,124 +28,33 @@ import {
   calculateSmsSegments,
 } from "@/components/sms/SmsPhonePreview";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
-
-interface SmsRecipientMember {
-  id: string;
-  name: string;
-  phone: string;
-  email?: string;
-}
+import {
+  useGetSmsGroups,
+  useGetSmsTemplate,
+  useSendGroupSms,
+} from "@/hooks/api/useSMS";
 
 interface SmsGroup {
   id: string;
-  name: string;
-  members: SmsRecipientMember[];
-  createdAt: string;
+  groupName?: string;
+  name?: string;
+  recipientsCount?: number;
+  createdAt?: string;
 }
 
 interface SmsTemplate {
   id: string;
   title: string;
   message: string;
-  status: "Approved" | "Pending" | "Rejected";
-  createdAt: string;
+  approvedStatus?: string;
+  status?: string;
+  createdAt?: string;
 }
-
-const MOCK_GROUPS: SmsGroup[] = [
-  {
-    id: "grp-1",
-    name: "VIP Regular Customers",
-    members: [
-      {
-        id: "m-1",
-        name: "Rahim Uddin",
-        phone: "+8801711223344",
-        email: "rahim@example.com",
-      },
-      {
-        id: "m-2",
-        name: "Karim Traders",
-        phone: "+8801812334455",
-        email: "karim@traders.bd",
-      },
-      {
-        id: "m-3",
-        name: "Nusrat Jahan",
-        phone: "+8801915667788",
-        email: "nusrat@gmail.com",
-      },
-    ],
-    createdAt: "15, November 2026 11:20 AM",
-  },
-  {
-    id: "grp-2",
-    name: "Wholesale Buyers",
-    members: [
-      {
-        id: "m-4",
-        name: "Bismillah Store",
-        phone: "+8801610998877",
-        email: "bismillah@shop.bd",
-      },
-      {
-        id: "m-5",
-        name: "Mayer Doa Enterprise",
-        phone: "+8801719445566",
-        email: "mayerdoa@gmail.com",
-      },
-    ],
-    createdAt: "20, November 2026 04:05 PM",
-  },
-  {
-    id: "grp-3",
-    name: "Monthly Credit Accounts",
-    members: [
-      {
-        id: "m-6",
-        name: "Tanvir Hasan",
-        phone: "+8801521443322",
-        email: "tanvir.h@outlook.com",
-      },
-    ],
-    createdAt: "26, November 2026 09:40 AM",
-  },
-];
-
-const MOCK_TEMPLATES: SmsTemplate[] = [
-  {
-    id: "tpl-1",
-    title: "Special Discount Offer",
-    message:
-      "(HelloKhata Store) নতুন কালেকশনে পাচ্ছেন সর্বোচ্চ ২০% পর্যন্ত বিশেষ ছাড়! আজই আমাদের শোরুমে ভিজিট করুন।",
-    status: "Approved",
-    createdAt: "12 Nov 2026, 10:30 AM",
-  },
-  {
-    id: "tpl-2",
-    title: "New Stock Arrival Notice",
-    message:
-      "(HelloKhata Store) প্রিয় গ্রাহক, আমাদের দোকানে নতুন স্টক এসেছে। পাইকারি ও খুচরা মূল্যে অর্ডার করতে যোগাযোগ করুন।",
-    status: "Approved",
-    createdAt: "18 Nov 2026, 03:20 PM",
-  },
-  {
-    id: "tpl-3",
-    title: "Monthly Due Clearance Notice",
-    message:
-      "(HelloKhata Store) Dear Customer, kindly clear your monthly account balance before the 5th of this month. Thank you!",
-    status: "Approved",
-    createdAt: "24 Nov 2026, 09:45 AM",
-  },
-];
 
 export default function GroupSendPage() {
   const { isBangla } = useAppTranslation();
 
-  const [selectedGroupIds, setSelectedGroupIds] = useState<string[]>([]);
-  const [groupDropdownOpen, setGroupDropdownOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-
+  const [selectedGroupId, setSelectedGroupId] = useState<string>("");
   const [selectedTemplateId, setSelectedTemplateId] = useState<string>("");
   const [message, setMessage] = useState<string>("");
 
@@ -161,57 +63,29 @@ export default function GroupSendPage() {
   const [scheduleDate, setScheduleDate] = useState("");
   const [scheduleTime, setScheduleTime] = useState("");
 
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
-      ) {
-        setGroupDropdownOpen(false);
-      }
-    };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+  // API hooks
+  const { mutate: sendGroupSms, isPending: isSendingGroupSms } =
+    useSendGroupSms();
+  const { data: smsGroups = [], isLoading: isLoadingGroups } =
+    useGetSmsGroups();
+  const { data: smsTemplates = [], isLoading: isLoadingTemplates } =
+    useGetSmsTemplate();
 
-  const approvedTemplates = useMemo(
-    () => MOCK_TEMPLATES.filter((t) => t.status === "Approved"),
-    [],
-  );
+  const availableGroups: SmsGroup[] = Array.isArray(smsGroups) ? smsGroups : [];
+  const availableTemplates: SmsTemplate[] = Array.isArray(smsTemplates)
+    ? smsTemplates
+    : [];
 
-  const uniqueRecipients = useMemo<SmsRecipientMember[]>(() => {
-    const map = new Map<string, SmsRecipientMember>();
-    MOCK_GROUPS.filter((g) => selectedGroupIds.includes(g.id)).forEach(
-      (group) => {
-        group.members.forEach((member) => {
-          if (!map.has(member.phone)) {
-            map.set(member.phone, member);
-          }
-        });
-      },
-    );
-    return Array.from(map.values());
-  }, [selectedGroupIds]);
+  const selectedGroup = availableGroups.find((g) => g.id === selectedGroupId);
+  const recipientsCount = selectedGroup?.recipientsCount ?? 0;
 
   const segments = calculateSmsSegments(message);
-  const smsCharge = uniqueRecipients.length * segments;
-  const canSend = uniqueRecipients.length > 0 && message.trim().length > 0;
-
-  const toggleGroup = (groupId: string) => {
-    setSelectedGroupIds((prev) =>
-      prev.includes(groupId)
-        ? prev.filter((id) => id !== groupId)
-        : [...prev, groupId],
-    );
-  };
-
-  const removeGroup = (groupId: string) => {
-    setSelectedGroupIds((prev) => prev.filter((id) => id !== groupId));
-  };
+  const smsCharge = recipientsCount * segments;
+  const canSend = !!selectedGroupId && !!selectedTemplateId;
 
   const handleTemplateChange = (tplId: string) => {
     setSelectedTemplateId(tplId);
-    const tpl = approvedTemplates.find((t) => t.id === tplId);
+    const tpl = availableTemplates.find((t) => t.id === tplId);
     if (tpl) setMessage(tpl.message);
   };
 
@@ -225,30 +99,37 @@ export default function GroupSendPage() {
       return;
     }
 
-    const payload = {
-      groupIds: selectedGroupIds,
-      recipientsCount: uniqueRecipients.length,
-      templateId: selectedTemplateId || null,
-      message: message.trim(),
-      smsCharge,
-      scheduledAt: scheduledAt || null,
+    const payload: {
+      groupId: string;
+      templateId: string;
+      scheduledAt?: string;
+    } = {
+      groupId: selectedGroupId,
+      templateId: selectedTemplateId,
+      ...(scheduledAt ? { scheduledAt } : {}),
     };
-    console.log("Group Send SMS Payload:", payload);
 
-    toast.success(
-      scheduledAt
-        ? isBangla
-          ? "গ্রুপ এসএমএস শিডিউল করা হয়েছে"
-          : `Scheduled group SMS for ${uniqueRecipients.length} recipients (${smsCharge} SMS).`
-        : isBangla
-          ? `${uniqueRecipients.length} জন গ্রুপ সদস্যকে এসএমএস পাঠানো হয়েছে`
-          : `Dispatched SMS to ${uniqueRecipients.length} recipients across ${selectedGroupIds.length} group(s).`,
-    );
-
-    setSelectedGroupIds([]);
-    setSelectedTemplateId("");
-    setMessage("");
-    setScheduleOpen(false);
+    sendGroupSms(payload, {
+      onSuccess: (data) => {
+        if (data?.success) {
+          toast.success(
+            scheduledAt
+              ? isBangla
+                ? "গ্রুপ এসএমএস সফলভাবে শিডিউল করা হয়েছে"
+                : `Scheduled group SMS for ${recipientsCount} recipient(s) (${smsCharge} SMS).`
+              : isBangla
+                ? `${recipientsCount} জন গ্রুপ সদস্যকে এসএমএস পাঠানো হয়েছে`
+                : `Dispatched SMS to ${recipientsCount} recipient(s) (${smsCharge} SMS).`,
+          );
+        }
+        setSelectedGroupId("");
+        setSelectedTemplateId("");
+        setMessage("");
+        setScheduleDate("");
+        setScheduleTime("");
+        setScheduleOpen(false);
+      },
+    });
   };
 
   return (
@@ -257,8 +138,8 @@ export default function GroupSendPage() {
         showBack
         title="Group Send"
         titleBn="গ্রুপ সেন্ড"
-        subtitle="Broadcast SMS campaigns to one or multiple contact groups"
-        subtitleBn="একাধিক কন্টাক্ট গ্রুপে একসাথে এসএমএস ক্যাম্পেইন পাঠান"
+        subtitle="Broadcast SMS campaigns to your contact groups"
+        subtitleBn="আপনার কন্টাক্ট গ্রুপে একসাথে এসএমএস ক্যাম্পেইন পাঠান"
       />
 
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 items-start">
@@ -278,107 +159,46 @@ export default function GroupSendPage() {
           </div>
 
           <div className="mt-6 space-y-5">
-            {/* Choose Groups */}
-            <div className="space-y-2" ref={dropdownRef}>
+            {/* Choose Group */}
+            <div className="space-y-2">
               <Label className="text-sm font-medium text-foreground">
-                {isBangla ? "গ্রুপ নির্বাচন করুন" : "Choose Groups"}
+                {isBangla ? "গ্রুপ নির্বাচন করুন" : "Choose Group"}
               </Label>
-
-              <div className="relative">
-                <div
-                  role="button"
-                  tabIndex={0}
-                  onClick={() => setGroupDropdownOpen((prev) => !prev)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      setGroupDropdownOpen((prev) => !prev);
+              <Select
+                value={selectedGroupId || undefined}
+                onValueChange={setSelectedGroupId}
+              >
+                <SelectTrigger className="w-full !h-10 rounded-xl bg-background/80 hover:bg-background border-border/60 text-sm cursor-pointer">
+                  <SelectValue
+                    placeholder={
+                      isBangla ? "গ্রুপ নির্বাচন করুন" : "Choose Group"
                     }
-                  }}
-                  className={cn(
-                    "flex min-h-10 w-full flex-wrap items-center justify-between gap-2 rounded-xl border border-border/60 bg-background/80 hover:bg-background px-3.5 py-2 pr-10 text-sm shadow-xs transition-all cursor-pointer",
-                    groupDropdownOpen &&
-                      "border-primary ring-2 ring-primary/20",
-                  )}
-                >
-                  {selectedGroupIds.length === 0 ? (
-                    <span className="text-muted-foreground">
-                      {isBangla ? "গ্রুপ নির্বাচন করুন" : "Choose Groups"}
-                    </span>
-                  ) : (
-                    <div className="flex flex-wrap gap-1.5">
-                      {selectedGroupIds.map((id) => {
-                        const grp = MOCK_GROUPS.find((g) => g.id === id);
-                        if (!grp) return null;
-                        return (
-                          <span
-                            key={grp.id}
-                            onClick={(e) => e.stopPropagation()}
-                            className="inline-flex items-center gap-1 rounded-lg border border-primary/25 bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary dark:text-emerald-400"
-                          >
-                            <span>
-                              {grp.name} ({grp.members.length})
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => removeGroup(grp.id)}
-                              className="rounded-full p-0.5 hover:bg-primary/20 cursor-pointer"
-                            >
-                              <X className="h-3 w-3" />
-                            </button>
-                          </span>
-                        );
-                      })}
-                    </div>
-                  )}
-                  <ChevronDown
-                    className={cn(
-                      "pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground opacity-60 transition-transform",
-                      groupDropdownOpen && "rotate-180",
-                    )}
                   />
-                </div>
-
-                {groupDropdownOpen && (
-                  <div className="absolute left-0 right-0 z-30 mt-1.5 rounded-xl border border-border dark:border-[#1e2738] bg-popover text-popover-foreground p-2 shadow-xl">
-                    <div className="max-h-48 overflow-y-auto space-y-0.5">
-                      {MOCK_GROUPS.length === 0 ? (
-                        <p className="w-full py-3 text-center text-xs text-muted-foreground">
-                          {isBangla
-                            ? "কোনো গ্রুপ পাওয়া যায়নি"
-                            : "No SMS groups available."}
-                        </p>
-                      ) : (
-                        MOCK_GROUPS.map((grp) => {
-                          const selected = selectedGroupIds.includes(grp.id);
-                          return (
-                            <button
-                              key={grp.id}
-                              type="button"
-                              onClick={() => toggleGroup(grp.id)}
-                              className={cn(
-                                "flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-xs sm:text-sm transition cursor-pointer",
-                                selected
-                                  ? "bg-primary/10 text-primary dark:text-emerald-400 font-medium"
-                                  : "text-foreground hover:bg-accent",
-                              )}
-                            >
-                              <span>
-                                {grp.name}{" "}
-                                <span className="text-xs text-muted-foreground">
-                                  ({grp.members.length}{" "}
-                                  {isBangla ? "জন" : "recipients"})
-                                </span>
-                              </span>
-                              {selected && <Check className="h-3.5 w-3.5" />}
-                            </button>
-                          );
-                        })
-                      )}
+                </SelectTrigger>
+                <SelectContent>
+                  {isLoadingGroups ? (
+                    <div className="py-3 text-center text-xs text-muted-foreground">
+                      {isBangla ? "গ্রুপ লোড হচ্ছে..." : "Loading groups..."}
                     </div>
-                  </div>
-                )}
-              </div>
+                  ) : availableGroups.length === 0 ? (
+                    <div className="py-3 text-center text-xs text-muted-foreground">
+                      {isBangla
+                        ? "কোনো গ্রুপ পাওয়া যায়নি"
+                        : "No SMS groups available."}
+                    </div>
+                  ) : (
+                    availableGroups.map((grp) => (
+                      <SelectItem key={grp.id} value={grp.id}>
+                        {grp.groupName || grp.name || "—"}{" "}
+                        <span className="text-xs text-muted-foreground">
+                          ({grp.recipientsCount ?? 0}{" "}
+                          {isBangla ? "জন" : "recipients"})
+                        </span>
+                      </SelectItem>
+                    ))
+                  )}
+                </SelectContent>
+              </Select>
             </div>
 
             {/* Select Template */}
@@ -398,11 +218,25 @@ export default function GroupSendPage() {
                   />
                 </SelectTrigger>
                 <SelectContent>
-                  {approvedTemplates.map((tpl) => (
-                    <SelectItem key={tpl.id} value={tpl.id}>
-                      {tpl.title}
-                    </SelectItem>
-                  ))}
+                  {isLoadingTemplates ? (
+                    <div className="py-3 text-center text-xs text-muted-foreground">
+                      {isBangla
+                        ? "টেমপ্লেট লোড হচ্ছে..."
+                        : "Loading templates..."}
+                    </div>
+                  ) : availableTemplates.length === 0 ? (
+                    <div className="py-3 text-center text-xs text-muted-foreground">
+                      {isBangla
+                        ? "কোনো টেমপ্লেট পাওয়া যায়নি"
+                        : "No templates found."}
+                    </div>
+                  ) : (
+                    availableTemplates.map((tpl) => (
+                      <SelectItem key={tpl.id} value={tpl.id}>
+                        {tpl.title}
+                      </SelectItem>
+                    ))
+                  )}
                 </SelectContent>
               </Select>
             </div>
@@ -421,18 +255,30 @@ export default function GroupSendPage() {
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Button
                 type="button"
-                disabled={!canSend}
+                disabled={!canSend || isSendingGroupSms}
                 onClick={() => executeGroupSend()}
                 className="h-10 px-5 rounded-xl font-semibold shadow-sm cursor-pointer"
               >
-                <Mail className="h-4 w-4" />
-                <span>{isBangla ? "এখনই পাঠান" : "Send Now"}</span>
+                {isSendingGroupSms ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Mail className="h-4 w-4" />
+                )}
+                <span>
+                  {isSendingGroupSms
+                    ? isBangla
+                      ? "পাঠানো হচ্ছে..."
+                      : "Sending..."
+                    : isBangla
+                      ? "এখনই পাঠান"
+                      : "Send Now"}
+                </span>
               </Button>
 
               <Button
                 type="button"
                 variant="outline"
-                disabled={!canSend}
+                disabled={!canSend || isSendingGroupSms}
                 onClick={() => setScheduleOpen(true)}
                 className="h-10 px-5 rounded-xl font-semibold border-border/80 hover:bg-muted/80 hover:border-primary/40 cursor-pointer"
               >
@@ -454,7 +300,12 @@ export default function GroupSendPage() {
       </div>
 
       {/* Schedule Send Modal */}
-      <Dialog open={scheduleOpen} onOpenChange={setScheduleOpen}>
+      <Dialog
+        open={scheduleOpen}
+        onOpenChange={(open) => {
+          if (!isSendingGroupSms) setScheduleOpen(open);
+        }}
+      >
         <DialogContent className="w-[95vw] sm:max-w-[480px] rounded-2xl bg-card dark:bg-[#131823] border-border dark:border-[#1e2738]">
           <DialogHeader>
             <DialogTitle>
@@ -463,7 +314,7 @@ export default function GroupSendPage() {
             <DialogDescription>
               {isBangla
                 ? "নির্বাচিত গ্রুপে এসএমএস পাঠানোর তারিখ ও সময় নির্ধারণ করুন।"
-                : "Set the delivery date and time for all recipients in the selected group(s)."}
+                : "Set the delivery date and time for all recipients in the selected group."}
             </DialogDescription>
           </DialogHeader>
 
@@ -475,6 +326,7 @@ export default function GroupSendPage() {
               <Input
                 id="grp-sched-date"
                 type="date"
+                disabled={isSendingGroupSms}
                 value={scheduleDate}
                 onChange={(e) => setScheduleDate(e.target.value)}
                 className="h-10 rounded-xl bg-background/80 border-border/60"
@@ -487,6 +339,7 @@ export default function GroupSendPage() {
               <Input
                 id="grp-sched-time"
                 type="time"
+                disabled={isSendingGroupSms}
                 value={scheduleTime}
                 onChange={(e) => setScheduleTime(e.target.value)}
                 className="h-10 rounded-xl bg-background/80 border-border/60"
@@ -497,12 +350,14 @@ export default function GroupSendPage() {
           <DialogFooter>
             <Button
               variant="outline"
+              disabled={isSendingGroupSms}
               className="rounded-xl cursor-pointer"
               onClick={() => setScheduleOpen(false)}
             >
               {isBangla ? "বাতিল" : "Cancel"}
             </Button>
             <Button
+              disabled={isSendingGroupSms}
               className="rounded-xl cursor-pointer"
               onClick={() => {
                 if (!scheduleDate || !scheduleTime) {
@@ -513,10 +368,24 @@ export default function GroupSendPage() {
                   );
                   return;
                 }
-                executeGroupSend(`${scheduleDate} ${scheduleTime}`);
+                const isoScheduledAt = new Date(
+                  `${scheduleDate}T${scheduleTime}`,
+                ).toISOString();
+                executeGroupSend(isoScheduledAt);
               }}
             >
-              {isBangla ? "শিডিউল নিশ্চিত করুন" : "Confirm Schedule"}
+              {isSendingGroupSms ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  <span>
+                    {isBangla ? "শিডিউল হচ্ছে..." : "Scheduling..."}
+                  </span>
+                </>
+              ) : isBangla ? (
+                "শিডিউল নিশ্চিত করুন"
+              ) : (
+                "Confirm Schedule"
+              )}
             </Button>
           </DialogFooter>
         </DialogContent>

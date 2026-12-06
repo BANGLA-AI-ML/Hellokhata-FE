@@ -89,3 +89,15 @@ export const quickSendSms = async(data:any) => {
 }
 
 
+/* =========== SMS History ===========*/
+export const useGetSmsHistory = async () =>{
+    const res = await client.get('/api/sms-server/sms-history')
+}
+
+
+/* =========== Group Send ===========*/
+
+export const sendGroupSms = async(data) =>{
+    const res = await client.post('/api/sms-server/group-send',data);
+    return res.data
+}
