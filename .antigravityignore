@@ -1,0 +1,53 @@
+# === Zero-Plugin Token Shield (.antigravityignore) ===
+# JS / TS / Next.js / Build Outputs
+node_modules/
+.pnpm-store/
+.next/
+out/
+dist/
+build/
+.turbo/
+.cache/
+.vercel/
+coverage/
+*.tsbuildinfo
+*.map
+
+# Lockfiles (massive token sinks)
+pnpm-lock.yaml
+package-lock.json
+yarn.lock
+uv.lock
+poetry.lock
+pubspec.lock
+
+# Python / AI / vLLM / ML Weights & Datasets
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.safetensors
+*.bin
+*.pt
+*.pth
+*.onnx
+*.gguf
+models/
+checkpoints/
+datasets/
+
+# Mobile / Native Builds
+android/build/
+android/.gradle/
+ios/Pods/
+ios/build/
+.dart_tool/
+
+# Logs & Generated Index Caches
+*.log
+.graphify/
+docs/codewiki/generated/
