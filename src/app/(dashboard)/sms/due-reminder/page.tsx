@@ -29,6 +29,7 @@ import { SmsBalancePill } from "@/components/sms/SmsBalancePill";
 import { calculateSmsSegments } from "@/components/sms/SmsPhonePreview";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { useParties } from "@/hooks/api/useParties";
 
 interface DueReminderItem {
   id: string;
@@ -111,6 +112,12 @@ export default function DueReminderPage() {
   const [page, setPage] = useState(1);
   const pageSize = 20;
 
+  const { data: duesCustomers, isLoading: isDueCustomersLoading } = useParties({
+    type: "customer",
+    search: "",
+  });
+
+  console.log("duesCustomers", duesCustomers);
   // View & Send Modal
   const [previewItem, setPreviewItem] = useState<DueReminderItem | null>(null);
   const [previewMessage, setPreviewMessage] = useState("");

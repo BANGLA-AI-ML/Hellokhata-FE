@@ -21,10 +21,12 @@ import { useGetMasterItems } from "@/hooks/api/useMasterItems";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/uiStore";
 import { PageHeader } from "@/components/common";
+import { useAppTranslation } from "@/hooks/useAppTranslation";
 
 function EditProductForm({ id, item }: { id: string; item: any }) {
   const router = useRouter();
   const { sidebarCollapsed } = useUiStore();
+  const { isBangla } = useAppTranslation();
 
   // Form State initialized directly from product data
   const [name, setName] = useState(item.name || "");
@@ -185,18 +187,26 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
     const newErrors: Record<string, string> = {};
 
     if (!name.trim()) {
-      newErrors.name = "Product Name is required";
+      newErrors.name = isBangla
+        ? "পণ্যের নাম আবশ্যক"
+        : "Product Name is required";
     }
     if (!unitId.trim()) {
-      newErrors.unitId = "Unit Measure is required";
+      newErrors.unitId = isBangla
+        ? "একক নির্বাচন করা আবশ্যক"
+        : "Unit Measure is required";
     }
 
     if (costPrice === "") {
-      newErrors.costPrice = "Purchase Cost is required";
+      newErrors.costPrice = isBangla
+        ? "ক্রয় মূল্য আবশ্যক"
+        : "Purchase Cost is required";
     }
 
     if (sellingPrice === "") {
-      newErrors.sellingPrice = "Retail Selling Price is required";
+      newErrors.sellingPrice = isBangla
+        ? "খুচরা বিক্রয় মূল্য আবশ্যক"
+        : "Retail Selling Price is required";
     }
 
     setErrors(newErrors);
@@ -205,7 +215,11 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
 
   const handleSaveProduct = () => {
     if (!validateForm()) {
-      toast.error("Please fill in all required fields");
+      toast.error(
+        isBangla
+          ? "অনুগ্রহ করে সকল আবশ্যক ঘর পূরণ করুন"
+          : "Please fill in all required fields",
+      );
       return;
     }
 
@@ -231,28 +245,43 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
       trackBatch,
       status,
       warrantyDays: warrantyValue,
-      warrantyType:warrantyUnit,
+      warrantyType: warrantyUnit,
       productType,
       imageUrl,
       expiryDate: trackExpiry && expiryDate ? expiryDate : null,
       manufactureDate: trackExpiry && manufactureDate ? manufactureDate : null,
     };
-    
+
     updateProduct(
       { id, data: formData },
       {
         onSuccess: (data: any) => {
           if (data?.success || data?.data) {
-            toast.success(data?.message || "Product updated successfully");
+            toast.success(
+              data?.message ||
+                (isBangla
+                  ? "পণ্য সফলভাবে আপডেট করা হয়েছে"
+                  : "Product updated successfully"),
+            );
             router.push("/inventory");
           } else {
-            toast.error(data?.message || "Failed to update product");
+            toast.error(
+              data?.message ||
+                (isBangla
+                  ? "পণ্য আপডেট করতে ব্যর্থ হয়েছে"
+                  : "Failed to update product"),
+            );
           }
         },
         onError: (err: any) => {
-          toast.error(err?.response?.data?.message || "Failed to update product");
+          toast.error(
+            err?.response?.data?.message ||
+              (isBangla
+                ? "পণ্য আপডেট করতে ব্যর্থ হয়েছে"
+                : "Failed to update product"),
+          );
         },
-      }
+      },
     );
   };
 
@@ -273,7 +302,9 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
         {/* Header Action Row */}
         <PageHeader
           title="Edit Product"
+          titleBn="পণ্য সম্পাদনা করুন"
           subtitle="Update stock item details, pricing, stock levels, and accounting settings."
+          subtitleBn="পণ্যের তথ্য, মূল্য, স্টক পরিমাণ এবং হিসাবের সেটিংস আপডেট করুন।"
           showBack
           fallbackHref="/inventory"
         />
@@ -287,7 +318,9 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
               <div className="flex items-center gap-2 pb-2.5 border-b border-border">
                 <Boxes className="w-4 h-4 text-primary" />
                 <h3 className="text-base font-semibold text-foreground">
-                  Basic Product Information
+                  {isBangla
+                    ? "পণ্যের মৌলিক তথ্য"
+                    : "Basic Product Information"}
                 </h3>
               </div>
 
@@ -295,7 +328,8 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                 {/* Prominent Product Name Field with Master Items Suggestion */}
                 <div className="relative">
                   <label className="block text-xs font-semibold text-foreground mb-1">
-                    Product Name <span className="text-primary">*</span>
+                    {isBangla ? "পণ্যের নাম" : "Product Name"}{" "}
+                    <span className="text-primary">*</span>
                   </label>
                   <input
                     type="text"
@@ -307,7 +341,11 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                         setErrors((prev) => ({ ...prev, name: "" }));
                     }}
                     onFocus={() => setShowSuggestions(true)}
-                    placeholder="e.g. Premium Jasmine Rice 5kg"
+                    placeholder={
+                      isBangla
+                        ? "যেমন: প্রিমিয়াম জেসমিন চাল ৫ কেজি"
+                        : "e.g. Premium Jasmine Rice 5kg"
+                    }
                     className={`w-full bg-background border ${
                       errors.name ? "border-destructive" : "border-border"
                     } rounded-lg px-3.5 h-11 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all`}
@@ -322,8 +360,15 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                   {showSuggestions && name.trim().length > 0 && Array.isArray(masterItems) && masterItems.length > 0 && (
                     <div className="absolute z-50 left-0 right-0 top-full mt-1.5 bg-card border border-border rounded-xl shadow-2xl overflow-hidden max-h-64 overflow-y-auto backdrop-blur-md divide-y divide-border">
                       <div className="px-3 py-1.5 bg-muted/50 flex items-center justify-between text-[11px] font-semibold text-muted-foreground">
-                        <span className="text-primary font-medium">Suggestions from Master Items</span>
-                        <span>{masterItems.length} found</span>
+                        <span className="text-primary font-medium">
+                          {isBangla
+                            ? "মাস্টার আইটেম থেকে পরামর্শ"
+                            : "Suggestions from Master Items"}
+                        </span>
+                        <span>
+                          {masterItems.length}{" "}
+                          {isBangla ? "টি পাওয়া গেছে" : "found"}
+                        </span>
                       </div>
                       {masterItems.map((sItem: any) => {
                         const categoryName =
@@ -359,10 +404,29 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                                     {categoryName}
                                   </span>
                                 )}
-                                {unitName && <span>Unit: {unitName}</span>}
-                                {sItem.barcode && <span>• Barcode: {sItem.barcode}</span>}
-                                {sItem.sku && <span>• SKU: {sItem.sku}</span>}
-                                {sItem.brand && <span>• Brand: {sItem.brand}</span>}
+                                {unitName && (
+                                  <span>
+                                    {isBangla ? "একক:" : "Unit:"} {unitName}
+                                  </span>
+                                )}
+                                {sItem.barcode && (
+                                  <span>
+                                    • {isBangla ? "বারকোড:" : "Barcode:"}{" "}
+                                    {sItem.barcode}
+                                  </span>
+                                )}
+                                {sItem.sku && (
+                                  <span>
+                                    • {isBangla ? "এসকেইউ:" : "SKU:"}{" "}
+                                    {sItem.sku}
+                                  </span>
+                                )}
+                                {sItem.brand && (
+                                  <span>
+                                    • {isBangla ? "ব্র্যান্ড:" : "Brand:"}{" "}
+                                    {sItem.brand}
+                                  </span>
+                                )}
                               </div>
                             </div>
 
@@ -374,7 +438,8 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                               )}
                               {sItem.costPrice !== undefined && sItem.costPrice !== null && (
                                 <div className="text-[10px] font-mono text-muted-foreground">
-                                  Cost: ${Number(sItem.costPrice).toFixed(2)}
+                                  {isBangla ? "ক্রয়:" : "Cost:"} $
+                                  {Number(sItem.costPrice).toFixed(2)}
                                 </div>
                               )}
                             </div>
@@ -389,35 +454,41 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                   <div>
                     <div className="flex justify-between items-center mb-1">
                       <label className="text-xs font-medium text-foreground">
-                        SKU Code
+                        {isBangla ? "এসকেইউ কোড" : "SKU Code"}
                       </label>
                       <button
                         type="button"
                         onClick={generateSku}
                         className="text-[11px] text-primary hover:underline font-medium"
                       >
-                        Generate SKU
+                        {isBangla ? "এসকেইউ তৈরি করুন" : "Generate SKU"}
                       </button>
                     </div>
                     <input
                       type="text"
                       value={sku}
                       onChange={(e) => setSku(e.target.value)}
-                      placeholder="e.g. JSM-RC-5KG"
+                      placeholder={
+                        isBangla ? "যেমন: JSM-RC-5KG" : "e.g. JSM-RC-5KG"
+                      }
                       className="w-full bg-background border border-border rounded-lg px-3 h-10 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all"
                     />
                   </div>
                   <div>
                     <div className="flex justify-between items-center mb-1">
                       <label className="text-xs font-medium text-foreground">
-                        Barcode
+                        {isBangla ? "বারকোড" : "Barcode"}
                       </label>
                     </div>
                     <input
                       type="text"
                       value={barcode}
                       onChange={(e) => setBarcode(e.target.value)}
-                      placeholder="e.g. 8901030700812"
+                      placeholder={
+                        isBangla
+                          ? "যেমন: 8901030700812"
+                          : "e.g. 8901030700812"
+                      }
                       className="w-full bg-background border border-border rounded-lg px-3 h-10 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all"
                     />
                   </div>
@@ -427,10 +498,10 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                   <div>
                     <div className="flex justify-between items-center mb-1">
                       <label className="text-xs font-medium text-foreground">
-                        Category
+                        {isBangla ? "ক্যাটাগরি" : "Category"}
                       </label>
                       <button type="button" className="text-[11px] text-primary hover:underline font-medium">
-                        + Add
+                        {isBangla ? "+ যোগ করুন" : "+ Add"}
                       </button>
                     </div>
                     <select
@@ -438,7 +509,11 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                       onChange={(e) => setCategoryId(e.target.value)}
                       className="w-full bg-background border border-border rounded-lg px-2.5 h-10 text-xs text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all"
                     >
-                      <option value="">Select Category</option>
+                      <option value="">
+                        {isBangla
+                          ? "ক্যাটাগরি নির্বাচন করুন"
+                          : "Select Category"}
+                      </option>
                       {itemCategories?.map((cat: any) => (
                         <option key={cat.id} value={cat.id}>
                           {cat.name}
@@ -450,24 +525,27 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                   <div>
                     <div className="flex justify-between items-center mb-1">
                       <label className="text-xs font-medium text-foreground">
-                        Brand
+                        {isBangla ? "ব্র্যান্ড" : "Brand"}
                       </label>
                       <button type="button" className="text-[11px] text-primary hover:underline font-medium">
-                        + Add
+                        {isBangla ? "+ যোগ করুন" : "+ Add"}
                       </button>
                     </div>
                     <input
                       type="text"
                       value={brand}
                       onChange={(e) => setBrand(e.target.value)}
-                      placeholder="e.g. Royal Harvest"
+                      placeholder={
+                        isBangla ? "যেমন: রয়্যাল হারভেস্ট" : "e.g. Royal Harvest"
+                      }
                       className="w-full bg-background border border-border rounded-lg px-3 h-10 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all"
                     />
                   </div>
 
                   <div>
                     <label className="block text-xs font-medium text-foreground mb-1">
-                      Unit Measure <span className="text-primary">*</span>
+                      {isBangla ? "একক" : "Unit Measure"}{" "}
+                      <span className="text-primary">*</span>
                     </label>
                     <select
                       value={unitId}
@@ -480,7 +558,9 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                         errors.unitId ? "border-destructive" : "border-border"
                       } rounded-lg px-2.5 h-10 text-xs text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all`}
                     >
-                      <option value="">Select Unit</option>
+                      <option value="">
+                        {isBangla ? "একক নির্বাচন করুন" : "Select Unit"}
+                      </option>
                       {units?.map((u: any) => (
                         <option key={u.id} value={u.id}>
                           {u.name}
@@ -498,36 +578,46 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                   <div>
                     <label className="block text-xs font-medium text-foreground mb-1">
-                      Product Type
+                      {isBangla ? "পণ্যের ধরন" : "Product Type"}
                     </label>
                     <select
                       value={productType}
                       onChange={(e) => setProductType(e.target.value)}
                       className="w-full bg-background border border-border rounded-lg px-2.5 h-10 text-xs text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all"
                     >
-                      <option value="PRODUCT">Physical Product</option>
-                      <option value="DIGITAL">Digital Product</option>
-                      <option value="SERVICE">Service</option>
+                      <option value="PRODUCT">
+                        {isBangla ? "ভৌত পণ্য" : "Physical Product"}
+                      </option>
+                      <option value="DIGITAL">
+                        {isBangla ? "ডিজিটাল পণ্য" : "Digital Product"}
+                      </option>
+                      <option value="SERVICE">
+                        {isBangla ? "সেবা" : "Service"}
+                      </option>
                     </select>
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-foreground mb-1">
-                      Initial Status
+                      {isBangla ? "স্ট্যাটাস" : "Initial Status"}
                     </label>
                     <select
                       value={status}
                       onChange={(e) => setStatus(e.target.value)}
                       className="w-full bg-background border border-border rounded-lg px-2.5 h-10 text-xs text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all"
                     >
-                      <option value="ACTIVE">Active</option>
-                      <option value="INACTIVE">Inactive</option>
+                      <option value="ACTIVE">
+                        {isBangla ? "সক্রিয়" : "Active"}
+                      </option>
+                      <option value="INACTIVE">
+                        {isBangla ? "নিষ্ক্রিয়" : "Inactive"}
+                      </option>
                     </select>
                   </div>
 
                   {/* Warranty Dropdown Field */}
                   <div>
                     <label className="block text-xs font-medium text-foreground mb-1">
-                      Warranty
+                      {isBangla ? "ওয়ারেন্টি" : "Warranty"}
                     </label>
                     <div className="flex items-center gap-2">
                       <select
@@ -540,8 +630,8 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                           warranty === "YES" ? "w-24 shrink-0" : "w-full"
                         )}
                       >
-                        <option value="NO">No</option>
-                        <option value="YES">Yes</option>
+                        <option value="NO">{isBangla ? "না" : "No"}</option>
+                        <option value="YES">{isBangla ? "হ্যাঁ" : "Yes"}</option>
                       </select>
 
                       {warranty === "YES" && (
@@ -569,9 +659,15 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                             }
                             className="bg-background border border-border rounded-lg px-2.5 h-10 text-xs text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all shrink-0 cursor-pointer"
                           >
-                            <option value="DAYS">Days</option>
-                            <option value="MONTHS">Months</option>
-                            <option value="YEARS">Years</option>
+                            <option value="DAYS">
+                              {isBangla ? "দিন" : "Days"}
+                            </option>
+                            <option value="MONTHS">
+                              {isBangla ? "মাস" : "Months"}
+                            </option>
+                            <option value="YEARS">
+                              {isBangla ? "বছর" : "Years"}
+                            </option>
                           </select>
                         </div>
                       )}
@@ -595,7 +691,7 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                         <div>
                           <div className="flex items-center gap-1.5">
                             <span className="text-xs text-foreground font-medium block">
-                              Batch Tracking
+                              {isBangla ? "ব্যাচ ট্র্যাকিং" : "Batch Tracking"}
                             </span>
                             <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-semibold tracking-wide uppercase bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 rounded-md">
                               <Sparkles className="w-2.5 h-2.5" />
@@ -603,7 +699,9 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                             </span>
                           </div>
                           <span className="text-[10px] text-muted-foreground block leading-tight">
-                            Assign lot numbers on receipt
+                            {isBangla
+                              ? "রিসিভ করার সময় লট নম্বর নির্ধারণ করুন"
+                              : "Assign lot numbers on receipt"}
                           </span>
                         </div>
                       </label>
@@ -629,7 +727,7 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                         <div>
                           <div className="flex items-center gap-1.5">
                             <span className="text-xs text-foreground font-medium block">
-                              Expiry Tracking
+                              {isBangla ? "মেয়াদ ট্র্যাকিং" : "Expiry Tracking"}
                             </span>
                             <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-semibold tracking-wide uppercase bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 rounded-md">
                               <Sparkles className="w-2.5 h-2.5" />
@@ -637,7 +735,9 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                             </span>
                           </div>
                           <span className="text-[10px] text-muted-foreground block leading-tight">
-                            Monitor expiration dates
+                            {isBangla
+                              ? "মেয়াদ উত্তীর্ণের তারিখ পর্যবেক্ষণ করুন"
+                              : "Monitor expiration dates"}
                           </span>
                         </div>
                       </label>
@@ -647,7 +747,7 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                     {trackExpiry ? (
                       <div className="animate-in fade-in duration-200">
                         <label className="block text-xs font-medium text-foreground mb-1">
-                          Manufacture Date
+                          {isBangla ? "উৎপাদনের তারিখ" : "Manufacture Date"}
                         </label>
                         <input
                           type="date"
@@ -680,7 +780,7 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                     {trackExpiry ? (
                       <div className="animate-in fade-in duration-200">
                         <label className="block text-xs font-medium text-foreground mb-1">
-                          Expiry Date
+                          {isBangla ? "মেয়াদ উত্তীর্ণের তারিখ" : "Expiry Date"}
                         </label>
                         <input
                           type="date"
@@ -719,7 +819,7 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                 <div className="flex items-center gap-2">
                   <CircleDollarSign className="w-4 h-4 text-primary" />
                   <h3 className="text-base font-semibold text-foreground">
-                    Pricing & Profit Margins
+                    {isBangla ? "মূল্য ও মুনাফার হার" : "Pricing & Profit Margins"}
                   </h3>
                 </div>
               </div>
@@ -731,7 +831,8 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                   <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                     <div>
                       <label className="block text-xs font-medium text-foreground mb-1">
-                        Purchase Cost <span className="text-primary">*</span>
+                        {isBangla ? "ক্রয় মূল্য" : "Purchase Cost"}{" "}
+                        <span className="text-primary">*</span>
                       </label>
                       <div className="relative">
                         <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs font-mono">
@@ -766,7 +867,9 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
 
                     <div>
                       <label className="block text-xs font-medium text-foreground mb-1">
-                        Retail Selling Price (MRP){" "}
+                        {isBangla
+                          ? "খুচরা বিক্রয় মূল্য (MRP)"
+                          : "Retail Selling Price (MRP)"}{" "}
                         <span className="text-primary">*</span>
                       </label>
                       <div className="relative">
@@ -804,7 +907,7 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                     </div>
                     <div>
                       <label className="block text-xs font-medium text-foreground mb-1">
-                        Tax Category
+                        {isBangla ? "ট্যাক্স ক্যাটাগরি" : "Tax Category"}
                       </label>
                       <select
                         value={taxCategoryId || ""}
@@ -820,7 +923,11 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                         }}
                         className="w-full bg-background border border-border rounded-lg px-2.5 h-10 text-xs text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all"
                       >
-                        <option value="">Select Tax Category</option>
+                        <option value="">
+                          {isBangla
+                            ? "ট্যাক্স ক্যাটাগরি নির্বাচন করুন"
+                            : "Select Tax Category"}
+                        </option>
                         {taxCategories?.map((tc: any) => (
                           <option key={tc.id} value={tc.id}>
                             {tc.name} ({tc.rate}%)
@@ -835,15 +942,19 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                     className="text-xs text-primary hover:underline font-medium flex items-center gap-1 transition-all"
                   >
                     {showAdvancePricing
-                      ? "– Hide Advance Pricing"
-                      : "+ Advance Pricing"}
+                      ? isBangla
+                        ? "– অ্যাডভান্স প্রাইসিং লুকান"
+                        : "– Hide Advance Pricing"
+                      : isBangla
+                        ? "+ অ্যাডভান্স প্রাইসিং"
+                        : "+ Advance Pricing"}
                   </button>
                   {/* Conditionally Expanded Advance Pricing Inputs */}
                   {showAdvancePricing && (
                     <div className="pt-2 border-t border-border grid grid-cols-1 sm:grid-cols-3 gap-3.5 animate-in fade-in duration-200">
                       <div>
                         <label className="block text-xs font-medium text-foreground mb-1">
-                          Wholesale Price
+                          {isBangla ? "পাইকারি মূল্য" : "Wholesale Price"}
                         </label>
                         <div className="relative">
                           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs font-mono">
@@ -867,7 +978,7 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
 
                       <div>
                         <label className="block text-xs font-medium text-foreground mb-1">
-                          VIP Price
+                          {isBangla ? "ভিআইপি মূল্য" : "VIP Price"}
                         </label>
                         <div className="relative">
                           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs font-mono">
@@ -891,7 +1002,7 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
 
                       <div>
                         <label className="block text-xs font-medium text-foreground mb-1">
-                          Min Price
+                          {isBangla ? "সর্বনিম্ন মূল্য" : "Min Price"}
                         </label>
                         <div className="relative">
                           <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-xs font-mono">
@@ -920,7 +1031,7 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                 <div className="bg-muted/40 border border-border rounded-lg p-3 flex flex-col justify-between space-y-1.5 self-stretch">
                   <div className="flex items-center justify-between text-xs pb-1 border-b border-border">
                     <span className="text-muted-foreground font-medium">
-                      Profit & Margin
+                      {isBangla ? "মুনাফা ও মার্জিন" : "Profit & Margin"}
                     </span>
                     <span className="text-primary font-mono text-[11px]">
                       %
@@ -929,20 +1040,26 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                   <div className="space-y-1 text-xs">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">
-                        Gross Profit / Unit:
+                        {isBangla
+                          ? "প্রতি এককে মোট লাভ:"
+                          : "Gross Profit / Unit:"}
                       </span>
                       <span className="font-mono text-foreground">
                         ${grossProfit.toFixed(2)}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Markup %:</span>
+                      <span className="text-muted-foreground">
+                        {isBangla ? "মার্কআপ %:" : "Markup %:"}
+                      </span>
                       <span className="font-mono text-primary">
                         {markupPercent}%
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Profit Margin %:</span>
+                      <span className="text-muted-foreground">
+                        {isBangla ? "মুনাফার হার %:" : "Profit Margin %:"}
+                      </span>
                       <span className="font-mono text-primary">
                         {marginPercent}%
                       </span>
@@ -957,7 +1074,9 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
               <div className="flex items-center gap-2 pb-2.5 border-b border-border">
                 <Boxes className="w-4 h-4 text-primary" />
                 <h3 className="text-base font-semibold text-foreground">
-                  Inventory Stock Levels
+                  {isBangla
+                    ? "ইনভেন্টরি স্টক লেভেল"
+                    : "Inventory Stock Levels"}
                 </h3>
               </div>
 
@@ -965,7 +1084,7 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                 <div className="md:col-span-2 grid grid-cols-1 sm:grid-cols-3 gap-3.5">
                   <div>
                     <label className="block text-xs font-medium text-foreground mb-1">
-                      Current Stock
+                      {isBangla ? "বর্তমান স্টক" : "Current Stock"}
                     </label>
                     <input
                       type="number"
@@ -981,7 +1100,7 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-foreground mb-1">
-                      Min Stock Alert
+                      {isBangla ? "সর্বনিম্ন স্টক অ্যালার্ট" : "Min Stock Alert"}
                     </label>
                     <input
                       type="number"
@@ -1006,10 +1125,12 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                       <div className="w-8 h-4 bg-muted peer-checked:bg-primary border border-border rounded-full peer peer-focus:outline-none after:content-[''] after:absolute after:top-[1px] after:left-[1px] after:bg-white after:rounded-full after:h-3.5 after:w-3.5 after:transition-all after:shadow-xs peer-checked:after:translate-x-4 relative transition-colors"></div>
                       <div>
                         <span className="text-xs text-foreground font-medium block">
-                          Low Stock Alert
+                          {isBangla ? "লো স্টক অ্যালার্ট" : "Low Stock Alert"}
                         </span>
                         <span className="text-[10px] text-muted-foreground block leading-tight">
-                          Notify when stock is below minimum
+                          {isBangla
+                            ? "স্টক সর্বনিম্ন সীমার নিচে গেলে জানান"
+                            : "Notify when stock is below minimum"}
                         </span>
                       </div>
                     </label>
@@ -1019,19 +1140,25 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                 {/* Summary Breakdown Box */}
                 <div className="bg-muted/40 border border-border rounded-lg p-3 flex flex-col justify-between space-y-1.5">
                   <span className="text-xs text-muted-foreground font-medium block pb-1 border-b border-border">
-                    Stock Summary
+                    {isBangla ? "স্টক সারাংশ" : "Stock Summary"}
                   </span>
                   <div className="space-y-1 text-xs">
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Opening Balance:</span>
+                      <span className="text-muted-foreground">
+                        {isBangla ? "প্রারম্ভিক ব্যালেন্স:" : "Opening Balance:"}
+                      </span>
                       <span className="font-mono text-foreground">
-                        {currentStock || 0} pcs
+                        {currentStock || 0} {isBangla ? "পিস" : "pcs"}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Min Alert Level:</span>
+                      <span className="text-muted-foreground">
+                        {isBangla
+                          ? "সর্বনিম্ন অ্যালার্ট স্তর:"
+                          : "Min Alert Level:"}
+                      </span>
                       <span className="font-mono text-amber-500 dark:text-amber-400">
-                        {minStock || 0} pcs
+                        {minStock || 0} {isBangla ? "পিস" : "pcs"}
                       </span>
                     </div>
                   </div>
@@ -1047,7 +1174,7 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
               <div className="flex items-center gap-2 pb-2 border-b border-border">
                 <UploadCloud className="w-4 h-4 text-primary" />
                 <h3 className="text-sm font-semibold text-foreground">
-                  Product Media
+                  {isBangla ? "পণ্যের ছবি" : "Product Media"}
                 </h3>
               </div>
 
@@ -1056,13 +1183,24 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                   <UploadCloud className="w-8 h-8" />
                 </div>
                 <p className="text-xs text-foreground font-medium mt-1.5">
-                  Drag & drop image here, or{" "}
-                  <span className="text-primary underline font-medium">
-                    browse
-                  </span>
+                  {isBangla ? (
+                    <>
+                      ছবি এখানে টেনে আনুন, অথবা{" "}
+                      <span className="text-primary underline font-medium">
+                        ব্রাউজ করুন
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      Drag & drop image here, or{" "}
+                      <span className="text-primary underline font-medium">
+                        browse
+                      </span>
+                    </>
+                  )}
                 </p>
                 <p className="text-[10px] text-muted-foreground mt-1">
-                  PNG, JPG up to 10MB
+                  {isBangla ? "PNG, JPG সর্বোচ্চ ১০ এমবি" : "PNG, JPG up to 10MB"}
                 </p>
               </div>
             </section>
@@ -1072,19 +1210,23 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
               <div className="flex items-center gap-2 pb-2.5 border-b border-border">
                 <Tag className="w-4 h-4 text-primary" />
                 <h3 className="text-base font-semibold text-foreground">
-                  Description
+                  {isBangla ? "বিবরণ" : "Description"}
                 </h3>
               </div>
 
               <div>
                 <label className="block text-xs font-medium text-foreground mb-1">
-                  Description
+                  {isBangla ? "বিবরণ" : "Description"}
                 </label>
                 <textarea
                   rows={4}
                   value={description}
                   onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Enter full product details, specifications, packaging notes, tags, or internal metadata..."
+                  placeholder={
+                    isBangla
+                      ? "পণ্যের বিস্তারিত তথ্য, স্পেসিফিকেশন, প্যাকেজিং নোট বা ট্যাগ লিখুন..."
+                      : "Enter full product details, specifications, packaging notes, tags, or internal metadata..."
+                  }
                   className="w-full bg-background border border-border rounded-lg px-3.5 py-2.5 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all resize-none"
                 />
               </div>
@@ -1104,27 +1246,37 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
           <CheckCircle2 className="w-4 h-4 text-primary shrink-0" />
           <span className="hidden sm:inline">
-            Ready to update item in inventory master data
+            {isBangla
+              ? "ইনভেন্টরি মাস্টার ডেটায় পণ্য আপডেট করার জন্য প্রস্তুত"
+              : "Ready to update item in inventory master data"}
           </span>
-          <span className="sm:hidden">Ready to submit</span>
+          <span className="sm:hidden">
+            {isBangla ? "জমা দেওয়ার জন্য প্রস্তুত" : "Ready to submit"}
+          </span>
         </div>
 
         <div className="flex items-center gap-2.5">
           <button
             type="button"
             onClick={() => router.back()}
-            className="h-10 px-4 text-xs font-medium text-foreground bg-background hover:bg-muted border border-border rounded-lg transition-colors cursor-pointer"
+            className="h-10 px-4 text-xs font-medium text-foreground bg-background hover:bg-muted border border-border rounded-lg transition-colors cursor-pointer shrink-0 whitespace-nowrap"
           >
-            Cancel
+            {isBangla ? "বাতিল" : "Cancel"}
           </button>
           <button
             type="button"
             disabled={isSaving}
             onClick={handleSaveProduct}
-            className="h-10 px-6 text-xs font-semibold text-primary-foreground bg-primary hover:bg-primary/90 disabled:opacity-50 rounded-lg transition-all shadow-sm shadow-primary/20 cursor-pointer flex items-center gap-2"
+            className="h-10 px-6 text-xs font-semibold text-primary-foreground bg-primary hover:bg-primary/90 disabled:opacity-50 rounded-lg transition-all shadow-sm shadow-primary/20 cursor-pointer flex items-center gap-2 shrink-0 whitespace-nowrap"
           >
             {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
-            {isSaving ? "Updating..." : "Update Product"}
+            {isSaving
+              ? isBangla
+                ? "আপডেট হচ্ছে..."
+                : "Updating..."
+              : isBangla
+                ? "পণ্য আপডেট করুন"
+                : "Update Product"}
           </button>
         </div>
       </footer>
@@ -1133,6 +1285,7 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
 }
 
 export default function EditProductPage() {
+  const { isBangla } = useAppTranslation();
   const params = useParams();
   const id = (params?.id as string) || "";
   const { data: itemData, isLoading: isItemLoading } = useGetSingleItem(id);
@@ -1141,7 +1294,9 @@ export default function EditProductPage() {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-muted-foreground">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <p className="text-xs font-medium">Loading product details...</p>
+        <p className="text-xs font-medium">
+          {isBangla ? "পণ্যের বিস্তারিত লোড হচ্ছে..." : "Loading product details..."}
+        </p>
       </div>
     );
   }
