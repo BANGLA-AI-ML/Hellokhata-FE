@@ -30,7 +30,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-import { useAppTranslation, useCurrency } from "@/hooks/useAppTranslation";
+import {
+  useAppTranslation,
+  useCurrency,
+  useDateFormat,
+} from "@/hooks/useAppTranslation";
 import { useGetTransactions } from "@/hooks/api/useFinance";
 import { useGetBranches } from "@/hooks/api/useBranches";
 import { PaginationHelper } from "@/components/shared/PaginationHelper";
@@ -140,16 +144,7 @@ export default function FinanceTransactionsPage() {
   };
 
   // Helper date formatter
-  const formatDate = (dateStr?: string | null) => {
-    if (!dateStr) return "-";
-    try {
-      const d = new Date(dateStr);
-      if (isNaN(d.getTime())) return dateStr;
-      return d.toISOString().split("T")[0];
-    } catch {
-      return dateStr || "-";
-    }
-  };
+  const { formatDate } = useDateFormat();
 
   console.log(stats);
   // Stats from API

@@ -1,5 +1,6 @@
 import React from "react";
 import { format } from "date-fns";
+import { formatDate as formatSharedDate } from "@/utils/formatters";
 import {
   ShoppingBag,
   Briefcase,
@@ -161,26 +162,8 @@ export const toBnNum = (num: number | string): string => {
   return num.toString().replace(/\d/g, (d) => bnDigits[d] || d);
 };
 
-export const formatBnDate = (date: Date): string => {
-  const bnMonths = [
-    "জানুয়ারি",
-    "ফেব্রুয়ারি",
-    "মার্চ",
-    "এপ্রিল",
-    "মে",
-    "জুন",
-    "জুলাই",
-    "আগস্ট",
-    "সেপ্টেম্বর",
-    "অক্টোবর",
-    "নভেম্বর",
-    "ডিসেম্বর",
-  ];
-  const day = toBnNum(format(date, "dd"));
-  const month = bnMonths[date.getMonth()];
-  const year = toBnNum(format(date, "yyyy"));
-  return `${day} ${month}, ${year}`;
-};
+export const formatBnDate = (date: Date): string =>
+  formatSharedDate(date, true, "long");
 
 export const INITIAL_INCOME_CATEGORIES: CategoryItem[] = [
   {
