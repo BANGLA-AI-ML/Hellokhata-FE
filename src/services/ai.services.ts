@@ -43,6 +43,30 @@ export async function submitAiTextRequest(
   return response.data;
 }
 
+export async function transcribeAiAudioRequest(
+  audio: Blob,
+  language: AiLanguage,
+): Promise<string> {
+  const isOgg = audio.type.includes('ogg');
+  const mimeType = isOgg ? 'audio/ogg' : 'audio/webm';
+  const extension = isOgg ? 'ogg' : 'webm';
+  const formData = new FormData();
+  formData.append('file', new Blob([audio], { type: mimeType }), 'voice.' + extension);
+  formData.append('language', language);
+
+  const response = await api.postForm<{ transcript: string; language: string }>(
+    '/ai/v2/speech-to-text',
+    formData,
+    undefined,
+    { 'x-app-mode': 'BASIC_SHOP' },
+  );
+  const transcript = response.data?.transcript?.trim();
+  if (!transcript) {
+    throw new Error('The ERP V2 speech-to-text service returned an empty transcript.');
+  }
+  return transcript;
+}
+
 export async function createActionFromRequest(requestId: string) {
   const response = await api.post<{ success: true; data: unknown }>(
     `/ai/actions/from-request/${requestId}`,
