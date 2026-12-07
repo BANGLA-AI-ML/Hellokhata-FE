@@ -21,7 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useAppTranslation } from "@/hooks/useAppTranslation";
+import { useAppTranslation, useDateFormat } from "@/hooks/useAppTranslation";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import {
@@ -61,24 +61,11 @@ interface SmsPurchaseTransaction {
   verifiedAt?: string | null;
 }
 
-const formatTransactionDate = (isoDate?: string) => {
-  if (!isoDate) return "—";
-  const parsed = new Date(isoDate);
-  if (Number.isNaN(parsed.getTime())) return isoDate;
-  return parsed.toLocaleString("en-GB", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-    hour12: true,
-  });
-};
-
 const INITIAL_SMS_BALANCE = 380;
 
 export default function SmsPackagesPage() {
   const { isBangla } = useAppTranslation();
+  const { formatDateTime: formatTransactionDate } = useDateFormat();
   const [availableBalance, setAvailableBalance] =
     useState<number>(INITIAL_SMS_BALANCE);
 

@@ -78,11 +78,15 @@ export const useGetExpenses = (filter: {search?: string, categoryId?: string}) =
   })
 }
 
-export const useGetExpenseById = (expenseId: string) => {
+export const useGetExpenseById = (
+  expenseId: string,
+  options?: { enabled?: boolean }
+) => {
   return useQuery({
     queryKey: ['expense', expenseId],
     queryFn: () => getExpenseById(expenseId),
-    select: (data) => data.data
+    select: (data) => data.data,
+    enabled: options?.enabled ?? !!expenseId,
   })
 }
 
@@ -103,6 +107,7 @@ export const useUpdateExpense = () =>{
     mutationFn: updateExpense,
     onSuccess: () => {      
     queryClient.invalidateQueries({ queryKey: ['expenses']});
+    queryClient.invalidateQueries({ queryKey: ['expense']});
     queryClient.invalidateQueries({ queryKey: ['expenseSummary']});
     }
   })
@@ -115,6 +120,7 @@ export const useDeletExpense = () =>{
   mutationFn: deleteExpense,
    onSuccess: () => {      
     queryClient.invalidateQueries({ queryKey: ['expenses']});
+    queryClient.invalidateQueries({ queryKey: ['expense']});
     queryClient.invalidateQueries({ queryKey: ['expenseSummary']});
     }
   })

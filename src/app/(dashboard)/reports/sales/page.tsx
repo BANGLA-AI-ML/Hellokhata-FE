@@ -40,7 +40,7 @@ import {
 import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/common";
 import { PaginationHelper } from "@/components/shared/PaginationHelper";
-import { useAppTranslation } from "@/hooks/useAppTranslation";
+import { useAppTranslation, useFormatters } from "@/hooks/useAppTranslation";
 import { useGetBranches } from "@/hooks/api/useBranches";
 import { useGetBestSellingProducts, useGetSalesReport } from "@/hooks/api/useReports";
 import { useParties } from "@/hooks/api/useParties";
@@ -50,49 +50,15 @@ import { useParties } from "@/hooks/api/useParties";
 // ============================================================================
 
 const PAYMENT_STATUS_OPTIONS = [
-  { value: "all", label: "All Payment Status" },
-  { value: "paid", label: "Paid" },
-  { value: "unpaid", label: "Unpaid" },
-  { value: "partial", label: "Partial" },
+  { value: "all", label: "All Payment Status", labelBn: "সকল পেমেন্ট স্ট্যাটাস" },
+  { value: "paid", label: "Paid", labelBn: "পরিশোধিত" },
+  { value: "unpaid", label: "Unpaid", labelBn: "অপরিশোধিত" },
+  { value: "partial", label: "Partial", labelBn: "আংশিক" },
 ];
 
 // ============================================================================
 // HELPER FUNCTIONS
 // ============================================================================
-
-const formatBDT = (amount: number = 0) => {
-  const num = Number(amount) || 0;
-  return `৳${num.toLocaleString("en-IN", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-};
-
-const formatKpiNumber = (amount: number = 0) => {
-  const num = Number(amount) || 0;
-  return num.toLocaleString("en-IN", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  });
-};
-
-const formatDateTime = (dateStr?: string) => {
-  if (!dateStr) return "—";
-  try {
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return dateStr;
-    return d.toLocaleDateString("en-GB", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: true,
-    });
-  } catch {
-    return dateStr;
-  }
-};
 
 const formatInputDate = (d: Date) => {
   const year = d.getFullYear();
@@ -117,6 +83,11 @@ const getInitialDateRange = () => {
 
 export default function SalesReportPage() {
   const { isBangla } = useAppTranslation();
+  const {
+    formatMoney: formatBDT,
+    formatNumber: formatKpiNumber,
+    formatDateTime,
+  } = useFormatters();
   const initialDates = getInitialDateRange();
 
   // Sub-menu tab
@@ -452,6 +423,17 @@ export default function SalesReportPage() {
     window.print();
   };
 
+  const displayCustomerName =
+    selectedCustomer === "all" || !selectedCustomer
+      ? isBangla
+        ? "সকল"
+        : "All"
+      : selectedCustomer === "walk-in" || selectedCustomerName === "Walk-in Customer"
+      ? isBangla
+        ? "ওয়াক-ইন কাস্টমার"
+        : "Walk-in Customer"
+      : selectedCustomerName;
+
   return (
     <div className="space-y-6 pb-12 print:p-0 print:space-y-4">
       {/* ================================================================== */}
@@ -459,7 +441,9 @@ export default function SalesReportPage() {
       {/* ================================================================== */}
       <PageHeader
         title="Sales Reports"
+        titleBn="বিক্রয় রিপোর্ট"
         subtitle="Manage and analyse your sales data"
+        subtitleBn="আপনার বিক্রয় তথ্য পরিচালনা ও বিশ্লেষণ করুন"
         showBack
       />
 
@@ -470,11 +454,11 @@ export default function SalesReportPage() {
         <TabsList className="bg-muted text-muted-foreground border p-1 rounded-lg w-full flex overflow-x-auto select-none scrollbar-none h-auto flex-nowrap shrink-0 print:hidden">
           <TabsTrigger value="sales-report" className="text-xs font-bold gap-1.5 px-4 py-2 shrink-0">
             <FileText className="h-3.5 w-3.5" />
-            Sales Report
+            {isBangla ? "বিক্রয় রিপোর্ট" : "Sales Report"}
           </TabsTrigger>
           <TabsTrigger value="best-selling" className="text-xs font-bold gap-1.5 px-4 py-2 shrink-0">
             <Trophy className="h-3.5 w-3.5" />
-            Best Selling
+            {isBangla ? "সর্বোচ্চ বিক্রিত" : "Best Selling"}
           </TabsTrigger>
         </TabsList>
 
@@ -491,7 +475,7 @@ export default function SalesReportPage() {
               {/* Row 1: Choose Date */}
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-foreground">
-                  Choose Date
+                  {isBangla ? "তারিখ নির্বাচন করুন" : "Choose Date"}
                 </label>
                 <div className="relative flex items-center h-10 rounded-lg border border-input bg-background px-3 transition-colors focus-within:border-primary/60 focus-within:ring-1 focus-within:ring-primary/20">
                   <input
@@ -513,17 +497,17 @@ export default function SalesReportPage() {
               {/* Row 1: Branch */}
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-foreground">
-                  Branch
+                  {isBangla ? "শাখা" : "Branch"}
                 </label>
                 <Select
                   value={selectedStore}
                   onValueChange={setSelectedStore}
                 >
                   <SelectTrigger className="w-full h-10 rounded-lg border-input bg-background text-foreground text-sm focus:border-primary/60 focus:ring-1 focus:ring-primary/20">
-                    <SelectValue placeholder="Select Branch" />
+                    <SelectValue placeholder={isBangla ? "শাখা নির্বাচন করুন" : "Select Branch"} />
                   </SelectTrigger>
                   <SelectContent className="border-border bg-popover text-popover-foreground">
-                    <SelectItem value="all">All Branches</SelectItem>
+                    <SelectItem value="all">{isBangla ? "সকল শাখা" : "All Branches"}</SelectItem>
                     {branchList.length > 0 ? (
                       branchList.map((branch: any) => (
                         <SelectItem
@@ -535,7 +519,7 @@ export default function SalesReportPage() {
                       ))
                     ) : isBranchesLoading ? (
                       <SelectItem value="loading" disabled>
-                        Loading branches...
+                        {isBangla ? "শাখা লোড হচ্ছে..." : "Loading branches..."}
                       </SelectItem>
                     ) : Array.isArray(branches) ? (
                       branches.map((opt: any) => (
@@ -551,7 +535,7 @@ export default function SalesReportPage() {
               {/* Row 1: Customer */}
               <div ref={customerDropdownRef} className="space-y-1.5 relative">
                 <label className="text-xs font-semibold text-foreground">
-                  Customer
+                  {isBangla ? "কাস্টমার" : "Customer"}
                 </label>
                 <div className="relative">
                   <input
@@ -559,7 +543,7 @@ export default function SalesReportPage() {
                     value={
                       showCustomerSuggestions
                         ? customerSearchQuery
-                        : (selectedCustomerName || "All")
+                        : displayCustomerName
                     }
                     onChange={(e) => {
                       setCustomerSearchQuery(e.target.value);
@@ -568,7 +552,7 @@ export default function SalesReportPage() {
                     onFocus={() => {
                       setShowCustomerSuggestions(true);
                     }}
-                    placeholder="Search customer / phone..."
+                    placeholder={isBangla ? "কাস্টমার / ফোন খুঁজুন..." : "Search customer / phone..."}
                     className="w-full h-10 rounded-lg border border-input bg-background px-3 pr-8 text-xs sm:text-sm text-foreground outline-none transition-colors focus:border-primary/60 focus:ring-1 focus:ring-primary/20 placeholder:text-muted-foreground"
                   />
                   <div className="absolute right-2.5 top-1/2 -translate-y-1/2 flex items-center gap-1">
@@ -580,7 +564,7 @@ export default function SalesReportPage() {
                           handleSelectCustomer("all");
                         }}
                         className="p-0.5 rounded-full hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
-                        title="Reset to All Customers"
+                        title={isBangla ? "সকল কাস্টমারে রিসেট করুন" : "Reset to All Customers"}
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
@@ -605,10 +589,10 @@ export default function SalesReportPage() {
                         <div className="flex items-center gap-2">
                           <Users className="h-3.5 w-3.5 text-muted-foreground" />
                           <span className="font-semibold text-foreground">
-                            All
+                            {isBangla ? "সকল" : "All"}
                           </span>
                           <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border">
-                            Default
+                            {isBangla ? "ডিফল্ট" : "Default"}
                           </span>
                         </div>
                         {(selectedCustomer === "all" || !selectedCustomer) && (
@@ -631,10 +615,10 @@ export default function SalesReportPage() {
                         <div className="flex items-center gap-2">
                           <User className="h-3.5 w-3.5 text-muted-foreground" />
                           <span className="font-semibold text-foreground">
-                            Walk-in Customer
+                            {isBangla ? "ওয়াক-ইন কাস্টমার" : "Walk-in Customer"}
                           </span>
                           <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border">
-                            Walk-in
+                            {isBangla ? "ওয়াক-ইন" : "Walk-in"}
                           </span>
                         </div>
                         {(selectedCustomer === "walk-in" || selectedCustomerName === "Walk-in Customer") && (
@@ -646,11 +630,11 @@ export default function SalesReportPage() {
                       {isLoadingParties ? (
                         <div className="p-3 text-center text-xs text-muted-foreground flex items-center justify-center gap-2">
                           <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
-                          <span>Loading customers...</span>
+                          <span>{isBangla ? "কাস্টমার লোড হচ্ছে..." : "Loading customers..."}</span>
                         </div>
                       ) : customerParties.length === 0 ? (
                         <div className="p-3 text-center text-xs text-muted-foreground">
-                          No customers found
+                          {isBangla ? "কোনো কাস্টমার পাওয়া যায়নি" : "No customers found"}
                         </div>
                       ) : (
                         customerParties
@@ -703,20 +687,20 @@ export default function SalesReportPage() {
               {/* Row 1: Payment Status */}
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-foreground">
-                  Payment Status
+                  {isBangla ? "পেমেন্ট স্ট্যাটাস" : "Payment Status"}
                 </label>
                 <Select
                   value={selectedPaymentStatus}
                   onValueChange={setSelectedPaymentStatus}
                 >
                   <SelectTrigger className="w-full h-10 rounded-lg border-input bg-background text-foreground text-sm focus:border-primary/60 focus:ring-1 focus:ring-primary/20">
-                    <SelectValue placeholder="Select Payment Status" />
+                    <SelectValue placeholder={isBangla ? "পেমেন্ট স্ট্যাটাস নির্বাচন করুন" : "Select Payment Status"} />
                   </SelectTrigger>
                   <SelectContent className="border-border bg-popover text-popover-foreground">
-                    <SelectItem value="all">All Payment Status</SelectItem>
+                    <SelectItem value="all">{isBangla ? "সকল পেমেন্ট স্ট্যাটাস" : "All Payment Status"}</SelectItem>
                     {PAYMENT_STATUS_OPTIONS.filter((opt) => opt.value !== "all").map((opt) => (
                       <SelectItem key={opt.value} value={opt.value}>
-                        {opt.label}
+                        {isBangla ? opt.labelBn : opt.label}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -729,19 +713,19 @@ export default function SalesReportPage() {
               <button
                 type="button"
                 onClick={handleResetFilter}
-                className="h-10 px-6 rounded-lg border border-border bg-background hover:bg-muted text-foreground font-medium text-sm transition-all duration-150 flex items-center justify-center gap-2 active:scale-[0.98] cursor-pointer"
+                className="h-10 px-6 rounded-lg border border-border bg-background hover:bg-muted text-foreground font-medium text-sm transition-all duration-150 flex items-center justify-center gap-2 active:scale-[0.98] cursor-pointer shrink-0 whitespace-nowrap"
               >
                 <RotateCcw className="h-4 w-4 text-muted-foreground" />
-                <span>Reset Filter</span>
+                <span>{isBangla ? "ফিল্টার রিসেট" : "Reset Filter"}</span>
               </button>
 
               <button
                 type="button"
                 onClick={handleGenerateReport}
-                className="h-10 px-6 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-sm transition-all duration-150 flex items-center justify-center gap-2 active:scale-[0.98] shadow-sm cursor-pointer"
+                className="h-10 px-6 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-sm transition-all duration-150 flex items-center justify-center gap-2 active:scale-[0.98] shadow-sm cursor-pointer shrink-0 whitespace-nowrap"
               >
                 <Sparkles className="h-4 w-4" />
-                <span>Generate Report</span>
+                <span>{isBangla ? "রিপোর্ট তৈরি করুন" : "Generate Report"}</span>
               </button>
             </div>
           </div>
@@ -758,12 +742,12 @@ export default function SalesReportPage() {
                 </div>
                 <div className="min-w-0 space-y-0.5">
                   <p className="text-xs font-semibold text-muted-foreground truncate">
-                    Total Units Sold
+                    {isBangla ? "মোট বিক্রিত ইউনিট" : "Total Units Sold"}
                   </p>
                   <p className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
                     {activeFilters
                       ? formatKpiNumber(salesReportData?.summary?.totalUnitsSold ?? 0)
-                      : "0"}
+                      : formatKpiNumber(0)}
                   </p>
                 </div>
               </div>
@@ -777,12 +761,12 @@ export default function SalesReportPage() {
                 </div>
                 <div className="min-w-0 space-y-0.5">
                   <p className="text-xs font-semibold text-muted-foreground truncate">
-                    Total Sales Amount
+                    {isBangla ? "মোট বিক্রয় পরিমাণ" : "Total Sales Amount"}
                   </p>
                   <p className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
                     {activeFilters
                       ? `৳${formatKpiNumber(salesReportData?.summary?.totalSalesAmount ?? 0)}`
-                      : "৳0"}
+                      : `৳${formatKpiNumber(0)}`}
                   </p>
                 </div>
               </div>
@@ -796,12 +780,12 @@ export default function SalesReportPage() {
                 </div>
                 <div className="min-w-0 space-y-0.5">
                   <p className="text-xs font-semibold text-muted-foreground truncate">
-                    Total Paid
+                    {isBangla ? "মোট পরিশোধিত" : "Total Paid"}
                   </p>
                   <p className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
                     {activeFilters
                       ? `৳${formatKpiNumber(salesReportData?.summary?.totalPaid ?? 0)}`
-                      : "৳0"}
+                      : `৳${formatKpiNumber(0)}`}
                   </p>
                 </div>
               </div>
@@ -815,12 +799,12 @@ export default function SalesReportPage() {
                 </div>
                 <div className="min-w-0 space-y-0.5">
                   <p className="text-xs font-semibold text-muted-foreground truncate">
-                    Total Due
+                    {isBangla ? "মোট বাকি" : "Total Due"}
                   </p>
                   <p className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
                     {activeFilters
                       ? `৳${formatKpiNumber(salesReportData?.summary?.totalDue ?? 0)}`
-                      : "৳0"}
+                      : `৳${formatKpiNumber(0)}`}
                   </p>
                 </div>
               </div>
@@ -835,7 +819,7 @@ export default function SalesReportPage() {
             <div className="px-6 py-4 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-muted/40">
               <div className="flex items-center gap-2">
                 <h2 className="text-base font-bold text-foreground tracking-tight">
-                  Sales Report
+                  {isBangla ? "বিক্রয় রিপোর্ট" : "Sales Report"}
                 </h2>
                 {isFetchingSalesReport && !isLoadingSalesReport && (
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
@@ -847,20 +831,28 @@ export default function SalesReportPage() {
                   type="button"
                   onClick={handleDownloadExcel}
                   disabled={isExporting || salesData.length === 0}
-                  className="h-9 px-3.5 rounded-lg border border-border bg-background hover:bg-muted text-foreground text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+                  className="h-9 px-3.5 rounded-lg border border-border bg-background hover:bg-muted text-foreground text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 shrink-0 whitespace-nowrap"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  <span>{isExporting ? "Exporting..." : "Download Excel"}</span>
+                  <span>
+                    {isExporting
+                      ? isBangla
+                        ? "এক্সপোর্ট হচ্ছে..."
+                        : "Exporting..."
+                      : isBangla
+                      ? "এক্সেল ডাউনলোড"
+                      : "Download Excel"}
+                  </span>
                 </button>
 
                 <button
                   type="button"
                   onClick={handlePrintReport}
                   disabled={salesData.length === 0}
-                  className="h-9 px-3.5 rounded-lg border border-border bg-background hover:bg-muted text-foreground text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+                  className="h-9 px-3.5 rounded-lg border border-border bg-background hover:bg-muted text-foreground text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 shrink-0 whitespace-nowrap"
                 >
                   <Printer className="h-3.5 w-3.5" />
-                  <span>Print Report</span>
+                  <span>{isBangla ? "রিপোর্ট প্রিন্ট" : "Print Report"}</span>
                 </button>
               </div>
             </div>
@@ -871,16 +863,16 @@ export default function SalesReportPage() {
                 <thead>
                   <tr className="border-b border-border bg-muted/40 text-muted-foreground text-[11px] sm:text-xs font-semibold tracking-wider uppercase">
                     <th className="px-4 py-3.5 whitespace-nowrap">#</th>
-                    <th className="px-4 py-3.5 whitespace-nowrap">Invoice No</th>
-                    <th className="px-4 py-3.5 whitespace-nowrap">Customer</th>
-                    <th className="px-4 py-3.5 whitespace-nowrap">Grand Total</th>
-                    <th className="px-4 py-3.5 whitespace-nowrap">Payable Total</th>
-                    <th className="px-4 py-3.5 whitespace-nowrap">Paid Amount</th>
-                    <th className="px-4 py-3.5 whitespace-nowrap">Due Amount</th>
-                    <th className="px-4 py-3.5 whitespace-nowrap">Branch</th>
-                    <th className="px-4 py-3.5 whitespace-nowrap">Status</th>
-                    <th className="px-4 py-3.5 whitespace-nowrap">Payment Status</th>
-                    <th className="px-4 py-3.5 whitespace-nowrap">Created At</th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">{isBangla ? "ইনভয়েস নং" : "Invoice No"}</th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">{isBangla ? "কাস্টমার" : "Customer"}</th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">{isBangla ? "সর্বমোট" : "Grand Total"}</th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">{isBangla ? "প্রদেয় মোট" : "Payable Total"}</th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">{isBangla ? "পরিশোধিত" : "Paid Amount"}</th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">{isBangla ? "বাকি পরিমাণ" : "Due Amount"}</th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">{isBangla ? "শাখা" : "Branch"}</th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">{isBangla ? "স্ট্যাটাস" : "Status"}</th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">{isBangla ? "পেমেন্ট স্ট্যাটাস" : "Payment Status"}</th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">{isBangla ? "তৈরির সময়" : "Created At"}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border text-foreground">
@@ -895,10 +887,12 @@ export default function SalesReportPage() {
                             <Sparkles className="h-6 w-6" />
                           </div>
                           <p className="text-sm font-semibold text-foreground">
-                            Ready to generate sales report
+                            {isBangla ? "বিক্রয় রিপোর্ট তৈরির জন্য প্রস্তুত" : "Ready to generate sales report"}
                           </p>
                           <p className="text-xs text-muted-foreground leading-relaxed">
-                            Select your desired date range and filters above, then click &ldquo;Generate Report&rdquo; to fetch sales records.
+                            {isBangla
+                              ? "উপরের তারিখ ও ফিল্টার নির্বাচন করুন, তারপর বিক্রয় তথ্য দেখতে “রিপোর্ট তৈরি করুন” বাটনে ক্লিক করুন।"
+                              : "Select your desired date range and filters above, then click “Generate Report” to fetch sales records."}
                           </p>
                         </div>
                       </td>
@@ -911,7 +905,9 @@ export default function SalesReportPage() {
                       >
                         <div className="flex flex-col items-center justify-center gap-2">
                           <Loader2 className="h-7 w-7 text-primary animate-spin" />
-                          <p className="text-sm font-medium">Loading sales report...</p>
+                          <p className="text-sm font-medium">
+                            {isBangla ? "বিক্রয় রিপোর্ট লোড হচ্ছে..." : "Loading sales report..."}
+                          </p>
                         </div>
                       </td>
                     </tr>
@@ -923,9 +919,13 @@ export default function SalesReportPage() {
                       >
                         <div className="flex flex-col items-center justify-center gap-2">
                           <AlertCircle className="h-8 w-8 text-muted-foreground" />
-                          <p className="text-sm font-medium">No sales records found</p>
+                          <p className="text-sm font-medium">
+                            {isBangla ? "কোনো বিক্রয় তথ্য পাওয়া যায়নি" : "No sales records found"}
+                          </p>
                           <p className="text-xs text-muted-foreground">
-                            Try adjusting your date range or filters.
+                            {isBangla
+                              ? "তারিখের সীমা বা ফিল্টার পরিবর্তন করে আবার চেষ্টা করুন।"
+                              : "Try adjusting your date range or filters."}
                           </p>
                         </div>
                       </td>
@@ -942,7 +942,7 @@ export default function SalesReportPage() {
                           className="hover:bg-muted/40 transition-colors group"
                         >
                           <td className="px-4 py-3 font-mono text-muted-foreground text-xs whitespace-nowrap">
-                            {rowNumber}
+                            {formatKpiNumber(rowNumber)}
                           </td>
 
                           <td className="px-4 py-3 whitespace-nowrap">
@@ -952,7 +952,7 @@ export default function SalesReportPage() {
                           </td>
 
                           <td className="px-4 py-3 whitespace-nowrap text-foreground font-medium text-xs">
-                            {row.customer || "Walk-in Customer"}
+                            {row.customer || (isBangla ? "ওয়াক-ইন কাস্টমার" : "Walk-in Customer")}
                           </td>
 
                           <td className="px-4 py-3 font-medium text-foreground whitespace-nowrap">
@@ -987,31 +987,31 @@ export default function SalesReportPage() {
                             {statusKey === "completed" && (
                               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                                 <CheckCircle2 className="h-3 w-3" />
-                                Completed
+                                {isBangla ? "সম্পন্ন" : "Completed"}
                               </span>
                             )}
                             {statusKey === "returned" && (
                               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
                                 <RotateCcw className="h-3 w-3" />
-                                Returned
+                                {isBangla ? "ফেরত" : "Returned"}
                               </span>
                             )}
                             {statusKey === "pending" && (
                               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
                                 <Clock className="h-3 w-3" />
-                                Pending
+                                {isBangla ? "অপেক্ষমাণ" : "Pending"}
                               </span>
                             )}
                             {statusKey === "processing" && (
                               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-blue-500/10 text-blue-600 dark:text-blue-400 border border-blue-500/20">
                                 <Clock className="h-3 w-3" />
-                                Processing
+                                {isBangla ? "প্রক্রিয়াধীন" : "Processing"}
                               </span>
                             )}
                             {statusKey === "cancelled" && (
                               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
                                 <XCircle className="h-3 w-3" />
-                                Cancelled
+                                {isBangla ? "বাতিল" : "Cancelled"}
                               </span>
                             )}
                             {!["completed", "returned", "pending", "processing", "cancelled"].includes(statusKey) && (
@@ -1025,19 +1025,19 @@ export default function SalesReportPage() {
                             {paymentStatusKey === "paid" && (
                               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                                 <CheckCircle2 className="h-3 w-3" />
-                                Paid
+                                {isBangla ? "পরিশোধিত" : "Paid"}
                               </span>
                             )}
                             {paymentStatusKey === "partial" && (
                               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
                                 <Clock className="h-3 w-3" />
-                                Partial
+                                {isBangla ? "আংশিক" : "Partial"}
                               </span>
                             )}
                             {(paymentStatusKey === "due" || paymentStatusKey === "unpaid") && (
                               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
                                 <AlertCircle className="h-3 w-3" />
-                                Due
+                                {isBangla ? "বাকি" : "Due"}
                               </span>
                             )}
                             {!["paid", "partial", "due", "unpaid"].includes(paymentStatusKey) && (
@@ -1085,7 +1085,7 @@ export default function SalesReportPage() {
               {/* Choose Date */}
               <div className="space-y-1.5 flex-1 min-w-[260px]">
                 <label className="text-xs font-semibold text-foreground">
-                  Choose Date
+                  {isBangla ? "তারিখ নির্বাচন করুন" : "Choose Date"}
                 </label>
                 <div className="relative flex items-center h-10 rounded-lg border border-input bg-background px-3 transition-colors focus-within:border-primary/60 focus-within:ring-1 focus-within:ring-primary/20">
                   <input
@@ -1107,17 +1107,17 @@ export default function SalesReportPage() {
               {/* Branch */}
               <div className="space-y-1.5 flex-1 min-w-[200px]">
                 <label className="text-xs font-semibold text-foreground">
-                  Branch
+                  {isBangla ? "শাখা" : "Branch"}
                 </label>
                 <Select
                   value={bsSelectedStore}
                   onValueChange={setBsSelectedStore}
                 >
                   <SelectTrigger className="w-full h-10 rounded-lg border-input bg-background text-foreground text-sm focus:border-primary/60 focus:ring-1 focus:ring-primary/20">
-                    <SelectValue placeholder="Select Branch" />
+                    <SelectValue placeholder={isBangla ? "শাখা নির্বাচন করুন" : "Select Branch"} />
                   </SelectTrigger>
                   <SelectContent className="border-border bg-popover text-popover-foreground">
-                    <SelectItem value="all">All Branches</SelectItem>
+                    <SelectItem value="all">{isBangla ? "সকল শাখা" : "All Branches"}</SelectItem>
                     {branchList.length > 0 ? (
                       branchList.map((branch: any) => (
                         <SelectItem
@@ -1129,7 +1129,7 @@ export default function SalesReportPage() {
                       ))
                     ) : isBranchesLoading ? (
                       <SelectItem value="loading" disabled>
-                        Loading branches...
+                        {isBangla ? "শাখা লোড হচ্ছে..." : "Loading branches..."}
                       </SelectItem>
                     ) : Array.isArray(branches) ? (
                       branches.map((opt: any) => (
@@ -1147,18 +1147,18 @@ export default function SalesReportPage() {
                 <button
                   type="button"
                   onClick={handleGenerateBsReport}
-                  className="h-10 px-5 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-sm transition-all duration-150 flex items-center justify-center gap-2 active:scale-[0.98] shadow-sm cursor-pointer whitespace-nowrap"
+                  className="h-10 px-5 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-sm transition-all duration-150 flex items-center justify-center gap-2 active:scale-[0.98] shadow-sm cursor-pointer shrink-0 whitespace-nowrap"
                 >
                   <Sparkles className="h-4 w-4" />
-                  <span>Generate Report</span>
+                  <span>{isBangla ? "রিপোর্ট তৈরি করুন" : "Generate Report"}</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleResetBsFilter}
-                  className="h-10 px-5 rounded-lg border border-border bg-background hover:bg-muted text-foreground font-medium text-sm transition-all duration-150 flex items-center justify-center gap-2 active:scale-[0.98] cursor-pointer"
+                  className="h-10 px-5 rounded-lg border border-border bg-background hover:bg-muted text-foreground font-medium text-sm transition-all duration-150 flex items-center justify-center gap-2 active:scale-[0.98] cursor-pointer shrink-0 whitespace-nowrap"
                 >
                   <RotateCcw className="h-4 w-4 text-muted-foreground" />
-                  <span>Reset Filter</span>
+                  <span>{isBangla ? "ফিল্টার রিসেট" : "Reset Filter"}</span>
                 </button>
               </div>
             </div>
@@ -1172,9 +1172,11 @@ export default function SalesReportPage() {
                   <Trophy className="h-6 w-6" />
                 </div>
                 <div className="min-w-0 space-y-0.5">
-                  <p className="text-xs font-semibold text-muted-foreground truncate">Top Products</p>
+                  <p className="text-xs font-semibold text-muted-foreground truncate">
+                    {isBangla ? "শীর্ষ পণ্য" : "Top Products"}
+                  </p>
                   <p className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
-                    {bsActiveFilters ? bsTotalProducts : 0}
+                    {bsActiveFilters ? formatKpiNumber(bsTotalProducts) : formatKpiNumber(0)}
                   </p>
                 </div>
               </div>
@@ -1185,9 +1187,11 @@ export default function SalesReportPage() {
                   <TrendingUp className="h-6 w-6" />
                 </div>
                 <div className="min-w-0 space-y-0.5">
-                  <p className="text-xs font-semibold text-muted-foreground truncate">Total Sold Qty</p>
+                  <p className="text-xs font-semibold text-muted-foreground truncate">
+                    {isBangla ? "মোট বিক্রিত পরিমাণ" : "Total Sold Qty"}
+                  </p>
                   <p className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
-                    {bsActiveFilters ? bsTotalSoldQty.toLocaleString() : "0"}
+                    {bsActiveFilters ? formatKpiNumber(bsTotalSoldQty) : formatKpiNumber(0)}
                   </p>
                 </div>
               </div>
@@ -1198,9 +1202,11 @@ export default function SalesReportPage() {
                   <BarChart3 className="h-6 w-6" />
                 </div>
                 <div className="min-w-0 space-y-0.5">
-                  <p className="text-xs font-semibold text-muted-foreground truncate">Total Sold Amount</p>
+                  <p className="text-xs font-semibold text-muted-foreground truncate">
+                    {isBangla ? "মোট বিক্রয় মূল্য" : "Total Sold Amount"}
+                  </p>
                   <p className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
-                    {bsActiveFilters ? formatBDT(bsTotalSoldAmount) : "৳0"}
+                    {bsActiveFilters ? formatBDT(bsTotalSoldAmount) : formatBDT(0)}
                   </p>
                 </div>
               </div>
@@ -1212,7 +1218,9 @@ export default function SalesReportPage() {
             {/* Table Header */}
             <div className="px-6 py-4 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-muted/40">
               <div className="flex items-center gap-2">
-                <h2 className="text-base font-bold text-foreground tracking-tight">Best Selling Products</h2>
+                <h2 className="text-base font-bold text-foreground tracking-tight">
+                  {isBangla ? "সর্বোচ্চ বিক্রিত পণ্য" : "Best Selling Products"}
+                </h2>
                 {isFetchingBestSelling && !isLoadingBestSelling && (
                   <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
                 )}
@@ -1222,10 +1230,18 @@ export default function SalesReportPage() {
                   type="button"
                   onClick={handleDownloadExcel}
                   disabled={isExporting || bestSellingList.length === 0}
-                  className="h-9 px-3.5 rounded-lg border border-border bg-background hover:bg-muted text-foreground text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+                  className="h-9 px-3.5 rounded-lg border border-border bg-background hover:bg-muted text-foreground text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50 shrink-0 whitespace-nowrap"
                 >
                   <Download className="h-3.5 w-3.5" />
-                  <span>{isExporting ? "Exporting..." : "Export"}</span>
+                  <span>
+                    {isExporting
+                      ? isBangla
+                        ? "এক্সপোর্ট হচ্ছে..."
+                        : "Exporting..."
+                      : isBangla
+                      ? "এক্সপোর্ট"
+                      : "Export"}
+                  </span>
                 </button>
               </div>
             </div>
@@ -1236,13 +1252,13 @@ export default function SalesReportPage() {
                 <thead>
                   <tr className="border-b border-border bg-muted/40 text-muted-foreground text-[11px] sm:text-xs font-semibold tracking-wider uppercase">
                     <th className="px-4 py-3.5 whitespace-nowrap">#</th>
-                    <th className="px-4 py-3.5 whitespace-nowrap">Product Name</th>
-                    <th className="px-4 py-3.5 whitespace-nowrap">SKU</th>
-                    <th className="px-4 py-3.5 whitespace-nowrap">Category</th>
-                    <th className="px-4 py-3.5 whitespace-nowrap">Brand</th>
-                    <th className="px-4 py-3.5 whitespace-nowrap">Sold Qty</th>
-                    <th className="px-4 py-3.5 whitespace-nowrap">In-Stock Qty</th>
-                    <th className="px-4 py-3.5 whitespace-nowrap">Sold Amount</th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">{isBangla ? "পণ্যের নাম" : "Product Name"}</th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">{isBangla ? "এসকেইউ" : "SKU"}</th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">{isBangla ? "ক্যাটাগরি" : "Category"}</th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">{isBangla ? "ব্র্যান্ড" : "Brand"}</th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">{isBangla ? "বিক্রিত পরিমাণ" : "Sold Qty"}</th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">{isBangla ? "স্টকে আছে" : "In-Stock Qty"}</th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">{isBangla ? "বিক্রয় মূল্য" : "Sold Amount"}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border text-foreground">
@@ -1254,10 +1270,14 @@ export default function SalesReportPage() {
                             <Trophy className="h-6 w-6" />
                           </div>
                           <p className="text-sm font-semibold text-foreground">
-                            Ready to generate best selling report
+                            {isBangla
+                              ? "সর্বোচ্চ বিক্রিত পণ্যের রিপোর্ট তৈরির জন্য প্রস্তুত"
+                              : "Ready to generate best selling report"}
                           </p>
                           <p className="text-xs text-muted-foreground leading-relaxed">
-                            Select your desired date range and branch above, then click &ldquo;Generate Report&rdquo;.
+                            {isBangla
+                              ? "উপরের তারিখ ও শাখা নির্বাচন করুন, তারপর “রিপোর্ট তৈরি করুন” বাটনে ক্লিক করুন।"
+                              : "Select your desired date range and branch above, then click “Generate Report”."}
                           </p>
                         </div>
                       </td>
@@ -1267,7 +1287,9 @@ export default function SalesReportPage() {
                       <td colSpan={8} className="px-4 py-12 text-center text-muted-foreground">
                         <div className="flex flex-col items-center justify-center gap-2">
                           <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                          <p className="text-sm font-medium">Loading best selling products...</p>
+                          <p className="text-sm font-medium">
+                            {isBangla ? "সর্বোচ্চ বিক্রিত পণ্য লোড হচ্ছে..." : "Loading best selling products..."}
+                          </p>
                         </div>
                       </td>
                     </tr>
@@ -1276,7 +1298,9 @@ export default function SalesReportPage() {
                       <td colSpan={8} className="px-4 py-12 text-center text-muted-foreground">
                         <div className="flex flex-col items-center justify-center gap-2">
                           <Package className="h-8 w-8 text-muted-foreground" />
-                          <p className="text-sm font-medium">No products found</p>
+                          <p className="text-sm font-medium">
+                            {isBangla ? "কোনো পণ্য পাওয়া যায়নি" : "No products found"}
+                          </p>
                         </div>
                       </td>
                     </tr>
@@ -1294,7 +1318,7 @@ export default function SalesReportPage() {
                       return (
                         <tr key={product.id || idx} className="hover:bg-muted/40 transition-colors">
                           <td className="px-4 py-3 whitespace-nowrap font-mono text-xs text-muted-foreground">
-                            {rank}
+                            {formatKpiNumber(rank)}
                           </td>
                           <td className="px-4 py-3 font-semibold text-foreground whitespace-nowrap max-w-[240px] truncate" title={name}>
                             {name}
@@ -1311,10 +1335,10 @@ export default function SalesReportPage() {
                             {brand}
                           </td>
                           <td className="px-4 py-3 font-bold text-foreground whitespace-nowrap">
-                            {soldQty.toLocaleString()}
+                            {formatKpiNumber(soldQty)}
                           </td>
                           <td className="px-4 py-3 font-semibold text-foreground whitespace-nowrap">
-                            {inStockQty.toLocaleString()}
+                            {formatKpiNumber(inStockQty)}
                           </td>
                           <td className="px-4 py-3 font-medium text-emerald-400 whitespace-nowrap">
                             {formatBDT(soldAmount)}

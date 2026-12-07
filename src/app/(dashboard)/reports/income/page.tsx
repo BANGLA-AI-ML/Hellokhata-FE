@@ -21,7 +21,7 @@ import {
 } from "@/components/ui/select";
 import { PageHeader } from "@/components/common";
 import { PaginationHelper } from "@/components/shared/PaginationHelper";
-import { useAppTranslation } from "@/hooks/useAppTranslation";
+import { useAppTranslation, useFormatters } from "@/hooks/useAppTranslation";
 import { useGetBranches } from "@/hooks/api/useBranches";
 import { useGetIncomeCateogories } from "@/hooks/api/useFinance";
 import { useGetIncomeReport } from "@/hooks/api/useReports";
@@ -56,37 +56,6 @@ export interface IncomeReportRow {
 // HELPER FUNCTIONS
 // ============================================================================
 
-const formatBDT = (amount: number = 0) => {
-  const num = Number(amount) || 0;
-  return `৳${num.toLocaleString("en-IN", {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  })}`;
-};
-
-const formatKpiNumber = (amount: number = 0) => {
-  const num = Number(amount) || 0;
-  return num.toLocaleString("en-IN", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  });
-};
-
-const formatDateTime = (dateStr?: string) => {
-  if (!dateStr) return "—";
-  try {
-    const d = new Date(dateStr);
-    if (isNaN(d.getTime())) return dateStr;
-    return d.toLocaleDateString("en-GB", {
-      day: "2-digit",
-      month: "short",
-      year: "numeric",
-    });
-  } catch {
-    return dateStr;
-  }
-};
-
 const formatInputDate = (d: Date) => {
   const year = d.getFullYear();
   const month = String(d.getMonth() + 1).padStart(2, "0");
@@ -110,6 +79,11 @@ const getInitialDateRange = () => {
 
 export default function IncomeReportPage() {
   const { isBangla } = useAppTranslation();
+  const {
+    formatMoney: formatBDT,
+    formatNumber: formatKpiNumber,
+    formatDate: formatDateTime,
+  } = useFormatters();
   const initialDates = getInitialDateRange();
 
   // 1. DRAFT FORM INPUT STATES
@@ -201,17 +175,29 @@ export default function IncomeReportPage() {
     try {
       if (!incomeList || incomeList.length === 0) return;
 
-      const headers = [
-        "#",
-        "Name",
-        "Category",
-        "Branch",
-        "Description",
-        "Amount (BDT)",
-        "Payment Method",
-        "Bank / Account",
-        "Date",
-      ];
+      const headers = isBangla
+        ? [
+            "ক্রম",
+            "নাম",
+            "ক্যাটাগরি",
+            "শাখা",
+            "বিবরণ",
+            "পরিমাণ (টাকা)",
+            "পেমেন্ট পদ্ধতি",
+            "ব্যাংক / অ্যাকাউন্ট",
+            "তারিখ",
+          ]
+        : [
+            "#",
+            "Name",
+            "Category",
+            "Branch",
+            "Description",
+            "Amount (BDT)",
+            "Payment Method",
+            "Bank / Account",
+            "Date",
+          ];
 
       const csvRows = [
         headers.join(","),
@@ -239,7 +225,7 @@ export default function IncomeReportPage() {
         }),
       ];
 
-      const blob = new Blob([csvRows.join("\n")], {
+      const blob = new Blob(["\uFEFF" + csvRows.join("\n")], {
         type: "text/csv;charset=utf-8;",
       });
       const url = URL.createObjectURL(blob);
@@ -270,7 +256,9 @@ export default function IncomeReportPage() {
       {/* ================================================================== */}
       <PageHeader
         title="Income Reports"
+        titleBn="আয়ের রিপোর্ট"
         subtitle="Manage and analyse your business income data"
+        subtitleBn="আপনার ব্যবসার আয়ের তথ্য পরিচালনা ও বিশ্লেষণ করুন"
         showBack
       />
 
@@ -282,7 +270,7 @@ export default function IncomeReportPage() {
           {/* Choose Date */}
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-foreground">
-              Choose Date
+              {isBangla ? "তারিখ নির্বাচন করুন" : "Choose Date"}
             </label>
             <div className="relative flex items-center h-10 rounded-lg border border-input bg-background px-3 transition-colors focus-within:border-primary/60 focus-within:ring-1 focus-within:ring-primary/20">
               <input
@@ -304,14 +292,18 @@ export default function IncomeReportPage() {
           {/* Branch Filter */}
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-foreground">
-              Branch
+              {isBangla ? "শাখা" : "Branch"}
             </label>
             <Select value={selectedBranch} onValueChange={setSelectedBranch}>
               <SelectTrigger className="w-full h-10 rounded-lg border-input bg-background text-foreground text-sm focus:border-primary/60 focus:ring-1 focus:ring-primary/20">
-                <SelectValue placeholder="Select Branch" />
+                <SelectValue
+                  placeholder={isBangla ? "শাখা নির্বাচন করুন" : "Select Branch"}
+                />
               </SelectTrigger>
               <SelectContent className="border-border bg-popover text-popover-foreground">
-                <SelectItem value="all">All Branches</SelectItem>
+                <SelectItem value="all">
+                  {isBangla ? "সকল শাখা" : "All Branches"}
+                </SelectItem>
                 {branchList.length > 0 ? (
                   branchList.map((branch: any) => (
                     <SelectItem
@@ -323,7 +315,7 @@ export default function IncomeReportPage() {
                   ))
                 ) : isBranchesLoading ? (
                   <SelectItem value="loading" disabled>
-                    Loading branches...
+                    {isBangla ? "শাখা লোড হচ্ছে..." : "Loading branches..."}
                   </SelectItem>
                 ) : null}
               </SelectContent>
@@ -333,17 +325,21 @@ export default function IncomeReportPage() {
           {/* Income Category Filter */}
           <div className="space-y-1.5">
             <label className="text-xs font-semibold text-foreground">
-              Income Category
+              {isBangla ? "আয়ের ক্যাটাগরি" : "Income Category"}
             </label>
             <Select
               value={selectedCategory}
               onValueChange={setSelectedCategory}
             >
               <SelectTrigger className="w-full h-10 rounded-lg border-input bg-background text-foreground text-sm focus:border-primary/60 focus:ring-1 focus:ring-primary/20">
-                <SelectValue placeholder="All Categories" />
+                <SelectValue
+                  placeholder={isBangla ? "সকল ক্যাটাগরি" : "All Categories"}
+                />
               </SelectTrigger>
               <SelectContent className="border-border bg-popover text-popover-foreground">
-                <SelectItem value="all">All Categories</SelectItem>
+                <SelectItem value="all">
+                  {isBangla ? "সকল ক্যাটাগরি" : "All Categories"}
+                </SelectItem>
                 {categoryList.length > 0 ? (
                   categoryList.map((cat: any) => (
                     <SelectItem
@@ -355,7 +351,9 @@ export default function IncomeReportPage() {
                   ))
                 ) : isCategoriesLoading ? (
                   <SelectItem value="loading" disabled>
-                    Loading categories...
+                    {isBangla
+                      ? "ক্যাটাগরি লোড হচ্ছে..."
+                      : "Loading categories..."}
                   </SelectItem>
                 ) : null}
               </SelectContent>
@@ -368,19 +366,19 @@ export default function IncomeReportPage() {
           <button
             type="button"
             onClick={handleResetFilter}
-            className="h-10 px-6 rounded-lg border border-border bg-background hover:bg-muted text-foreground font-medium text-sm transition-all duration-150 flex items-center justify-center gap-2 active:scale-[0.98] cursor-pointer"
+            className="h-10 px-6 rounded-lg border border-border bg-background hover:bg-muted text-foreground font-medium text-sm transition-all duration-150 flex items-center justify-center gap-2 shrink-0 whitespace-nowrap active:scale-[0.98] cursor-pointer"
           >
             <RotateCcw className="h-4 w-4 text-muted-foreground" />
-            <span>Reset Filter</span>
+            <span>{isBangla ? "ফিল্টার রিসেট করুন" : "Reset Filter"}</span>
           </button>
 
           <button
             type="button"
             onClick={handleGenerateReport}
-            className="h-10 px-6 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-sm transition-all duration-150 flex items-center justify-center gap-2 active:scale-[0.98] shadow-sm cursor-pointer"
+            className="h-10 px-6 rounded-lg bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-sm transition-all duration-150 flex items-center justify-center gap-2 shrink-0 whitespace-nowrap active:scale-[0.98] shadow-sm cursor-pointer"
           >
             <Sparkles className="h-4 w-4" />
-            <span>Generate Report</span>
+            <span>{isBangla ? "রিপোর্ট তৈরি করুন" : "Generate Report"}</span>
           </button>
         </div>
       </div>
@@ -397,12 +395,12 @@ export default function IncomeReportPage() {
             </div>
             <div className="min-w-0 space-y-0.5">
               <p className="text-xs font-semibold text-muted-foreground truncate">
-                Total Income Amount
+                {isBangla ? "মোট আয়ের পরিমাণ" : "Total Income Amount"}
               </p>
               <p className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
                 {activeFilters
                   ? formatBDT(summary?.totalIncomeAmount ?? summary?.totalAmount ?? 0)
-                  : "৳0.00"}
+                  : formatBDT(0)}
               </p>
             </div>
           </div>
@@ -416,12 +414,12 @@ export default function IncomeReportPage() {
             </div>
             <div className="min-w-0 space-y-0.5">
               <p className="text-xs font-semibold text-muted-foreground truncate">
-                Highest Income
+                {isBangla ? "সর্বোচ্চ আয়" : "Highest Income"}
               </p>
               <p className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
                 {activeFilters
                   ? formatBDT(summary?.highestIncomeAmount ?? summary?.highestIncome ?? 0)
-                  : "৳0.00"}
+                  : formatBDT(0)}
               </p>
             </div>
           </div>
@@ -435,12 +433,12 @@ export default function IncomeReportPage() {
             </div>
             <div className="min-w-0 space-y-0.5">
               <p className="text-xs font-semibold text-muted-foreground truncate">
-                Lowest Income
+                {isBangla ? "সর্বনিম্ন আয়" : "Lowest Income"}
               </p>
               <p className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
                 {activeFilters
                   ? formatBDT(summary?.lowestIncomeAmount ?? summary?.lowestIncome ?? 0)
-                  : "৳0.00"}
+                  : formatBDT(0)}
               </p>
             </div>
           </div>
@@ -454,12 +452,12 @@ export default function IncomeReportPage() {
             </div>
             <div className="min-w-0 space-y-0.5">
               <p className="text-xs font-semibold text-muted-foreground truncate">
-                Total Records
+                {isBangla ? "মোট রেকর্ড" : "Total Records"}
               </p>
               <p className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
                 {activeFilters
                   ? formatKpiNumber(summary?.totalRecords ?? summary?.totalCount ?? totalEntries)
-                  : "0"}
+                  : formatKpiNumber(0)}
               </p>
             </div>
           </div>
@@ -474,7 +472,7 @@ export default function IncomeReportPage() {
         <div className="px-6 py-4 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-muted/40">
           <div className="flex items-center gap-2">
             <h2 className="text-base font-bold text-foreground tracking-tight">
-              Income Report
+              {isBangla ? "আয়ের রিপোর্ট" : "Income Report"}
             </h2>
             {isFetchingIncomeReport && !isLoadingIncomeReport && (
               <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
@@ -486,20 +484,28 @@ export default function IncomeReportPage() {
               type="button"
               onClick={handleDownloadExcel}
               disabled={isExporting || incomeList.length === 0}
-              className="h-9 px-3.5 rounded-lg border border-border bg-background hover:bg-muted text-foreground text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+              className="h-9 px-3.5 rounded-lg border border-border bg-background hover:bg-muted text-foreground text-xs font-semibold flex items-center gap-2 shrink-0 whitespace-nowrap transition-colors cursor-pointer disabled:opacity-50"
             >
               <Download className="h-3.5 w-3.5" />
-              <span>{isExporting ? "Exporting..." : "Download Excel"}</span>
+              <span>
+                {isExporting
+                  ? isBangla
+                    ? "এক্সপোর্ট হচ্ছে..."
+                    : "Exporting..."
+                  : isBangla
+                  ? "এক্সেল ডাউনলোড"
+                  : "Download Excel"}
+              </span>
             </button>
 
             <button
               type="button"
               onClick={handlePrintReport}
               disabled={incomeList.length === 0}
-              className="h-9 px-3.5 rounded-lg border border-border bg-background hover:bg-muted text-foreground text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+              className="h-9 px-3.5 rounded-lg border border-border bg-background hover:bg-muted text-foreground text-xs font-semibold flex items-center gap-2 shrink-0 whitespace-nowrap transition-colors cursor-pointer disabled:opacity-50"
             >
               <Printer className="h-3.5 w-3.5" />
-              <span>Print Report</span>
+              <span>{isBangla ? "রিপোর্ট প্রিন্ট করুন" : "Print Report"}</span>
             </button>
           </div>
         </div>
@@ -509,15 +515,33 @@ export default function IncomeReportPage() {
           <table className="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>
               <tr className="border-b border-border bg-muted/40 text-muted-foreground text-[11px] sm:text-xs font-semibold tracking-wider uppercase">
-                <th className="px-4 py-3.5 whitespace-nowrap">#</th>
-                <th className="px-4 py-3.5 whitespace-nowrap">Name</th>
-                <th className="px-4 py-3.5 whitespace-nowrap">Category</th>
-                <th className="px-4 py-3.5 whitespace-nowrap">Branch</th>
-                <th className="px-4 py-3.5 whitespace-nowrap">Description</th>
-                <th className="px-4 py-3.5 whitespace-nowrap">Amount</th>
-                <th className="px-4 py-3.5 whitespace-nowrap">Payment Method</th>
-                <th className="px-4 py-3.5 whitespace-nowrap">Bank / Account</th>
-                <th className="px-4 py-3.5 whitespace-nowrap">Date</th>
+                <th className="px-4 py-3.5 whitespace-nowrap">
+                  {isBangla ? "ক্রম" : "#"}
+                </th>
+                <th className="px-4 py-3.5 whitespace-nowrap">
+                  {isBangla ? "নাম" : "Name"}
+                </th>
+                <th className="px-4 py-3.5 whitespace-nowrap">
+                  {isBangla ? "ক্যাটাগরি" : "Category"}
+                </th>
+                <th className="px-4 py-3.5 whitespace-nowrap">
+                  {isBangla ? "শাখা" : "Branch"}
+                </th>
+                <th className="px-4 py-3.5 whitespace-nowrap">
+                  {isBangla ? "বিবরণ" : "Description"}
+                </th>
+                <th className="px-4 py-3.5 whitespace-nowrap">
+                  {isBangla ? "পরিমাণ" : "Amount"}
+                </th>
+                <th className="px-4 py-3.5 whitespace-nowrap">
+                  {isBangla ? "পেমেন্ট পদ্ধতি" : "Payment Method"}
+                </th>
+                <th className="px-4 py-3.5 whitespace-nowrap">
+                  {isBangla ? "ব্যাংক / অ্যাকাউন্ট" : "Bank / Account"}
+                </th>
+                <th className="px-4 py-3.5 whitespace-nowrap">
+                  {isBangla ? "তারিখ" : "Date"}
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border text-foreground">
@@ -533,10 +557,14 @@ export default function IncomeReportPage() {
                         <Sparkles className="h-6 w-6" />
                       </div>
                       <p className="text-sm font-semibold text-foreground">
-                        Ready to generate income report
+                        {isBangla
+                          ? "আয়ের রিপোর্ট তৈরি করতে প্রস্তুত"
+                          : "Ready to generate income report"}
                       </p>
                       <p className="text-xs text-muted-foreground leading-relaxed">
-                        Select date range, branch, or category filters above, then click &quot;Generate Report&quot; to fetch the latest analytics.
+                        {isBangla
+                          ? 'উপর থেকে তারিখ, শাখা বা ক্যাটাগরি ফিল্টার নির্বাচন করে সর্বশেষ বিশ্লেষণ দেখতে "রিপোর্ট তৈরি করুন" বাটনে ক্লিক করুন।'
+                          : 'Select date range, branch, or category filters above, then click "Generate Report" to fetch the latest analytics.'}
                       </p>
                     </div>
                   </td>
@@ -551,7 +579,9 @@ export default function IncomeReportPage() {
                     <div className="flex flex-col items-center justify-center gap-2">
                       <Loader2 className="h-7 w-7 text-primary animate-spin" />
                       <p className="text-sm font-medium">
-                        Loading income report...
+                        {isBangla
+                          ? "আয়ের রিপোর্ট লোড হচ্ছে..."
+                          : "Loading income report..."}
                       </p>
                     </div>
                   </td>
@@ -565,7 +595,11 @@ export default function IncomeReportPage() {
                   >
                     <div className="flex flex-col items-center justify-center gap-2">
                       <FileText className="h-8 w-8 text-muted-foreground" />
-                      <p className="text-sm font-medium">No income records found</p>
+                      <p className="text-sm font-medium">
+                        {isBangla
+                          ? "কোনো আয়ের রেকর্ড পাওয়া যায়নি"
+                          : "No income records found"}
+                      </p>
                     </div>
                   </td>
                 </tr>
@@ -581,7 +615,7 @@ export default function IncomeReportPage() {
                     >
                       {/* # */}
                       <td className="px-4 py-3 whitespace-nowrap font-mono text-xs text-muted-foreground">
-                        {rowNum}
+                        {formatKpiNumber(rowNum)}
                       </td>
 
                       {/* Name */}
@@ -592,7 +626,9 @@ export default function IncomeReportPage() {
                       {/* Category */}
                       <td className="px-4 py-3 whitespace-nowrap">
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
-                          {row.categoryName || row.category || "General"}
+                          {row.categoryName ||
+                            row.category ||
+                            (isBangla ? "সাধারণ" : "General")}
                         </span>
                       </td>
 
@@ -602,7 +638,7 @@ export default function IncomeReportPage() {
                       </td>
 
                       {/* Description */}
-                      <td className="px-4 py-3 text-muted-foreground text-xs max-w-xs truncate">
+                      <td className="px-4 py-3 text-muted-foreground text-xs max-w-[260px] truncate">
                         {row.description || row.note || "—"}
                       </td>
 

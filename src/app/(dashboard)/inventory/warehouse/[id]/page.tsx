@@ -2,6 +2,7 @@
 
 import React, { useState, useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
+import { formatMoney } from "@/utils/formatters";
 import { useAppTranslation } from "@/hooks/useAppTranslation";
 import {
   ChevronRight,
@@ -99,7 +100,7 @@ export default function WarehouseDetailPage() {
     );
   };
 
-  const formatCurrency = (val: number) => `৳${val.toLocaleString("en-BD")}`;
+  const formatCurrency = (val: number) => formatMoney(val, isBangla);
 
   const getStatusBadge = (status: string) => {
     switch (status) {

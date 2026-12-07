@@ -34,45 +34,61 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
   const [barcode, setBarcode] = useState(item.barcode || "");
   const [brand, setBrand] = useState(item.brand || "");
   const [categoryId, setCategoryId] = useState(item.categoryId || "");
-  const [taxCategoryId, setTaxCategoryId] = useState<string | null>(item.taxCategoryId || null);
+  const [taxCategoryId, setTaxCategoryId] = useState<string | null>(
+    item.taxCategoryId || null,
+  );
   const [unitId, setUnitId] = useState(item.unitId || "");
   const [description, setDescription] = useState(item.description || "");
 
   const [costPrice, setCostPrice] = useState<number | "">(item.costPrice ?? "");
-  const [sellingPrice, setSellingPrice] = useState<number | "">(item.sellingPrice ?? "");
-  const [wholesalePrice, setWholesalePrice] = useState<number | "">(item.wholesalePrice ?? "");
+  const [sellingPrice, setSellingPrice] = useState<number | "">(
+    item.sellingPrice ?? "",
+  );
+  const [wholesalePrice, setWholesalePrice] = useState<number | "">(
+    item.wholesalePrice ?? "",
+  );
   const [vipPrice, setVipPrice] = useState<number | "">(item.vipPrice ?? "");
-  const [minimumPrice, setMinimumPrice] = useState<number | "">(item.minimumPrice ?? "");
+  const [minimumPrice, setMinimumPrice] = useState<number | "">(
+    item.minimumPrice ?? "",
+  );
 
-  const [currentStock, setCurrentStock] = useState<number | "">(item.currentStock ?? "");
+  const [currentStock, setCurrentStock] = useState<number | "">(
+    item.currentStock ?? "",
+  );
   const [minStock, setMinStock] = useState<number | "">(item.minStock ?? "");
   const [vatRate, setVatRate] = useState<number | "">(item.vatRate ?? 0);
-  const [lowStockAlert, setLowStockAlert] = useState(Boolean(item.lowStockAlert));
+  const [lowStockAlert, setLowStockAlert] = useState(
+    Boolean(item.lowStockAlert),
+  );
 
   const [trackExpiry, setTrackExpiry] = useState(Boolean(item.trackExpiry));
   const [trackBatch, setTrackBatch] = useState(Boolean(item.trackBatch));
   const [status, setStatus] = useState(item.status || "ACTIVE");
-  const [warranty, setWarranty] = useState<"YES" | "NO">(item.warrantyDays ? "YES" : "NO");
-  
+  const [warranty, setWarranty] = useState<"YES" | "NO">(
+    item.warrantyDays ? "YES" : "NO",
+  );
+
   // Parse initial warranty into value and unit
   const initialWarrantyDays = Number(item.warrantyDays) || 0;
   const initialUnit: "DAYS" | "MONTHS" | "YEARS" =
     initialWarrantyDays > 0 && initialWarrantyDays % 365 === 0
       ? "YEARS"
       : initialWarrantyDays > 0 && initialWarrantyDays % 30 === 0
-      ? "MONTHS"
-      : "DAYS";
+        ? "MONTHS"
+        : "DAYS";
   const initialValue: number | "" =
     initialWarrantyDays > 0
       ? initialUnit === "YEARS"
         ? initialWarrantyDays / 365
         : initialUnit === "MONTHS"
-        ? initialWarrantyDays / 30
-        : initialWarrantyDays
+          ? initialWarrantyDays / 30
+          : initialWarrantyDays
       : "";
 
   const [warrantyValue, setWarrantyValue] = useState<number | "">(initialValue);
-  const [warrantyUnit, setWarrantyUnit] = useState<"DAYS" | "MONTHS" | "YEARS">(initialUnit);
+  const [warrantyUnit, setWarrantyUnit] = useState<"DAYS" | "MONTHS" | "YEARS">(
+    initialUnit,
+  );
   const [productType, setProductType] = useState(item.productType || "PRODUCT");
   const [imageUrl, setImageUrl] = useState(item.imageUrl || "");
 
@@ -85,19 +101,19 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
   // };
 
   const [manufactureDate, setManufactureDate] = useState<string>(
-    item.manufactureDate ? item.manufactureDate.split("T")[0] : ""
+    item.manufactureDate ? item.manufactureDate.split("T")[0] : "",
   );
   const [expiryDate, setExpiryDate] = useState<string>(
-    item.expiryDate ? item.expiryDate.split("T")[0] : ""
+    item.expiryDate ? item.expiryDate.split("T")[0] : "",
   );
 
   const [showAdvancePricing, setShowAdvancePricing] = useState(
-    Boolean(item.wholesalePrice || item.vipPrice || item.minimumPrice)
+    Boolean(item.wholesalePrice || item.vipPrice || item.minimumPrice),
   );
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  // fetch api's and get tax categories, units and others 
+  // fetch api's and get tax categories, units and others
   const { data: masterItemsData } = useGetMasterItems(name);
   const masterItems = masterItemsData?.items;
   const { data: taxCategories } = useGetTaxCategories();
@@ -114,10 +130,16 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
     if (selectedItem.brand) setBrand(selectedItem.brand);
     if (selectedItem.description) setDescription(selectedItem.description);
 
-    if (selectedItem.costPrice !== undefined && selectedItem.costPrice !== null) {
+    if (
+      selectedItem.costPrice !== undefined &&
+      selectedItem.costPrice !== null
+    ) {
       setCostPrice(Number(selectedItem.costPrice));
     }
-    if (selectedItem.sellingPrice !== undefined && selectedItem.sellingPrice !== null) {
+    if (
+      selectedItem.sellingPrice !== undefined &&
+      selectedItem.sellingPrice !== null
+    ) {
       setSellingPrice(Number(selectedItem.sellingPrice));
     }
     if (selectedItem.productType) {
@@ -133,7 +155,11 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
       const foundCategory = itemCategories?.find(
         (cat: any) =>
           cat.id === catVal ||
-          cat.name?.toLowerCase() === (typeof catVal === "string" ? catVal : catVal?.name || "").toLowerCase()
+          cat.name?.toLowerCase() ===
+            (typeof catVal === "string"
+              ? catVal
+              : catVal?.name || ""
+            ).toLowerCase(),
       );
       if (foundCategory) {
         setCategoryId(foundCategory.id);
@@ -148,7 +174,11 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
       const foundUnit = units?.find(
         (u: any) =>
           u.id === unitVal ||
-          u.name?.toLowerCase() === (typeof unitVal === "string" ? unitVal : unitVal?.name || "").toLowerCase()
+          u.name?.toLowerCase() ===
+            (typeof unitVal === "string"
+              ? unitVal
+              : unitVal?.name || ""
+            ).toLowerCase(),
       );
       if (foundUnit) {
         setUnitId(foundUnit.id);
@@ -318,9 +348,7 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
               <div className="flex items-center gap-2 pb-2.5 border-b border-border">
                 <Boxes className="w-4 h-4 text-primary" />
                 <h3 className="text-base font-semibold text-foreground">
-                  {isBangla
-                    ? "পণ্যের মৌলিক তথ্য"
-                    : "Basic Product Information"}
+                  {isBangla ? "পণ্যের মৌলিক তথ্য" : "Basic Product Information"}
                 </h3>
               </div>
 
@@ -357,97 +385,106 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                   )}
 
                   {/* Master Items Suggestion Dropdown */}
-                  {showSuggestions && name.trim().length > 0 && Array.isArray(masterItems) && masterItems.length > 0 && (
-                    <div className="absolute z-50 left-0 right-0 top-full mt-1.5 bg-card border border-border rounded-xl shadow-2xl overflow-hidden max-h-64 overflow-y-auto backdrop-blur-md divide-y divide-border">
-                      <div className="px-3 py-1.5 bg-muted/50 flex items-center justify-between text-[11px] font-semibold text-muted-foreground">
-                        <span className="text-primary font-medium">
-                          {isBangla
-                            ? "মাস্টার আইটেম থেকে পরামর্শ"
-                            : "Suggestions from Master Items"}
-                        </span>
-                        <span>
-                          {masterItems.length}{" "}
-                          {isBangla ? "টি পাওয়া গেছে" : "found"}
-                        </span>
-                      </div>
-                      {masterItems.map((sItem: any) => {
-                        const categoryName =
-                          typeof sItem.category === "object"
-                            ? sItem.category?.name
-                            : sItem.category ||
-                              itemCategories?.find((c: any) => c.id === sItem.categoryId)?.name ||
-                              "";
-                        const unitName =
-                          typeof sItem.unit === "object"
-                            ? sItem.unit?.name
-                            : sItem.unit ||
-                              units?.find((u: any) => u.id === sItem.unitId)?.name ||
-                              "";
+                  {showSuggestions &&
+                    name.trim().length > 0 &&
+                    Array.isArray(masterItems) &&
+                    masterItems.length > 0 && (
+                      <div className="absolute z-50 left-0 right-0 top-full mt-1.5 bg-card border border-border rounded-xl shadow-2xl overflow-hidden max-h-64 overflow-y-auto backdrop-blur-md divide-y divide-border">
+                        <div className="px-3 py-1.5 bg-muted/50 flex items-center justify-between text-[11px] font-semibold text-muted-foreground">
+                          <span className="text-primary font-medium">
+                            {isBangla
+                              ? "মাস্টার আইটেম থেকে পরামর্শ"
+                              : "Suggestions from Master Items"}
+                          </span>
+                          <span>
+                            {masterItems.length}{" "}
+                            {isBangla ? "টি পাওয়া গেছে" : "found"}
+                          </span>
+                        </div>
+                        {masterItems.map((sItem: any) => {
+                          const categoryName =
+                            typeof sItem.category === "object"
+                              ? sItem.category?.name
+                              : sItem.category ||
+                                itemCategories?.find(
+                                  (c: any) => c.id === sItem.categoryId,
+                                )?.name ||
+                                "";
+                          const unitName =
+                            typeof sItem.unit === "object"
+                              ? sItem.unit?.name
+                              : sItem.unit ||
+                                units?.find((u: any) => u.id === sItem.unitId)
+                                  ?.name ||
+                                "";
 
-                        return (
-                          <button
-                            key={sItem.id}
-                            type="button"
-                            onMouseDown={(e) => {
-                              e.preventDefault();
-                              handleSelectMasterItem(sItem);
-                            }}
-                            className="w-full text-left p-3 hover:bg-muted/80 hover:border-l-2 hover:border-l-primary transition-all flex items-center justify-between gap-3 group cursor-pointer"
-                          >
-                            <div className="min-w-0">
-                              <p className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors truncate">
-                                {sItem.name} {sItem.nameBn ? `(${sItem.nameBn})` : ""}
-                              </p>
-                              <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[10px] text-muted-foreground">
-                                {categoryName && (
-                                  <span className="px-1.5 py-0.5 rounded bg-muted text-foreground font-medium">
-                                    {categoryName}
-                                  </span>
-                                )}
-                                {unitName && (
-                                  <span>
-                                    {isBangla ? "একক:" : "Unit:"} {unitName}
-                                  </span>
-                                )}
-                                {sItem.barcode && (
-                                  <span>
-                                    • {isBangla ? "বারকোড:" : "Barcode:"}{" "}
-                                    {sItem.barcode}
-                                  </span>
-                                )}
-                                {sItem.sku && (
-                                  <span>
-                                    • {isBangla ? "এসকেইউ:" : "SKU:"}{" "}
-                                    {sItem.sku}
-                                  </span>
-                                )}
-                                {sItem.brand && (
-                                  <span>
-                                    • {isBangla ? "ব্র্যান্ড:" : "Brand:"}{" "}
-                                    {sItem.brand}
-                                  </span>
-                                )}
+                          return (
+                            <button
+                              key={sItem.id}
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                handleSelectMasterItem(sItem);
+                              }}
+                              className="w-full text-left p-3 hover:bg-muted/80 hover:border-l-2 hover:border-l-primary transition-all flex items-center justify-between gap-3 group cursor-pointer"
+                            >
+                              <div className="min-w-0">
+                                <p className="text-xs font-semibold text-foreground group-hover:text-primary transition-colors truncate">
+                                  {sItem.name}{" "}
+                                  {sItem.nameBn ? `(${sItem.nameBn})` : ""}
+                                </p>
+                                <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[10px] text-muted-foreground">
+                                  {categoryName && (
+                                    <span className="px-1.5 py-0.5 rounded bg-muted text-foreground font-medium">
+                                      {categoryName}
+                                    </span>
+                                  )}
+                                  {unitName && (
+                                    <span>
+                                      {isBangla ? "একক:" : "Unit:"} {unitName}
+                                    </span>
+                                  )}
+                                  {sItem.barcode && (
+                                    <span>
+                                      • {isBangla ? "বারকোড:" : "Barcode:"}{" "}
+                                      {sItem.barcode}
+                                    </span>
+                                  )}
+                                  {sItem.sku && (
+                                    <span>
+                                      • {isBangla ? "এসকেইউ:" : "SKU:"}{" "}
+                                      {sItem.sku}
+                                    </span>
+                                  )}
+                                  {sItem.brand && (
+                                    <span>
+                                      • {isBangla ? "ব্র্যান্ড:" : "Brand:"}{" "}
+                                      {sItem.brand}
+                                    </span>
+                                  )}
+                                </div>
                               </div>
-                            </div>
 
-                            <div className="text-right shrink-0">
-                              {sItem.sellingPrice !== undefined && sItem.sellingPrice !== null && (
-                                <div className="text-xs font-bold font-mono text-primary">
-                                  ${Number(sItem.sellingPrice).toFixed(2)}
-                                </div>
-                              )}
-                              {sItem.costPrice !== undefined && sItem.costPrice !== null && (
-                                <div className="text-[10px] font-mono text-muted-foreground">
-                                  {isBangla ? "ক্রয়:" : "Cost:"} $
-                                  {Number(sItem.costPrice).toFixed(2)}
-                                </div>
-                              )}
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  )}
+                              <div className="text-right shrink-0">
+                                {sItem.sellingPrice !== undefined &&
+                                  sItem.sellingPrice !== null && (
+                                    <div className="text-xs font-bold font-mono text-primary">
+                                      ${Number(sItem.sellingPrice).toFixed(2)}
+                                    </div>
+                                  )}
+                                {sItem.costPrice !== undefined &&
+                                  sItem.costPrice !== null && (
+                                    <div className="text-[10px] font-mono text-muted-foreground">
+                                      {isBangla ? "ক্রয়:" : "Cost:"} $
+                                      {Number(sItem.costPrice).toFixed(2)}
+                                    </div>
+                                  )}
+                              </div>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -485,9 +522,7 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                       value={barcode}
                       onChange={(e) => setBarcode(e.target.value)}
                       placeholder={
-                        isBangla
-                          ? "যেমন: 8901030700812"
-                          : "e.g. 8901030700812"
+                        isBangla ? "যেমন: 8901030700812" : "e.g. 8901030700812"
                       }
                       className="w-full bg-background border border-border rounded-lg px-3 h-10 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all"
                     />
@@ -498,9 +533,13 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                   <div>
                     <div className="flex justify-between items-center mb-1">
                       <label className="text-xs font-medium text-foreground">
-                        {isBangla ? "ক্যাটাগরি" : "Category"}
+                        {isBangla ? "ক্যাটাগরি" : "Category "}
+                        <span className="text-primary">*</span>
                       </label>
-                      <button type="button" className="text-[11px] text-primary hover:underline font-medium">
+                      <button
+                        type="button"
+                        className="text-[11px] text-primary hover:underline font-medium"
+                      >
                         {isBangla ? "+ যোগ করুন" : "+ Add"}
                       </button>
                     </div>
@@ -527,7 +566,10 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                       <label className="text-xs font-medium text-foreground">
                         {isBangla ? "ব্র্যান্ড" : "Brand"}
                       </label>
-                      <button type="button" className="text-[11px] text-primary hover:underline font-medium">
+                      <button
+                        type="button"
+                        className="text-[11px] text-primary hover:underline font-medium"
+                      >
                         {isBangla ? "+ যোগ করুন" : "+ Add"}
                       </button>
                     </div>
@@ -536,7 +578,9 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                       value={brand}
                       onChange={(e) => setBrand(e.target.value)}
                       placeholder={
-                        isBangla ? "যেমন: রয়্যাল হারভেস্ট" : "e.g. Royal Harvest"
+                        isBangla
+                          ? "যেমন: রয়্যাল হারভেস্ট"
+                          : "e.g. Royal Harvest"
                       }
                       className="w-full bg-background border border-border rounded-lg px-3 h-10 text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all"
                     />
@@ -627,11 +671,13 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                         }
                         className={cn(
                           "bg-background border border-border rounded-lg px-2.5 h-10 text-xs text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all",
-                          warranty === "YES" ? "w-24 shrink-0" : "w-full"
+                          warranty === "YES" ? "w-24 shrink-0" : "w-full",
                         )}
                       >
                         <option value="NO">{isBangla ? "না" : "No"}</option>
-                        <option value="YES">{isBangla ? "হ্যাঁ" : "Yes"}</option>
+                        <option value="YES">
+                          {isBangla ? "হ্যাঁ" : "Yes"}
+                        </option>
                       </select>
 
                       {warranty === "YES" && (
@@ -644,7 +690,7 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                               setWarrantyValue(
                                 e.target.value === ""
                                   ? ""
-                                  : Math.max(0, Number(e.target.value))
+                                  : Math.max(0, Number(e.target.value)),
                               )
                             }
                             placeholder="1"
@@ -654,7 +700,7 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                             value={warrantyUnit}
                             onChange={(e) =>
                               setWarrantyUnit(
-                                e.target.value as "DAYS" | "MONTHS" | "YEARS"
+                                e.target.value as "DAYS" | "MONTHS" | "YEARS",
                               )
                             }
                             className="bg-background border border-border rounded-lg px-2.5 h-10 text-xs text-foreground focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/50 transition-all shrink-0 cursor-pointer"
@@ -727,7 +773,9 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                         <div>
                           <div className="flex items-center gap-1.5">
                             <span className="text-xs text-foreground font-medium block">
-                              {isBangla ? "মেয়াদ ট্র্যাকিং" : "Expiry Tracking"}
+                              {isBangla
+                                ? "মেয়াদ ট্র্যাকিং"
+                                : "Expiry Tracking"}
                             </span>
                             <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 text-[9px] font-semibold tracking-wide uppercase bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 rounded-md">
                               <Sparkles className="w-2.5 h-2.5" />
@@ -819,7 +867,9 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                 <div className="flex items-center gap-2">
                   <CircleDollarSign className="w-4 h-4 text-primary" />
                   <h3 className="text-base font-semibold text-foreground">
-                    {isBangla ? "মূল্য ও মুনাফার হার" : "Pricing & Profit Margins"}
+                    {isBangla
+                      ? "মূল্য ও মুনাফার হার"
+                      : "Pricing & Profit Margins"}
                   </h3>
                 </div>
               </div>
@@ -1074,9 +1124,7 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
               <div className="flex items-center gap-2 pb-2.5 border-b border-border">
                 <Boxes className="w-4 h-4 text-primary" />
                 <h3 className="text-base font-semibold text-foreground">
-                  {isBangla
-                    ? "ইনভেন্টরি স্টক লেভেল"
-                    : "Inventory Stock Levels"}
+                  {isBangla ? "ইনভেন্টরি স্টক লেভেল" : "Inventory Stock Levels"}
                 </h3>
               </div>
 
@@ -1100,7 +1148,9 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                   </div>
                   <div>
                     <label className="block text-xs font-medium text-foreground mb-1">
-                      {isBangla ? "সর্বনিম্ন স্টক অ্যালার্ট" : "Min Stock Alert"}
+                      {isBangla
+                        ? "সর্বনিম্ন স্টক অ্যালার্ট"
+                        : "Min Stock Alert"}
                     </label>
                     <input
                       type="number"
@@ -1145,7 +1195,9 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                   <div className="space-y-1 text-xs">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">
-                        {isBangla ? "প্রারম্ভিক ব্যালেন্স:" : "Opening Balance:"}
+                        {isBangla
+                          ? "প্রারম্ভিক ব্যালেন্স:"
+                          : "Opening Balance:"}
                       </span>
                       <span className="font-mono text-foreground">
                         {currentStock || 0} {isBangla ? "পিস" : "pcs"}
@@ -1200,7 +1252,9 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                   )}
                 </p>
                 <p className="text-[10px] text-muted-foreground mt-1">
-                  {isBangla ? "PNG, JPG সর্বোচ্চ ১০ এমবি" : "PNG, JPG up to 10MB"}
+                  {isBangla
+                    ? "PNG, JPG সর্বোচ্চ ১০ এমবি"
+                    : "PNG, JPG up to 10MB"}
                 </p>
               </div>
             </section>
@@ -1240,7 +1294,7 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
         className={cn(
           "fixed bottom-0 right-0 h-20 bg-card/95 backdrop-blur border-t border-border flex items-center justify-between px-4 sm:px-6 z-30 shadow-lg transition-all duration-300 ease-smooth",
           "left-0 md:left-64",
-          sidebarCollapsed && "md:left-16"
+          sidebarCollapsed && "md:left-16",
         )}
       >
         <div className="flex items-center gap-2 text-xs text-muted-foreground">
@@ -1295,7 +1349,9 @@ export default function EditProductPage() {
       <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-muted-foreground">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
         <p className="text-xs font-medium">
-          {isBangla ? "পণ্যের বিস্তারিত লোড হচ্ছে..." : "Loading product details..."}
+          {isBangla
+            ? "পণ্যের বিস্তারিত লোড হচ্ছে..."
+            : "Loading product details..."}
         </p>
       </div>
     );

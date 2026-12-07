@@ -27,12 +27,13 @@ import {
 } from "lucide-react";
 import { AddPaymentInModal } from "@/components/parties/AddPaymentInModal";
 import { PaymentDetailsModal } from "@/components/parties/PaymentDetailsModal";
-import { useAppTranslation, useCurrency } from "@/hooks/useAppTranslation";
+import { useAppTranslation, useCurrency, useDateFormat } from "@/hooks/useAppTranslation";
 import { useGetPaymentList } from "@/hooks/api/usePayments";
 
 export default function PaymentInPage() {
   const { isBangla } = useAppTranslation();
   const { formatCurrency } = useCurrency();
+  const { formatDate } = useDateFormat();
 
   const [searchTerm, setSearchTerm] = useState("");
   const [paymentModeFilter, setPaymentModeFilter] = useState("all");
@@ -43,19 +44,6 @@ export default function PaymentInPage() {
 
   // Fetch payment list from API
   const { data: transactions = [], isLoading, isError } = useGetPaymentList("received");
-  // Helper to format date
-  const formatDate = (dateStr: string) => {
-    if (!dateStr) return "—";
-    try {
-      return new Date(dateStr).toLocaleDateString("en-GB", {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-      });
-    } catch {
-      return dateStr;
-    }
-  };
 
   // Filtering & sorting
   const filteredTransactions = useMemo(() => {

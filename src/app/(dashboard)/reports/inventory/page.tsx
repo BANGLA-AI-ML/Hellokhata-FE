@@ -30,7 +30,7 @@ import { useGetItemsCategories } from "@/hooks/api/useItemCategories";
 import { useGetBranches } from "@/hooks/api/useBranches";
 import { useGetInventoryReport } from "@/hooks/api/useReports";
 import { PaginationHelper } from "@/components/shared/PaginationHelper";
-import { useAppTranslation } from "@/hooks/useAppTranslation";
+import { useAppTranslation, useFormatters } from "@/hooks/useAppTranslation";
 
 // ============================================================================
 // TYPES & MOCK DATA
@@ -52,30 +52,15 @@ export interface StockRow {
 }
 
 const STOCK_STATUS_OPTIONS = [
-  { value: "all", label: "All Status" },
-  { value: "in_stock", label: "In Stock" },
-  { value: "low_stock", label: "Low Stock" },
-  { value: "out_of_stock", label: "Out of Stock" },
+  { value: "all", label: "All Status", labelBn: "সকল স্ট্যাটাস" },
+  { value: "in_stock", label: "In Stock", labelBn: "স্টকে আছে" },
+  { value: "low_stock", label: "Low Stock", labelBn: "কম স্টক" },
+  { value: "out_of_stock", label: "Out of Stock", labelBn: "স্টক শেষ" },
 ];
 
 // ============================================================================
 // HELPERS
 // ============================================================================
-
-const formatBDT = (amount: number | string) => {
-  const num = Number(amount) || 0;
-  return `৳${num.toLocaleString("en-IN", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 2,
-  })}`;
-};
-
-const formatKpiNumber = (amount: number) => {
-  return amount.toLocaleString("en-IN", {
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
-  });
-};
 
 type Accent = "indigo" | "teal" | "emerald" | "red" | "amber";
 
@@ -131,10 +116,12 @@ function TableHeaderBar({
   title,
   onExport,
   isExporting = false,
+  isBangla = false,
 }: {
   title: string;
   onExport: () => void;
   isExporting?: boolean;
+  isBangla?: boolean;
 }) {
   return (
     <div className="px-6 py-4 border-b border-border flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-muted/40">
@@ -144,31 +131,49 @@ function TableHeaderBar({
           type="button"
           onClick={onExport}
           disabled={isExporting}
-          className="h-9 px-3.5 rounded-lg border border-border bg-background hover:bg-muted text-foreground text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer disabled:opacity-50"
+          className="h-9 px-3.5 rounded-lg border border-border bg-background hover:bg-muted text-foreground text-xs font-semibold flex items-center gap-2 shrink-0 whitespace-nowrap transition-colors cursor-pointer disabled:opacity-50"
         >
           <Download className="h-3.5 w-3.5" />
-          <span>{isExporting ? "Exporting..." : "Download Excel"}</span>
+          <span>
+            {isExporting
+              ? isBangla
+                ? "এক্সপোর্ট হচ্ছে..."
+                : "Exporting..."
+              : isBangla
+                ? "এক্সেল ডাউনলোড"
+                : "Download Excel"}
+          </span>
         </button>
         <button
           type="button"
           onClick={() => window.print()}
-          className="h-9 px-3.5 rounded-lg border border-border bg-background hover:bg-muted text-foreground text-xs font-semibold flex items-center gap-2 transition-colors cursor-pointer"
+          className="h-9 px-3.5 rounded-lg border border-border bg-background hover:bg-muted text-foreground text-xs font-semibold flex items-center gap-2 shrink-0 whitespace-nowrap transition-colors cursor-pointer"
         >
           <Printer className="h-3.5 w-3.5" />
-          <span>Print Report</span>
+          <span>{isBangla ? "রিপোর্ট প্রিন্ট" : "Print Report"}</span>
         </button>
       </div>
     </div>
   );
 }
 
-const EmptyState = ({ message }: { message: string }) => (
+const EmptyState = ({
+  message,
+  isBangla = false,
+}: {
+  message: string;
+  isBangla?: boolean;
+}) => (
   <tr>
     <td colSpan={10} className="px-4 py-12 text-center text-muted-foreground">
       <div className="flex flex-col items-center justify-center gap-2">
         <AlertCircle className="h-8 w-8 text-muted-foreground" />
         <p className="text-sm font-medium">{message}</p>
-        <p className="text-xs text-muted-foreground">Try adjusting your filters.</p>
+        <p className="text-xs text-muted-foreground">
+          {isBangla
+            ? "ফিল্টার পরিবর্তন করে আবার চেষ্টা করুন।"
+            : "Try adjusting your filters."}
+        </p>
       </div>
     </td>
   </tr>
@@ -180,6 +185,8 @@ const EmptyState = ({ message }: { message: string }) => (
 
 export default function InventoryReportPage() {
   const { isBangla } = useAppTranslation();
+  const { formatMoney: formatBDT, formatNumber: formatKpiNumber } =
+    useFormatters();
   // Filter States
   const [selectedBranch, setSelectedBranch] = useState("all");
   const [selectedCategory, setSelectedCategory] = useState("all");
@@ -303,7 +310,9 @@ export default function InventoryReportPage() {
       {/* ================================================================== */}
       <PageHeader
         title="Inventory Reports"
+        titleBn="ইনভেন্টরি রিপোর্ট"
         subtitle="Track stock levels, valuation, movements and expiry alerts"
+        subtitleBn="স্টকের পরিমাণ, মূল্যায়ন, গতিবিধি এবং মেয়াদোত্তীর্ণ সতর্কতা পর্যবেক্ষণ করুন"
         showBack
       />
 
@@ -312,22 +321,34 @@ export default function InventoryReportPage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               {/* Branch */}
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-foreground">Branch</label>
+                <label className="text-xs font-semibold text-foreground">
+                  {isBangla ? "শাখা" : "Branch"}
+                </label>
                 <Select
                   value={selectedBranch}
                   onValueChange={setSelectedBranch}
                   disabled={branchesLoading}
                 >
                   <SelectTrigger className="w-full h-10 rounded-lg border-input bg-background text-foreground text-sm focus:border-primary/60 focus:ring-1 focus:ring-primary/20">
-                    <SelectValue placeholder={branchesLoading ? "Loading branches..." : "All Branches"} />
+                    <SelectValue
+                      placeholder={
+                        branchesLoading
+                          ? isBangla
+                            ? "শাখা লোড হচ্ছে..."
+                            : "Loading branches..."
+                          : isBangla
+                            ? "সকল শাখা"
+                            : "All Branches"
+                      }
+                    />
                   </SelectTrigger>
                   <SelectContent className="border-border bg-popover text-popover-foreground">
                     <SelectItem value="all">
-                      All Branches
+                      {isBangla ? "সকল শাখা" : "All Branches"}
                     </SelectItem>
                     {branchesLoading ? (
                       <SelectItem value="loading-branch" disabled>
-                        Loading branches...
+                        {isBangla ? "শাখা লোড হচ্ছে..." : "Loading branches..."}
                       </SelectItem>
                     ) : (
                       branches?.map((branch: any) => (
@@ -342,22 +363,36 @@ export default function InventoryReportPage() {
 
               {/* Category */}
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-foreground">Category</label>
+                <label className="text-xs font-semibold text-foreground">
+                  {isBangla ? "ক্যাটাগরি" : "Category"}
+                </label>
                 <Select
                   value={selectedCategory}
                   onValueChange={setSelectedCategory}
                   disabled={categoriesLoading}
                 >
                   <SelectTrigger className="w-full h-10 rounded-lg border-input bg-background text-foreground text-sm focus:border-primary/60 focus:ring-1 focus:ring-primary/20">
-                    <SelectValue placeholder={categoriesLoading ? "Loading categories..." : "All Categories"} />
+                    <SelectValue
+                      placeholder={
+                        categoriesLoading
+                          ? isBangla
+                            ? "ক্যাটাগরি লোড হচ্ছে..."
+                            : "Loading categories..."
+                          : isBangla
+                            ? "সকল ক্যাটাগরি"
+                            : "All Categories"
+                      }
+                    />
                   </SelectTrigger>
                   <SelectContent className="border-border bg-popover text-popover-foreground">
                     <SelectItem value="all">
-                      All Categories
+                      {isBangla ? "সকল ক্যাটাগরি" : "All Categories"}
                     </SelectItem>
                     {categoriesLoading ? (
                       <SelectItem value="loading-category" disabled>
-                        Loading categories...
+                        {isBangla
+                          ? "ক্যাটাগরি লোড হচ্ছে..."
+                          : "Loading categories..."}
                       </SelectItem>
                     ) : (
                       categories?.map((opt: any) => (
@@ -372,15 +407,19 @@ export default function InventoryReportPage() {
 
               {/* Status */}
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-foreground">Status</label>
+                <label className="text-xs font-semibold text-foreground">
+                  {isBangla ? "স্ট্যাটাস" : "Status"}
+                </label>
                 <Select value={selectedStatus} onValueChange={setSelectedStatus}>
                   <SelectTrigger className="w-full h-10 rounded-lg border-input bg-background text-foreground text-sm focus:border-primary/60 focus:ring-1 focus:ring-primary/20">
-                    <SelectValue placeholder="All Status" />
+                    <SelectValue
+                      placeholder={isBangla ? "সকল স্ট্যাটাস" : "All Status"}
+                    />
                   </SelectTrigger>
                   <SelectContent className="border-border bg-popover text-popover-foreground">
                     {STOCK_STATUS_OPTIONS.map((opt) => (
                       <SelectItem key={opt.value} value={opt.value}>
-                        {opt.label}
+                        {isBangla ? opt.labelBn : opt.label}
                       </SelectItem>
                     ))}
                   </SelectContent>
@@ -393,23 +432,31 @@ export default function InventoryReportPage() {
               <button
                 type="button"
                 onClick={handleResetFilter}
-                className="h-10 px-6 rounded-lg border border-border bg-background hover:bg-muted text-foreground font-medium text-sm transition-all duration-150 flex items-center justify-center gap-2 active:scale-[0.98] cursor-pointer"
+                className="h-10 px-6 rounded-lg border border-border bg-background hover:bg-muted text-foreground font-medium text-sm transition-all duration-150 flex items-center justify-center gap-2 shrink-0 whitespace-nowrap active:scale-[0.98] cursor-pointer"
               >
                 <RotateCcw className="h-4 w-4 text-muted-foreground" />
-                <span>Reset Filter</span>
+                <span>{isBangla ? "ফিল্টার রিসেট করুন" : "Reset Filter"}</span>
               </button>
               <button
                 type="button"
                 onClick={handleGenerateReport}
                 disabled={stockReportLoading}
-                className="h-10 px-6 rounded-lg bg-primary hover:bg-primary/90 disabled:opacity-50 text-primary-foreground font-medium text-sm transition-all duration-150 flex items-center justify-center gap-2 active:scale-[0.98] shadow-sm cursor-pointer"
+                className="h-10 px-6 rounded-lg bg-primary hover:bg-primary/90 disabled:opacity-50 text-primary-foreground font-medium text-sm transition-all duration-150 flex items-center justify-center gap-2 shrink-0 whitespace-nowrap active:scale-[0.98] shadow-sm cursor-pointer"
               >
                 {stockReportLoading ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
                   <Sparkles className="h-4 w-4" />
                 )}
-                <span>{stockReportLoading ? "Generating..." : "Generate Report"}</span>
+                <span>
+                  {stockReportLoading
+                    ? isBangla
+                      ? "তৈরি হচ্ছে..."
+                      : "Generating..."
+                    : isBangla
+                      ? "রিপোর্ট তৈরি করুন"
+                      : "Generate Report"}
+                </span>
               </button>
             </div>
           </div>
@@ -419,25 +466,25 @@ export default function InventoryReportPage() {
             <KpiCard
               accent="indigo"
               icon={Package}
-              label="Total Items"
+              label={isBangla ? "মোট পণ্য" : "Total Items"}
               value={formatKpiNumber(0)}
             />
             <KpiCard
               accent="teal"
               icon={TrendingUp}
-              label="Stock Valuation"
+              label={isBangla ? "স্টক মূল্যায়ন" : "Stock Valuation"}
               value={`৳${formatKpiNumber(0)}`}
             />
             <KpiCard
               accent="amber"
               icon={AlertTriangle}
-              label="Low Stock Items"
+              label={isBangla ? "কম স্টক পণ্য" : "Low Stock Items"}
               value={formatKpiNumber(0)}
             />
             <KpiCard
               accent="red"
               icon={ShieldAlert}
-              label="Out of Stock"
+              label={isBangla ? "স্টক শেষ" : "Out of Stock"}
               value={formatKpiNumber(0)}
             />
           </div>
@@ -445,24 +492,43 @@ export default function InventoryReportPage() {
           {/* Current Stock Table */}
           <div className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
             <TableHeaderBar
-              title="Current Stock Report"
+              title={isBangla ? "বর্তমান স্টক রিপোর্ট" : "Current Stock Report"}
               onExport={handleDownloadExcel}
               isExporting={isExporting}
+              isBangla={isBangla}
             />
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-xs sm:text-sm">
                 <thead>
                   <tr className="border-b border-border bg-muted/40 text-muted-foreground text-[11px] sm:text-xs font-semibold tracking-wider uppercase">
                     <th className="px-4 py-3.5 whitespace-nowrap">#</th>
-                    <th className="px-4 py-3.5 whitespace-nowrap">Product</th>
-                    <th className="px-4 py-3.5 whitespace-nowrap">SKU</th>
-                    <th className="px-4 py-3.5 whitespace-nowrap">Category</th>
-                    <th className="px-4 py-3.5 whitespace-nowrap">Branch</th>
-                    <th className="px-4 py-3.5 whitespace-nowrap">Qty</th>
-                    <th className="px-4 py-3.5 whitespace-nowrap">Cost Price</th>
-                    <th className="px-4 py-3.5 whitespace-nowrap">Selling Price</th>
-                    <th className="px-4 py-3.5 whitespace-nowrap">Cost Valuation</th>
-                    <th className="px-4 py-3.5 whitespace-nowrap">Status</th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">
+                      {isBangla ? "পণ্য" : "Product"}
+                    </th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">
+                      {isBangla ? "এসকেইউ" : "SKU"}
+                    </th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">
+                      {isBangla ? "ক্যাটাগরি" : "Category"}
+                    </th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">
+                      {isBangla ? "শাখা" : "Branch"}
+                    </th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">
+                      {isBangla ? "পরিমাণ" : "Qty"}
+                    </th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">
+                      {isBangla ? "ক্রয়মূল্য" : "Cost Price"}
+                    </th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">
+                      {isBangla ? "বিক্রয়মূল্য" : "Selling Price"}
+                    </th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">
+                      {isBangla ? "মোট ক্রয়মূল্য" : "Cost Valuation"}
+                    </th>
+                    <th className="px-4 py-3.5 whitespace-nowrap">
+                      {isBangla ? "স্ট্যাটাস" : "Status"}
+                    </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border text-foreground">
@@ -475,7 +541,9 @@ export default function InventoryReportPage() {
                         <div className="flex flex-col items-center justify-center gap-2">
                           <Loader2 className="h-7 w-7 text-primary animate-spin" />
                           <p className="text-sm font-medium">
-                            Loading inventory report...
+                            {isBangla
+                              ? "ইনভেন্টরি রিপোর্ট লোড হচ্ছে..."
+                              : "Loading inventory report..."}
                           </p>
                         </div>
                       </td>
@@ -491,16 +559,27 @@ export default function InventoryReportPage() {
                             <Sparkles className="h-6 w-6" />
                           </div>
                           <p className="text-sm font-semibold text-foreground">
-                            Ready to generate inventory report
+                            {isBangla
+                              ? "ইনভেন্টরি রিপোর্ট তৈরির জন্য প্রস্তুত"
+                              : "Ready to generate inventory report"}
                           </p>
                           <p className="text-xs text-muted-foreground leading-relaxed">
-                            Select your desired branch, category, and status filters above, then click &ldquo;Generate Report&rdquo;.
+                            {isBangla
+                              ? 'উপরের শাখা, ক্যাটাগরি এবং স্ট্যাটাস ফিল্টার নির্বাচন করুন, তারপর "রিপোর্ট তৈরি করুন" বাটনে ক্লিক করুন।'
+                              : 'Select your desired branch, category, and status filters above, then click "Generate Report".'}
                           </p>
                         </div>
                       </td>
                     </tr>
                   ) : !inventory || inventory.length === 0 ? (
-                    <EmptyState message="No stock records found" />
+                    <EmptyState
+                      message={
+                        isBangla
+                          ? "কোনো স্টক তথ্য পাওয়া যায়নি"
+                          : "No stock records found"
+                      }
+                      isBangla={isBangla}
+                    />
                   ) : (
                     inventory?.map((row: any) => {
                       return (
@@ -509,7 +588,7 @@ export default function InventoryReportPage() {
                           className="hover:bg-muted/40 transition-colors group"
                         >
                           <td className="px-4 py-3 font-mono text-muted-foreground text-xs whitespace-nowrap">
-                            {row.index}
+                            {formatKpiNumber(row.index)}
                           </td>
                           <td className="px-4 py-3 font-semibold text-primary text-xs whitespace-nowrap group-hover:underline cursor-pointer">
                             {row.productName}
@@ -535,7 +614,7 @@ export default function InventoryReportPage() {
                                   : "text-foreground"
                             )}
                           >
-                            {row.inStock}
+                            {formatKpiNumber(row.inStock ?? 0)}
                           </td>
                           <td className="px-4 py-3 text-foreground whitespace-nowrap">
                             {formatBDT(row.costPrice)}
@@ -550,19 +629,19 @@ export default function InventoryReportPage() {
                             {row.stockType === "IN STOCK" && (
                               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20">
                                 <CheckCircle2 className="h-3 w-3" />
-                                In Stock
+                                {isBangla ? "স্টকে আছে" : "In Stock"}
                               </span>
                             )}
                             {row.stockType === "LOW STOCK" && (
                               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20">
                                 <Clock className="h-3 w-3" />
-                                Low Stock
+                                {isBangla ? "কম স্টক" : "Low Stock"}
                               </span>
                             )}
                             {row.stockType === "OUT OF STOCK" && (
                               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/10 text-rose-600 dark:text-rose-400 border border-rose-500/20">
                                 <XCircle className="h-3 w-3" />
-                                Out of Stock
+                                {isBangla ? "স্টক শেষ" : "Out of Stock"}
                               </span>
                             )}
                           </td>

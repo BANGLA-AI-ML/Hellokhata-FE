@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { format } from "date-fns";
+import { formatDate as formatSharedDate } from "@/utils/formatters";
 import { Calendar, Save, Loader2, Upload, Camera, Plus } from "lucide-react";
 import { Button, Input } from "@/components/ui/premium";
 import { Label } from "@/components/ui/label";
@@ -45,12 +46,8 @@ const BN_MONTHS: Record<string, string> = {
   "12": "ডিসেম্বর",
 };
 
-const formatBnDate = (date: Date): string => {
-  const day = toBnNum(format(date, "dd"));
-  const month = BN_MONTHS[format(date, "MM")] || format(date, "MM");
-  const year = toBnNum(format(date, "yyyy"));
-  return `${day} ${month}, ${year}`;
-};
+const formatBnDate = (date: Date): string =>
+  formatSharedDate(date, true, "long");
 
 const UTILITY_TYPES = [
   { value: "electricity", labelEn: "Electricity", labelBn: "বিদ্যুৎ" },
