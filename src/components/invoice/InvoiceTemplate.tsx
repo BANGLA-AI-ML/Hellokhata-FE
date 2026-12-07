@@ -4,6 +4,7 @@ import React, { forwardRef } from "react";
 import { InvoiceData } from "@/types/invoice";
 import { MapPin, Phone, User, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useCurrency } from "@/hooks/useAppTranslation";
 
 interface InvoiceTemplateProps {
   data: InvoiceData;
@@ -13,6 +14,7 @@ interface InvoiceTemplateProps {
 
 export const InvoiceTemplate = forwardRef<HTMLDivElement, InvoiceTemplateProps>(
   ({ data, isBangla = true, className }, ref) => {
+    const { formatCurrency, formatNumber } = useCurrency();
     const {
       invoiceNumber,
       date,
@@ -147,10 +149,10 @@ export const InvoiceTemplate = forwardRef<HTMLDivElement, InvoiceTemplateProps>(
                 <div className="font-medium text-[#1e293b]">{item.name}</div>
                 <div className="flex justify-between text-[10px] text-[#475569]">
                   <span>
-                    {item.qty} x ৳{item.price.toLocaleString()}
+                    {formatNumber(item.qty)} x {formatCurrency(item.price)}
                   </span>
                   <span className="font-semibold text-[#0f172a]">
-                    ৳{(item.qty * item.price).toLocaleString()}
+                    {formatCurrency(item.qty * item.price)}
                   </span>
                 </div>
               </div>
@@ -163,42 +165,44 @@ export const InvoiceTemplate = forwardRef<HTMLDivElement, InvoiceTemplateProps>(
           <div className="space-y-1 text-[10.5px]">
             <div className="flex justify-between text-[#0f172a]">
               <span>{isBangla ? "মোট:" : "Subtotal:"}</span>
-              <span>৳{subtotal.toLocaleString()}</span>
+              <span>{formatCurrency(subtotal)}</span>
             </div>
             {discount > 0 && (
               <div className="flex justify-between text-[#e11d48]">
                 <span>{isBangla ? "ডিসকাউন্ট:" : "Discount:"}</span>
-                <span>-৳{discount.toLocaleString()}</span>
+                <span>-{formatCurrency(discount)}</span>
               </div>
             )}
             {tax > 0 && (
               <div className="flex justify-between text-[#0f172a]">
                 <span>{isBangla ? "ট্যাক্স:" : "Tax:"}</span>
-                <span>৳{tax.toLocaleString()}</span>
+                <span>{formatCurrency(tax)}</span>
               </div>
             )}
             {additionalCharges > 0 && (
               <div className="flex justify-between text-[#0f172a]">
                 <span>{isBangla ? "অতিরিক্ত চার্জ:" : "Additional:"}</span>
-                <span>+৳{additionalCharges.toLocaleString()}</span>
+                <span>+{formatCurrency(additionalCharges)}</span>
               </div>
             )}
             <div className="flex justify-between font-bold text-xs pt-1 border-t border-[#cbd5e1] text-[#0f172a]">
               <span>{isBangla ? "সর্বমোট:" : "NET TOTAL:"}</span>
-              <span>৳{netTotal.toLocaleString()}</span>
+              <span>{formatCurrency(netTotal)}</span>
             </div>
             <div className="flex justify-between text-[#475569]">
               <span>{isBangla ? "পরিশোধ:" : "Paid:"}</span>
-              <span className="font-semibold text-[#059669]">৳{paidAmount.toLocaleString()}</span>
+              <span className="font-semibold text-[#059669]">
+                {formatCurrency(paidAmount)}
+              </span>
             </div>
             <div className="flex justify-between font-semibold text-[#e11d48]">
               <span>{isBangla ? "বকেয়া:" : "Due:"}</span>
-              <span>৳{dueAmount.toLocaleString()}</span>
+              <span>{formatCurrency(dueAmount)}</span>
             </div>
             {changeAmount > 0 && (
               <div className="flex justify-between text-[#d97706]">
                 <span>{isBangla ? "ফেরত:" : "Change:"}</span>
-                <span>৳{changeAmount.toLocaleString()}</span>
+                <span>{formatCurrency(changeAmount)}</span>
               </div>
             )}
           </div>
@@ -390,13 +394,13 @@ export const InvoiceTemplate = forwardRef<HTMLDivElement, InvoiceTemplateProps>(
                 >
                   <span className="col-span-5 font-medium truncate">{item.name}</span>
                   <span className="col-span-3 text-right">
-                    ৳{item.price.toLocaleString()}
+                    {formatCurrency(item.price)}
                   </span>
                   <span className="col-span-2 text-center">
-                    {item.qty} {item.unit || "pc"}
+                    {formatNumber(item.qty)} {item.unit || (isBangla ? "পিস" : "pc")}
                   </span>
                   <span className="col-span-2 text-right font-medium text-[#0f172a]">
-                    ৳{(item.qty * item.price).toLocaleString()}
+                    {formatCurrency(item.qty * item.price)}
                   </span>
                 </div>
               ))}
@@ -408,31 +412,31 @@ export const InvoiceTemplate = forwardRef<HTMLDivElement, InvoiceTemplateProps>(
         <div className="space-y-1 text-[11px] pt-1">
           <div className="flex justify-between text-[#475569]">
             <span>{isBangla ? "সাবটোটাল" : "Subtotal"}</span>
-            <span>৳{subtotal.toLocaleString()}</span>
+            <span>{formatCurrency(subtotal)}</span>
           </div>
           {discount > 0 && (
             <div className="flex justify-between text-[#f43f5e]">
               <span>{isBangla ? "ডিসকাউন্ট" : "Discount"}</span>
-              <span>-৳{discount.toLocaleString()}</span>
+              <span>-{formatCurrency(discount)}</span>
             </div>
           )}
           {tax > 0 && (
             <div className="flex justify-between text-[#475569]">
               <span>{isBangla ? "ট্যাক্স" : "Tax"}</span>
-              <span>৳{tax.toLocaleString()}</span>
+              <span>{formatCurrency(tax)}</span>
             </div>
           )}
           {additionalCharges > 0 && (
             <div className="flex justify-between text-[#475569]">
               <span>{isBangla ? "অতিরিক্ত চার্জ" : "Additional Charge"}</span>
-              <span>+৳{additionalCharges.toLocaleString()}</span>
+              <span>+{formatCurrency(additionalCharges)}</span>
             </div>
           )}
 
           <div className="flex justify-between font-bold text-[#0f172a] text-sm pt-2 mt-1 border-t border-[#e2e8f0]">
             <span>{isBangla ? "সর্বমোট" : "Grand Total"}</span>
             <span className="text-[#0f172a]">
-              ৳{netTotal.toLocaleString()}
+              {formatCurrency(netTotal)}
             </span>
           </div>
 
@@ -440,19 +444,21 @@ export const InvoiceTemplate = forwardRef<HTMLDivElement, InvoiceTemplateProps>(
             <div className="flex justify-between text-[#475569]">
               <span>{isBangla ? "পরিশোধিত:" : "Paid Amount:"}</span>
               <span className="text-[#059669] font-semibold text-xs">
-                ৳{paidAmount.toLocaleString()}
+                {formatCurrency(paidAmount)}
               </span>
             </div>
             <div className="flex justify-between text-[#475569]">
               <span>{isBangla ? "বকেয়া:" : "Due Amount:"}</span>
               <span className="text-[#e11d48] font-semibold">
-                ৳{dueAmount.toLocaleString()}
+                {formatCurrency(dueAmount)}
               </span>
             </div>
             {changeAmount > 0 && (
               <div className="flex justify-between text-[#475569]">
                 <span>{isBangla ? "ফেরত দেওয়া পরিমাণ:" : "Change Amount:"}</span>
-                <span className="text-[#d97706] font-semibold">৳{changeAmount.toLocaleString()}</span>
+                <span className="text-[#d97706] font-semibold">
+                  {formatCurrency(changeAmount)}
+                </span>
               </div>
             )}
           </div>

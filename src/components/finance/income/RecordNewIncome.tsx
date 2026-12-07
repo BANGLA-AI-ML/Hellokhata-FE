@@ -56,7 +56,7 @@ export const RecordNewIncome: React.FC<RecordNewIncomeProps> = ({
   const {data:paymentMethods }= useGetPaymentMethods()
   // Internal Form State
   const [amount, setAmount] = useState("");
-  const [entryDate, setEntryDate] = useState<Date>(new Date(2026, 7, 22));
+  const [entryDate, setEntryDate] = useState<Date>(() => new Date());
   const [selectedCategoryId, setSelectedCategoryId] = useState("");
   const [paymentMethod, setPaymentMethod] = useState("");
   const [selectedBranch, setSelectedBranch] = useState({
@@ -69,7 +69,7 @@ export const RecordNewIncome: React.FC<RecordNewIncomeProps> = ({
   const [isRecurring, setIsRecurring] = useState(false);
   const [recurringFrequency, setRecurringFrequency] = useState("monthly");
   const [recurringDueDate, setRecurringDueDate] = useState<Date>(
-    new Date(2026, 8, 22)
+    () => new Date()
   );
   const [attachmentName, setAttachmentName] = useState<string | null>(null);
 
@@ -119,12 +119,12 @@ export const RecordNewIncome: React.FC<RecordNewIncomeProps> = ({
 
   const handleCancelForm = () => {
     setAmount("");
-    setEntryDate(new Date(2026, 7, 22));
+    setEntryDate(new Date());
     setSelectedCategoryId("");
     setIncomeNote("");
     setAttachmentName(null);
     setIsRecurring(false);
-    setRecurringDueDate(new Date(2026, 8, 22));
+    setRecurringDueDate(new Date());
   };
 
   return (
@@ -194,6 +194,7 @@ export const RecordNewIncome: React.FC<RecordNewIncomeProps> = ({
               <CalendarPicker
                 mode="single"
                 selected={entryDate}
+                defaultMonth={entryDate}
                 onSelect={(date) => date && setEntryDate(date)}
                 initialFocus
               />
@@ -429,6 +430,7 @@ export const RecordNewIncome: React.FC<RecordNewIncomeProps> = ({
                 <CalendarPicker
                   mode="single"
                   selected={recurringDueDate}
+                  defaultMonth={recurringDueDate}
                   onSelect={(date) => date && setRecurringDueDate(date)}
                   initialFocus
                 />
