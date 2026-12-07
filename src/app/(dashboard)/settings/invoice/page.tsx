@@ -34,6 +34,28 @@ import { cn } from "@/lib/utils";
 import { PageHeader } from "@/components/common";
 import { InvoicePreviewWrapper } from "@/components/invoice/InvoiceActions";
 import { InvoiceData } from "@/types/invoice";
+import { amountToWords } from "@/utils/numberToWords";
+
+const DEFAULT_INVOICE_TEXT = {
+  bn: {
+    businessName: "স্মার্টস্টোর",
+    businessAddress: "ঢাকা, বাংলাদেশ",
+    footerNote: "ধন্যবাদ আপনার কেনাকাটার জন্য!",
+    customerName: "আব্দুর রহিম",
+    customerAddress: "ধানমন্ডি, ঢাকা",
+    returnPolicy:
+      "পণ্য বিক্রয়ের ৭ দিনের মধ্যে ক্যাশ মেমোসহ পরিবর্তনযোগ্য। ব্যবহৃত বা ক্ষতিগ্রস্ত পণ্য ফেরতযোগ্য নয়।",
+  },
+  en: {
+    businessName: "SmartStore",
+    businessAddress: "Dhaka, Bangladesh",
+    footerNote: "Thank you for shopping with us!",
+    customerName: "Abdur Rahim",
+    customerAddress: "Dhanmondi, Dhaka",
+    returnPolicy:
+      "Products can be exchanged within 7 days of purchase with the cash memo. Used or damaged items are non-returnable.",
+  },
+} as const;
 
 // Settings input component using shadcn/ui Input with full width
 const SettingsInput = ({
@@ -135,22 +157,55 @@ export default function InvoiceSettingsPage() {
   const { toast } = useToast();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const langDefaults = isBangla
+    ? DEFAULT_INVOICE_TEXT.bn
+    : DEFAULT_INVOICE_TEXT.en;
+
   // Form state
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
-  const [businessName, setBusinessName] = useState("স্মার্টস্টোর");
-  const [businessAddress, setBusinessAddress] = useState("ঢাকা, বাংলাদেশ");
+  const [businessName, setBusinessName] = useState<string>(
+    langDefaults.businessName,
+  );
+  const [businessAddress, setBusinessAddress] = useState<string>(
+    langDefaults.businessAddress,
+  );
   const [businessPhone, setBusinessPhone] = useState("01XXXXXXXXX");
   const [invoicePrefix, setInvoicePrefix] = useState("INV-");
-  const [footerNote, setFooterNote] = useState("ধন্যবাদ আপনার কেনাকাটার জন্য!");
-  const [customerName, setCustomerName] = useState("আব্দুর রহিম");
+  const [footerNote, setFooterNote] = useState<string>(langDefaults.footerNote);
+  const [customerName, setCustomerName] = useState<string>(
+    langDefaults.customerName,
+  );
   const [customerPhone, setCustomerPhone] = useState("01711223344");
-  const [customerAddress, setCustomerAddress] = useState("ধানমন্ডি, ঢাকা");
-  const [returnPolicy, setReturnPolicy] = useState(
-    "পণ্য বিক্রয়ের ৭ দিনের মধ্যে ক্যাশ মেমোসহ পরিবর্তনযোগ্য। ব্যবহৃত বা ক্ষতিগ্রস্ত পণ্য ফেরতযোগ্য নয়。"
+  const [customerAddress, setCustomerAddress] = useState<string>(
+    langDefaults.customerAddress,
+  );
+  const [returnPolicy, setReturnPolicy] = useState<string>(
+    langDefaults.returnPolicy,
   );
   const [paperSize, setPaperSize] = useState<"A4" | "A5">("A4");
   const [printerType, setPrinterType] = useState<"normal" | "thermal">("normal");
   const [isSaving, setIsSaving] = useState(false);
+
+  // Sync untouched default preview values when language switches between Bangla and English
+  useEffect(() => {
+    const next = isBangla ? DEFAULT_INVOICE_TEXT.bn : DEFAULT_INVOICE_TEXT.en;
+    const prev = isBangla ? DEFAULT_INVOICE_TEXT.en : DEFAULT_INVOICE_TEXT.bn;
+
+    setBusinessName((val) => (val === prev.businessName ? next.businessName : val));
+    setBusinessAddress((val) =>
+      val === prev.businessAddress ? next.businessAddress : val,
+    );
+    setFooterNote((val) => (val === prev.footerNote ? next.footerNote : val));
+    setCustomerName((val) =>
+      val === prev.customerName ? next.customerName : val,
+    );
+    setCustomerAddress((val) =>
+      val === prev.customerAddress ? next.customerAddress : val,
+    );
+    setReturnPolicy((val) =>
+      val === prev.returnPolicy ? next.returnPolicy : val,
+    );
+  }, [isBangla]);
 
   // Load saved settings from localStorage if available
   useEffect(() => {
@@ -181,12 +236,14 @@ export default function InvoiceSettingsPage() {
       id: 1,
       name: isBangla ? "স্মার্টফোন এক্স" : "Smartphone X",
       qty: 1,
+      unit: isBangla ? "পিস" : "pc",
       price: 25000,
     },
     {
       id: 2,
       name: isBangla ? "ওয়্যারলেস ইয়ারবাড" : "Wireless Earbuds",
       qty: 2,
+      unit: isBangla ? "পিস" : "pc",
       price: 2500,
     },
   ];
@@ -198,7 +255,7 @@ export default function InvoiceSettingsPage() {
   // Constructed Invoice Data Object
   const previewInvoiceData: InvoiceData = {
     invoiceNumber: `${invoicePrefix || "INV-"}20260715-0001`,
-    date: new Date().toLocaleDateString("en-GB", {
+    date: new Date().toLocaleDateString(isBangla ? "bn-BD" : "en-GB", {
       day: "2-digit",
       month: "short",
       year: "numeric",
@@ -226,7 +283,7 @@ export default function InvoiceSettingsPage() {
     footerNote: footerNote,
     paperSize: paperSize,
     printerType: printerType,
-    inWords: isBangla ? "ছাব্বিশ হাজার টাকা মাত্র" : "Twenty Six Thousand Taka Only",
+    inWords: amountToWords(subtotal, isBangla),
   };
 
   // Handle logo upload
@@ -508,7 +565,8 @@ export default function InvoiceSettingsPage() {
                         : "border-border text-muted-foreground hover:bg-muted/50",
                     )}
                   >
-                    <Printer className="h-4 w-4" /> A4 Size
+                    <Printer className="h-4 w-4" />{" "}
+                    {isBangla ? "A4 সাইজ" : "A4 Size"}
                   </button>
                   <button
                     type="button"
@@ -520,7 +578,8 @@ export default function InvoiceSettingsPage() {
                         : "border-border text-muted-foreground hover:bg-muted/50",
                     )}
                   >
-                    <Printer className="h-4 w-4" /> A5 Size
+                    <Printer className="h-4 w-4" />{" "}
+                    {isBangla ? "A5 সাইজ" : "A5 Size"}
                   </button>
                 </div>
               </div>

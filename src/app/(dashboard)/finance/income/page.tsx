@@ -14,7 +14,6 @@ import {
   TrendingUp,
   Plus,
 } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -57,7 +56,7 @@ export default function IncomePageContent() {
   const { isBangla } = useAppTranslation();
   const { toast } = useToast();
   const { data: branches } = useGetBranches();
-  
+
   // API hooks
   const { data: incomeCategories, isLoading: loadingCategories } =
     useGetIncomeCateogories();
@@ -68,14 +67,15 @@ export default function IncomePageContent() {
     useUpdateIncomeCategory();
   const { mutate: deleteCategory, isPending: isDeletingCategory } =
     useDeleteIncomeCategory();
-  const {data: incomeSum} = useGetIncomeSummary()
+  const { data: incomeSum } = useGetIncomeSummary();
   // Incomes State (fallback or local)
-  const [incomes, setIncomes] = useState<IncomeRecord[]>(INITIAL_INCOME_RECORDS);
+  const [incomes, setIncomes] = useState<IncomeRecord[]>(
+    INITIAL_INCOME_RECORDS,
+  );
   const [dateRange, setDateRange] = useState("Jul 23, 2026 - Aug 22, 2026");
 
   // Mobile Record New Income Modal
   const [isRecordModalOpen, setIsRecordModalOpen] = useState(false);
-
 
   // Modals State
   // 1. Add Category
@@ -193,7 +193,7 @@ export default function IncomePageContent() {
           setIsEditCategoryOpen(false);
           setEditingCategory(null);
         },
-      }
+      },
     );
   };
 
@@ -210,9 +210,7 @@ export default function IncomePageContent() {
           title: isBangla ? "ক্যাটাগরি মুছে ফেলা হয়েছে" : "Category Deleted",
           description: isBangla
             ? `${
-                categoryToDelete.nameBn ||
-                categoryToDelete.name ||
-                "ক্যাটাগরি"
+                categoryToDelete.nameBn || categoryToDelete.name || "ক্যাটাগরি"
               } সফলভাবে মুছে ফেলা হয়েছে`
             : `${categoryToDelete.name || "Category"} removed successfully`,
         });
@@ -221,7 +219,9 @@ export default function IncomePageContent() {
       },
       onError: (err: any) => {
         toast({
-          title: isBangla ? "মুছে ফেলা ব্যর্থ হয়েছে" : "Failed to delete category",
+          title: isBangla
+            ? "মুছে ফেলা ব্যর্থ হয়েছে"
+            : "Failed to delete category",
           description:
             err?.message ||
             (isBangla ? "অনুগ্রহ করে আবার চেষ্টা করুন" : "Please try again"),
@@ -230,8 +230,6 @@ export default function IncomePageContent() {
       },
     });
   };
-
-
 
   const handleDeleteIncome = (incId: string) => {
     setIncomes((prev) => prev.filter((e) => e.id !== incId));
@@ -243,7 +241,6 @@ export default function IncomePageContent() {
     });
   };
 
-
   return (
     <TooltipProvider>
       <div className="space-y-6 mx-auto pb-24 text-foreground">
@@ -252,9 +249,11 @@ export default function IncomePageContent() {
            ========================================================================= */}
         <PageHeader
           title={isBangla ? "আয়ের হিসাব" : "Income"}
-          subtitle={isBangla
-            ? "আপনার ব্যবসায়িক সকল আয় ও রাজস্ব ট্র্যাক, পরিচালনা এবং বিশদ বিশ্লেষণ করুন"
-            : "Track, manage and analyze your business revenues & income"}
+          subtitle={
+            isBangla
+              ? "আপনার ব্যবসায়িক সকল আয় ও রাজস্ব ট্র্যাক, পরিচালনা এবং বিশদ বিশ্লেষণ করুন"
+              : "Track, manage and analyze your business revenues & income"
+          }
           showBack
           actions={
             <div className="hidden md:flex items-center flex-wrap gap-2.5">
@@ -272,20 +271,43 @@ export default function IncomePageContent() {
                     </span>
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-56 bg-card border-border">
-                  <DropdownMenuItem onClick={() => setDateRange("Today: Aug 22, 2026")}>
+                <DropdownMenuContent
+                  align="end"
+                  className="w-56 bg-card border-border"
+                >
+                  <DropdownMenuItem
+                    onClick={() => setDateRange("Today: Aug 22, 2026")}
+                  >
                     {isBangla ? "আজ (২২ আগস্ট, ২০২৬)" : "Today: Aug 22, 2026"}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setDateRange("This Week: Aug 16 - Aug 22, 2026")}>
-                    {isBangla ? "এই সপ্তাহ (১৬ - ২২ আগস্ট)" : "This Week: Aug 16 - Aug 22, 2026"}
+                  <DropdownMenuItem
+                    onClick={() =>
+                      setDateRange("This Week: Aug 16 - Aug 22, 2026")
+                    }
+                  >
+                    {isBangla
+                      ? "এই সপ্তাহ (১৬ - ২২ আগস্ট)"
+                      : "This Week: Aug 16 - Aug 22, 2026"}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setDateRange("Jul 23, 2026 - Aug 22, 2026")}>
-                    {isBangla ? "গত ৩০ দিন (২৩ জুলাই - ২২ আগস্ট)" : "Last 30 Days (Jul 23 - Aug 22)"}
+                  <DropdownMenuItem
+                    onClick={() => setDateRange("Jul 23, 2026 - Aug 22, 2026")}
+                  >
+                    {isBangla
+                      ? "গত ৩০ দিন (২৩ জুলাই - ২২ আগস্ট)"
+                      : "Last 30 Days (Jul 23 - Aug 22)"}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setDateRange("This Month: Aug 1 - Aug 31, 2026")}>
-                    {isBangla ? "এই মাস (আগস্ট ২০২৬)" : "This Month (August 2026)"}
+                  <DropdownMenuItem
+                    onClick={() =>
+                      setDateRange("This Month: Aug 1 - Aug 31, 2026")
+                    }
+                  >
+                    {isBangla
+                      ? "এই মাস (আগস্ট ২০২৬)"
+                      : "This Month (August 2026)"}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setDateRange("This Year (2026)")}>
+                  <DropdownMenuItem
+                    onClick={() => setDateRange("This Year (2026)")}
+                  >
                     {isBangla ? "এই বছর (২০২৬)" : "This Year (2026)"}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -296,15 +318,22 @@ export default function IncomePageContent() {
                 <DropdownMenuTrigger asChild>
                   <button className="h-9 px-3.5 rounded-xl border border-border/80 bg-card/60 hover:bg-card text-xs font-medium text-muted-foreground hover:text-foreground flex items-center gap-2 transition-colors cursor-pointer shadow-2xs">
                     <Download className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span>{isBangla ? "রিপোর্ট ডাউনলোড" : "Export Report"}</span>
+                    <span>
+                      {isBangla ? "রিপোর্ট ডাউনলোড" : "Export Report"}
+                    </span>
                     <ChevronDown className="h-3 w-3 text-muted-foreground" />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-48 bg-card border-border">
+                <DropdownMenuContent
+                  align="end"
+                  className="w-48 bg-card border-border"
+                >
                   <DropdownMenuItem
                     onClick={() =>
                       toast({
-                        title: isBangla ? "CSV ডাউনলোড হচ্ছে..." : "Exporting CSV...",
+                        title: isBangla
+                          ? "CSV ডাউনলোড হচ্ছে..."
+                          : "Exporting CSV...",
                         description: isBangla
                           ? "আয় রিপোর্ট CSV ফাইলে ডাউনলোড সম্পন্ন।"
                           : "Income report downloaded as CSV.",
@@ -316,7 +345,9 @@ export default function IncomePageContent() {
                   <DropdownMenuItem
                     onClick={() =>
                       toast({
-                        title: isBangla ? "PDF তৈরি হচ্ছে..." : "Generating PDF...",
+                        title: isBangla
+                          ? "PDF তৈরি হচ্ছে..."
+                          : "Generating PDF...",
                         description: isBangla
                           ? "আয় রিপোর্ট PDF ফরম্যাটে প্রস্তুত।"
                           : "Income report compiled as PDF.",
@@ -348,13 +379,19 @@ export default function IncomePageContent() {
 
             <div className="mt-2 sm:mt-3 space-y-0.5 sm:space-y-1 z-10">
               <div className="flex items-center gap-1 text-[10px] sm:text-[11.5px] font-medium text-muted-foreground truncate">
-                <span className="truncate">{isBangla ? "আজকের মোট আয়" : incomeSum?.today?.label || "Today's Income"}</span>
+                <span className="truncate">
+                  {isBangla
+                    ? "আজকের মোট আয়"
+                    : incomeSum?.today?.label || "Today's Income"}
+                </span>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Info className="h-3 w-3 text-muted-foreground/60 cursor-help shrink-0" />
                   </TooltipTrigger>
                   <TooltipContent>
-                    {isBangla ? "আজকে এন্ট্রি করা মোট আয়" : "Income recorded today"}
+                    {isBangla
+                      ? "আজকে এন্ট্রি করা মোট আয়"
+                      : "Income recorded today"}
                   </TooltipContent>
                 </Tooltip>
               </div>
@@ -366,7 +403,9 @@ export default function IncomePageContent() {
               <p
                 className={cn(
                   "text-[9px] sm:text-[11px] font-semibold flex items-center gap-1 truncate",
-                  (incomeSum?.today?.change ?? 0) >= 0 ? "text-emerald-400" : "text-rose-400"
+                  (incomeSum?.today?.change ?? 0) >= 0
+                    ? "text-emerald-400"
+                    : "text-rose-400",
                 )}
               >
                 <span className="truncate">
@@ -379,8 +418,14 @@ export default function IncomePageContent() {
             </div>
 
             <div className="absolute right-1 sm:right-2 bottom-1 sm:bottom-2 w-20 sm:w-28 h-8 sm:h-12 pointer-events-none opacity-80 group-hover:opacity-100 transition-opacity">
-              <svg viewBox="0 0 100 40" className="w-full h-full stroke-emerald-400 stroke-[2.5] fill-none drop-shadow-[0_0_8px_rgba(52,211,153,0.4)]">
-                <path d="M 5,34 Q 25,28 45,18 T 75,12 T 95,6" strokeLinecap="round" />
+              <svg
+                viewBox="0 0 100 40"
+                className="w-full h-full stroke-emerald-400 stroke-[2.5] fill-none drop-shadow-[0_0_8px_rgba(52,211,153,0.4)]"
+              >
+                <path
+                  d="M 5,34 Q 25,28 45,18 T 75,12 T 95,6"
+                  strokeLinecap="round"
+                />
               </svg>
             </div>
             <div className="absolute inset-0 bg-gradient-to-tr from-emerald-500/5 via-transparent to-transparent pointer-events-none" />
@@ -396,13 +441,19 @@ export default function IncomePageContent() {
 
             <div className="mt-2 sm:mt-3 space-y-0.5 sm:space-y-1 z-10">
               <div className="flex items-center gap-1 text-[10px] sm:text-[11.5px] font-medium text-muted-foreground truncate">
-                <span className="truncate">{isBangla ? "এই মাসের মোট আয়" : incomeSum?.thisMonth?.label || "This Month"}</span>
+                <span className="truncate">
+                  {isBangla
+                    ? "এই মাসের মোট আয়"
+                    : incomeSum?.thisMonth?.label || "This Month"}
+                </span>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Info className="h-3 w-3 text-muted-foreground/60 cursor-help shrink-0" />
                   </TooltipTrigger>
                   <TooltipContent>
-                    {isBangla ? "চলতি মাসের সর্বমোট আয়" : "Income recorded in current month"}
+                    {isBangla
+                      ? "চলতি মাসের সর্বমোট আয়"
+                      : "Income recorded in current month"}
                   </TooltipContent>
                 </Tooltip>
               </div>
@@ -414,7 +465,9 @@ export default function IncomePageContent() {
               <p
                 className={cn(
                   "text-[9px] sm:text-[11px] font-semibold flex items-center gap-1 truncate",
-                  (incomeSum?.thisMonth?.change ?? 0) >= 0 ? "text-emerald-400" : "text-rose-400"
+                  (incomeSum?.thisMonth?.change ?? 0) >= 0
+                    ? "text-emerald-400"
+                    : "text-rose-400",
                 )}
               >
                 <span className="truncate">
@@ -422,13 +475,21 @@ export default function IncomePageContent() {
                     ? `${incomeSum?.thisMonth?.changeLabel === "vs Last Month" ? "গত মাসের চেয়ে" : incomeSum?.thisMonth?.changeLabel || "গত মাসের চেয়ে"} ${(incomeSum?.thisMonth?.change ?? 0) >= 0 ? "+" : ""}${toBnNum(incomeSum?.thisMonth?.change ?? 0)}%`
                     : `${incomeSum?.thisMonth?.changeLabel || "vs Last Month"} ${(incomeSum?.thisMonth?.change ?? 0) >= 0 ? "+" : ""}${incomeSum?.thisMonth?.change ?? 0}%`}
                 </span>
-                <span>{(incomeSum?.thisMonth?.change ?? 0) >= 0 ? "↑" : "↓"}</span>
+                <span>
+                  {(incomeSum?.thisMonth?.change ?? 0) >= 0 ? "↑" : "↓"}
+                </span>
               </p>
             </div>
 
             <div className="absolute right-1 sm:right-2 bottom-1 sm:bottom-2 w-20 sm:w-28 h-8 sm:h-12 pointer-events-none opacity-80 group-hover:opacity-100 transition-opacity">
-              <svg viewBox="0 0 100 40" className="w-full h-full stroke-sky-400 stroke-[2.5] fill-none drop-shadow-[0_0_8px_rgba(56,189,248,0.4)]">
-                <path d="M 5,28 Q 30,32 50,18 T 75,14 T 95,8" strokeLinecap="round" />
+              <svg
+                viewBox="0 0 100 40"
+                className="w-full h-full stroke-sky-400 stroke-[2.5] fill-none drop-shadow-[0_0_8px_rgba(56,189,248,0.4)]"
+              >
+                <path
+                  d="M 5,28 Q 30,32 50,18 T 75,14 T 95,8"
+                  strokeLinecap="round"
+                />
               </svg>
             </div>
             <div className="absolute inset-0 bg-gradient-to-tr from-sky-500/5 via-transparent to-transparent pointer-events-none" />
@@ -444,13 +505,19 @@ export default function IncomePageContent() {
 
             <div className="mt-2 sm:mt-3 space-y-0.5 sm:space-y-1 z-10">
               <div className="flex items-center gap-1 text-[10px] sm:text-[11.5px] font-medium text-muted-foreground truncate">
-                <span className="truncate">{isBangla ? "সর্বমোট আয়" : incomeSum?.allTime?.label || "Total Income"}</span>
+                <span className="truncate">
+                  {isBangla
+                    ? "সর্বমোট আয়"
+                    : incomeSum?.allTime?.label || "Total Income"}
+                </span>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Info className="h-3 w-3 text-muted-foreground/60 cursor-help shrink-0" />
                   </TooltipTrigger>
                   <TooltipContent>
-                    {isBangla ? "সর্বমোট আদায়কৃত আয়" : "All-time total income revenue"}
+                    {isBangla
+                      ? "সর্বমোট আদায়কৃত আয়"
+                      : "All-time total income revenue"}
                   </TooltipContent>
                 </Tooltip>
               </div>
@@ -469,8 +536,14 @@ export default function IncomePageContent() {
             </div>
 
             <div className="absolute right-1 sm:right-2 bottom-1 sm:bottom-2 w-20 sm:w-28 h-8 sm:h-12 pointer-events-none opacity-80 group-hover:opacity-100 transition-opacity">
-              <svg viewBox="0 0 100 40" className="w-full h-full stroke-purple-400 stroke-[2.5] fill-none drop-shadow-[0_0_8px_rgba(192,132,252,0.4)]">
-                <path d="M 5,35 Q 30,22 50,26 T 75,14 T 95,4" strokeLinecap="round" />
+              <svg
+                viewBox="0 0 100 40"
+                className="w-full h-full stroke-purple-400 stroke-[2.5] fill-none drop-shadow-[0_0_8px_rgba(192,132,252,0.4)]"
+              >
+                <path
+                  d="M 5,35 Q 30,22 50,26 T 75,14 T 95,4"
+                  strokeLinecap="round"
+                />
               </svg>
             </div>
             <div className="absolute inset-0 bg-gradient-to-tr from-purple-500/5 via-transparent to-transparent pointer-events-none" />
@@ -486,13 +559,17 @@ export default function IncomePageContent() {
 
             <div className="mt-2 sm:mt-3 space-y-0.5 sm:space-y-1 z-10">
               <div className="flex items-center gap-1 text-[10px] sm:text-[11.5px] font-medium text-muted-foreground truncate">
-                <span className="truncate">{isBangla ? "মোট এন্ট্রি সংখ্যা" : "Total Entries"}</span>
+                <span className="truncate">
+                  {isBangla ? "মোট এন্ট্রি সংখ্যা" : "Total Entries"}
+                </span>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Info className="h-3 w-3 text-muted-foreground/60 cursor-help shrink-0" />
                   </TooltipTrigger>
                   <TooltipContent>
-                    {isBangla ? "দাখিলকৃত মোট আয় ভাউচার সংখ্যা" : "Number of income vouchers entered"}
+                    {isBangla
+                      ? "দাখিলকৃত মোট আয় ভাউচার সংখ্যা"
+                      : "Number of income vouchers entered"}
                   </TooltipContent>
                 </Tooltip>
               </div>
@@ -512,8 +589,14 @@ export default function IncomePageContent() {
             </div>
 
             <div className="absolute right-1 sm:right-2 bottom-1 sm:bottom-2 w-20 sm:w-28 h-8 sm:h-12 pointer-events-none opacity-80 group-hover:opacity-100 transition-opacity">
-              <svg viewBox="0 0 100 40" className="w-full h-full stroke-amber-400 stroke-[2.5] fill-none drop-shadow-[0_0_8px_rgba(251,191,36,0.4)]">
-                <path d="M 5,32 Q 25,25 45,28 T 75,15 T 95,6" strokeLinecap="round" />
+              <svg
+                viewBox="0 0 100 40"
+                className="w-full h-full stroke-amber-400 stroke-[2.5] fill-none drop-shadow-[0_0_8px_rgba(251,191,36,0.4)]"
+              >
+                <path
+                  d="M 5,32 Q 25,25 45,28 T 75,15 T 95,6"
+                  strokeLinecap="round"
+                />
               </svg>
             </div>
             <div className="absolute inset-0 bg-gradient-to-tr from-amber-500/5 via-transparent to-transparent pointer-events-none" />
@@ -562,7 +645,6 @@ export default function IncomePageContent() {
           onOpenNewIncome={() => setIsRecordModalOpen(true)}
         />
 
-
         {/* =========================================================================
             5. MODALS & DIALOGS (Add, Edit, View All, Delete Confirmation & Mobile Record)
            ========================================================================= */}
@@ -572,7 +654,9 @@ export default function IncomePageContent() {
             <DialogHeader className="pb-2">
               <DialogTitle className="text-base font-bold flex items-center gap-2">
                 <TrendingUp className="h-5 w-5 text-emerald-400" />
-                <span>{isBangla ? "নতুন আয় রেকর্ড করুন" : "Record New Income"}</span>
+                <span>
+                  {isBangla ? "নতুন আয় রেকর্ড করুন" : "Record New Income"}
+                </span>
               </DialogTitle>
             </DialogHeader>
             <RecordNewIncome
@@ -585,7 +669,6 @@ export default function IncomePageContent() {
             />
           </DialogContent>
         </Dialog>
-
 
         {/* =========================================================================
             5. MODALS & DIALOGS (Add, Edit, View All & Delete Confirmation)
@@ -603,7 +686,6 @@ export default function IncomePageContent() {
           setAddCatIcon={setAddCatIcon}
           isCreatingCategory={isCreatingCategory}
           onCreateCategory={handleCreateCategory}
-
           isEditCategoryOpen={isEditCategoryOpen}
           setIsEditCategoryOpen={setIsEditCategoryOpen}
           editCatNameEn={editCatNameEn}
@@ -616,7 +698,6 @@ export default function IncomePageContent() {
           setEditCatIcon={setEditCatIcon}
           isUpdatingCategory={isUpdatingCategory}
           onUpdateCategory={handleUpdateCategory}
-
           isViewAllCategoriesOpen={isViewAllCategoriesOpen}
           setIsViewAllCategoriesOpen={setIsViewAllCategoriesOpen}
           incomeCategories={incomeCategories}
@@ -625,7 +706,6 @@ export default function IncomePageContent() {
             setIsViewAllCategoriesOpen(false);
             handleOpenEditCategory(cat);
           }}
-
           isDeleteCategoryOpen={isDeleteCategoryOpen}
           setIsDeleteCategoryOpen={setIsDeleteCategoryOpen}
           categoryToDelete={categoryToDelete}
@@ -633,7 +713,6 @@ export default function IncomePageContent() {
           isDeletingCategory={isDeletingCategory}
           onConfirmDeleteCategory={handleConfirmDeleteCategory}
           onPromptDeleteCategory={handlePromptDeleteCategory}
-
           isBangla={isBangla}
         />
       </div>
