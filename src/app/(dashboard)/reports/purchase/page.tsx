@@ -172,8 +172,8 @@ export default function PurchaseReportPage() {
   const supplierParties: any[] = Array.isArray(partiesData)
     ? partiesData
     : Array.isArray((partiesData as any)?.data)
-    ? (partiesData as any).data
-    : [];
+      ? (partiesData as any).data
+      : [];
 
   const handleSelectSupplier = (party: any) => {
     if (!party || party === "all" || party.id === "all") {
@@ -191,10 +191,10 @@ export default function PurchaseReportPage() {
   const branchList = Array.isArray(branches)
     ? branches
     : Array.isArray((branches as any)?.data)
-    ? (branches as any).data
-    : Array.isArray((branches as any)?.branches)
-    ? (branches as any).branches
-    : [];
+      ? (branches as any).data
+      : Array.isArray((branches as any)?.branches)
+        ? (branches as any).branches
+        : [];
 
   // Parse response data
   const purchaseData: any[] = purchaseReportData?.data || [];
@@ -212,7 +212,8 @@ export default function PurchaseReportPage() {
     setActiveFilters({
       startDate,
       endDate,
-      branchId: selectedStore === "all" ? undefined : selectedStore || undefined,
+      branchId:
+        selectedStore === "all" ? undefined : selectedStore || undefined,
       supplierId:
         selectedSupplier === "all" || !selectedSupplier
           ? undefined
@@ -275,7 +276,7 @@ export default function PurchaseReportPage() {
         ...purchaseData.map((row: any, idx: number) =>
           [
             row.index ?? (currentPage - 1) * pageSize + idx + 1,
-            `"${row.invoiceNo || row.billNo || ""}"`,
+            `"${row.grnNo || ""}"`,
             `"${(row.supplierName || "—").replace(/"/g, '""')}"`,
             `"${(row.storeOrWarehouse || row.branch || "—").replace(/"/g, '""')}"`,
             `"${(row.type || row.purchaseType || "—").replace(/"/g, '""')}"`,
@@ -286,7 +287,7 @@ export default function PurchaseReportPage() {
             Number(row.dueAmount || 0).toFixed(2),
             `"${(row.paymentStatus || "—").replace(/"/g, '""')}"`,
             `"${formatDateTime(row.date || row.createdAt)}"`,
-          ].join(",")
+          ].join(","),
         ),
       ];
 
@@ -298,7 +299,7 @@ export default function PurchaseReportPage() {
       link.setAttribute("href", url);
       link.setAttribute(
         "download",
-        `Purchase_Report_${new Date().toISOString().slice(0, 10)}.csv`
+        `Purchase_Report_${new Date().toISOString().slice(0, 10)}.csv`,
       );
       document.body.appendChild(link);
       link.click();
@@ -406,7 +407,8 @@ export default function PurchaseReportPage() {
                 }
                 onChange={(e) => {
                   setSupplierSearchQuery(e.target.value);
-                  if (!showSupplierSuggestions) setShowSupplierSuggestions(true);
+                  if (!showSupplierSuggestions)
+                    setShowSupplierSuggestions(true);
                 }}
                 onFocus={() => {
                   setShowSupplierSuggestions(true);
@@ -439,7 +441,7 @@ export default function PurchaseReportPage() {
                     className={cn(
                       "w-full text-left p-2.5 hover:bg-muted/80 text-xs transition-colors flex items-center justify-between cursor-pointer",
                       (selectedSupplier === "all" || !selectedSupplier) &&
-                        "bg-primary/10 text-primary font-medium"
+                        "bg-primary/10 text-primary font-medium",
                     )}
                     onMouseDown={(e) => {
                       e.preventDefault();
@@ -448,9 +450,7 @@ export default function PurchaseReportPage() {
                   >
                     <div className="flex items-center gap-2">
                       <Users className="h-3.5 w-3.5 text-muted-foreground" />
-                      <span className="font-semibold text-foreground">
-                        All
-                      </span>
+                      <span className="font-semibold text-foreground">All</span>
                       <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground border border-border">
                         Default
                       </span>
@@ -480,7 +480,8 @@ export default function PurchaseReportPage() {
                           type="button"
                           className={cn(
                             "w-full text-left p-2.5 hover:bg-muted/80 text-xs transition-colors flex items-center justify-between cursor-pointer",
-                            isSelected && "bg-primary/10 text-primary font-medium"
+                            isSelected &&
+                              "bg-primary/10 text-primary font-medium",
                           )}
                           onMouseDown={(e) => {
                             e.preventDefault();
@@ -523,13 +524,13 @@ export default function PurchaseReportPage() {
               </SelectTrigger>
               <SelectContent className="border-border bg-popover text-popover-foreground">
                 <SelectItem value="all">All Payment Status</SelectItem>
-                {PAYMENT_STATUS_OPTIONS.filter((opt) => opt.value !== "all").map(
-                  (opt) => (
-                    <SelectItem key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </SelectItem>
-                  )
-                )}
+                {PAYMENT_STATUS_OPTIONS.filter(
+                  (opt) => opt.value !== "all",
+                ).map((opt) => (
+                  <SelectItem key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -682,16 +683,24 @@ export default function PurchaseReportPage() {
             <thead>
               <tr className="border-b border-border bg-muted/40 text-muted-foreground text-[11px] sm:text-xs font-semibold tracking-wider uppercase">
                 <th className="px-4 py-3.5 whitespace-nowrap">#</th>
-                <th className="px-4 py-3.5 whitespace-nowrap">Invoice No</th>
+                <th className="px-4 py-3.5 whitespace-nowrap">GRN No</th>
                 <th className="px-4 py-3.5 whitespace-nowrap">Supplier</th>
-                <th className="px-4 py-3.5 whitespace-nowrap">Store / Warehouse</th>
+                <th className="px-4 py-3.5 whitespace-nowrap">
+                  Store / Warehouse
+                </th>
                 <th className="px-4 py-3.5 whitespace-nowrap">Purchase Type</th>
-                <th className="px-4 py-3.5 whitespace-nowrap">Total Products</th>
-                <th className="px-4 py-3.5 whitespace-nowrap">Responsible Person</th>
+                <th className="px-4 py-3.5 whitespace-nowrap">
+                  Total Products
+                </th>
+                <th className="px-4 py-3.5 whitespace-nowrap">
+                  Responsible Person
+                </th>
                 <th className="px-4 py-3.5 whitespace-nowrap">Grand Total</th>
                 <th className="px-4 py-3.5 whitespace-nowrap">Paid Amount</th>
                 <th className="px-4 py-3.5 whitespace-nowrap">Due Amount</th>
-                <th className="px-4 py-3.5 whitespace-nowrap">Payment Status</th>
+                <th className="px-4 py-3.5 whitespace-nowrap">
+                  Payment Status
+                </th>
                 <th className="px-4 py-3.5 whitespace-nowrap">Date</th>
               </tr>
             </thead>
@@ -711,7 +720,9 @@ export default function PurchaseReportPage() {
                         Ready to generate purchase report
                       </p>
                       <p className="text-xs text-muted-foreground leading-relaxed">
-                        Select your desired date range and filters above, then click &ldquo;Generate Report&rdquo; to fetch the latest purchase records.
+                        Select your desired date range and filters above, then
+                        click &ldquo;Generate Report&rdquo; to fetch the latest
+                        purchase records.
                       </p>
                     </div>
                   </td>
@@ -755,12 +766,12 @@ export default function PurchaseReportPage() {
                   const rowNumber =
                     row.index ?? (currentPage - 1) * pageSize + idx + 1;
                   const paymentStatusKey = String(
-                    row.paymentStatus || ""
+                    row.paymentStatus || "",
                   ).toLowerCase();
 
                   return (
                     <tr
-                      key={row.id || row.invoiceNo || idx}
+                      key={row.grnNo}
                       className="hover:bg-muted/40 transition-colors group"
                     >
                       {/* # */}
@@ -771,7 +782,7 @@ export default function PurchaseReportPage() {
                       {/* Invoice No */}
                       <td className="px-4 py-3 whitespace-nowrap">
                         <span className="font-semibold text-primary font-mono text-xs group-hover:underline cursor-pointer block">
-                          {row.invoiceNo || row.billNo || "—"}
+                          {row.grnNo || "—"}
                         </span>
                       </td>
 
@@ -846,12 +857,9 @@ export default function PurchaseReportPage() {
                             Unpaid
                           </span>
                         )}
-                        {![
-                          "paid",
-                          "partial",
-                          "due",
-                          "unpaid",
-                        ].includes(paymentStatusKey) && (
+                        {!["paid", "partial", "due", "unpaid"].includes(
+                          paymentStatusKey,
+                        ) && (
                           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-muted text-muted-foreground border border-border capitalize">
                             {row.paymentStatus || "—"}
                           </span>

@@ -223,7 +223,7 @@ export default function FinanceReceivablesPage() {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <FinancePageHeader
           pageName="Receivables Management"
-          pageNameBn="প্রাপ্য হিসাব ব্যবস্থাপনা (কালেকশন)"
+          pageNameBn="পাওনা আদায়"
           description="Record customer due payments, register credit invoices, and manage payment reminders."
           descriptionBn="গ্রাহকদের বকেয়া পর্যবেক্ষণ করুন, পরিশোধ আদায় রেকর্ড করুন এবং পেমেন্ট রিমাইন্ডার পাঠান।"
           showBackButton={true}
@@ -260,7 +260,7 @@ export default function FinanceReceivablesPage() {
                   className="text-[10px] sm:text-xs font-medium text-muted-foreground truncate"
                   title={
                     isBangla
-                      ? "গ্রাহকদের মোট বকেয়া পাওনা"
+                      ? "সরবরাহকারীদের কাছে মোট দেনা"
                       : "Total Outstanding Dues"
                   }
                 >
@@ -269,7 +269,7 @@ export default function FinanceReceivablesPage() {
                   </span>
                   <span className="hidden sm:inline">
                     {isBangla
-                      ? "গ্রাহকদের মোট বকেয়া পাওনা"
+                      ? "সরবরাহকারীদের কাছে মোট দেনা"
                       : "Total Outstanding Dues"}
                   </span>
                 </p>
@@ -631,8 +631,7 @@ export default function FinanceReceivablesPage() {
                 </div>
               ) : (
                 filteredCustomers.map((cust: any) => {
-                  const dueAmount =
-                    cust.currentBalance ?? cust.totalDue ?? 0;
+                  const dueAmount = cust.currentBalance ?? cust.totalDue ?? 0;
                   const custStatus =
                     cust.status ||
                     (dueAmount > 150000
@@ -665,7 +664,9 @@ export default function FinanceReceivablesPage() {
                             {isBangla && cust.nameBn ? cust.nameBn : cust.name}
                           </h4>
                           <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground mt-0.5">
-                            <span className="font-mono">{cust.phone || "—"}</span>
+                            <span className="font-mono">
+                              {cust.phone || "—"}
+                            </span>
                             <span className="text-muted-foreground/40">•</span>
                             <span
                               className="font-mono text-[10px] text-muted-foreground/80 truncate max-w-[110px]"

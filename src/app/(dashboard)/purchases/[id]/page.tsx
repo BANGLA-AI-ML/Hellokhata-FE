@@ -88,8 +88,7 @@ function PurchaseDetailsContent() {
       ? purchaseData.data
       : purchaseData;
 
-  const invoiceNo =
-    txData?.invoiceNo || txData?.grnNo || (id ? `PUR-${id.slice(-6)}` : "—");
+  const invoiceNo = txData?.grnNo;
 
   const supplier = txData?.supplier || txData?.party;
   const supplierName =
@@ -114,6 +113,7 @@ function PurchaseDetailsContent() {
   const status = statusConfig[statusKey] || statusConfig.received;
   const items = txData?.items || [];
 
+  console.log("stats", status);
   const handlePrint = () => {
     if (typeof window !== "undefined") {
       window.print();
@@ -157,10 +157,10 @@ function PurchaseDetailsContent() {
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* Purchase Invoice No */}
+          {/* GRN Number */}
           <div className="space-y-1.5">
             <Label className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
-              {isBangla ? "ক্রয় ইনভয়েস নং" : "Purchase Invoice No"}
+              {isBangla ? "জিআরএন নম্বর" : "GRN Number"}
             </Label>
             <div className="h-10 bg-muted/40 dark:bg-[#1a1d27] border border-border dark:border-white/5 rounded-lg flex items-center px-3.5">
               <span className="text-primary dark:text-indigo-400 font-bold text-xs font-mono">

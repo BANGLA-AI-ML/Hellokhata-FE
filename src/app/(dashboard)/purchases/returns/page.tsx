@@ -98,7 +98,7 @@ export default function PurchaseReturnsPage() {
     <div className="space-y-6">
       {/* Header */}
       <PageHeader
-        title={isBangla ? "পারচেজ রিটার্ন" : "Purchase Returns"}
+        title={isBangla ? "কেনা ফেরত" : "Purchase Returns"}
         subtitle={
           isBangla
             ? "ফেরতকৃত ক্রয়, সাপ্লায়ার রিফান্ড এবং রিটার্ন ইতিহাস পরিচালনা করুন"
@@ -207,7 +207,7 @@ export default function PurchaseReturnsPage() {
       <div className="rounded-xl border border-border dark:border-[#1e2738] bg-card dark:bg-[#131823] shadow-sm dark:shadow-xl overflow-hidden">
         <div className="px-6 py-4 border-b border-border dark:border-[#1f283c] flex items-center justify-between bg-card dark:bg-[#131823]">
           <h2 className="text-base font-bold text-foreground dark:text-slate-100 tracking-tight">
-            {isBangla ? "পারচেজ রিটার্ন ইতিহাস" : "Purchase Return History"}
+            {isBangla ? "কেনা ফেরত ইতিহাস" : "Purchase Return History"}
           </h2>
           <span className="text-xs font-medium text-muted-foreground dark:text-[#718296]">
             {filteredReturns.length} {isBangla ? "টি রিটার্ন" : "returns total"}
@@ -223,13 +223,11 @@ export default function PurchaseReturnsPage() {
             <EmptyState
               icon={<RotateCcw className="h-8 w-8" />}
               title={
-                isBangla
-                  ? "কোনো পারচেজ রিটার্ন নেই"
-                  : "No Purchase Returns Found"
+                isBangla ? "কোনো কেনা ফেরত নেই" : "No Purchase Returns Found"
               }
               description={
                 isBangla
-                  ? "সরবরাহকারীকে পণ্য ফেরত দিলে পারচেজ রিটার্ন রেকর্ড এখানে দেখা যাবে।"
+                  ? "সরবরাহকারীকে পণ্য ফেরত দিলে পাকেনা ফেরত রেকর্ড এখানে দেখা যাবে।"
                   : "Purchase return records will appear here after returning items to suppliers."
               }
               isBangla={isBangla}

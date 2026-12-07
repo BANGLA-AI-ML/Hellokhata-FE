@@ -212,7 +212,7 @@ export default function FinancePayablesPage() {
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <FinancePageHeader
           pageName="Payables Management"
-          pageNameBn="প্রদেয় হিসাব ব্যবস্থাপনা (পেমেন্ট আউট)"
+          pageNameBn="দেনা পরিশোধ"
           description="Manage supplier invoice balances, schedule payouts, and record payment confirmations."
           descriptionBn="সরবরাহকারীদের বকেয়া বিল পর্যবেক্ষণ করুন, মূল্য পরিশোধ এন্ট্রি দিন এবং পেমেন্ট সিডিউল করুন।"
           showBackButton={true}
@@ -654,7 +654,9 @@ export default function FinancePayablesPage() {
                             {isBangla && sup.nameBn ? sup.nameBn : sup.name}
                           </h4>
                           <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground mt-0.5">
-                            <span className="font-mono">{sup.phone || "—"}</span>
+                            <span className="font-mono">
+                              {sup.phone || "—"}
+                            </span>
                             <span className="text-muted-foreground/40">•</span>
                             <span
                               className="font-mono text-[10px] text-muted-foreground/80 truncate max-w-[110px]"
@@ -896,7 +898,7 @@ export default function FinancePayablesPage() {
                 <div className="text-right">
                   <span className="text-muted-foreground block">
                     {isBangla
-                      ? "মোট বকেয়া পাওনা (Outstanding):"
+                      ? "সরবরাহকারীদের কাছে মোট দেনা (Outstanding):"
                       : "Total Outstanding Balance:"}
                   </span>
                   <span className="text-sm font-bold text-rose-600 dark:text-rose-400 block mt-0.5 font-mono">
