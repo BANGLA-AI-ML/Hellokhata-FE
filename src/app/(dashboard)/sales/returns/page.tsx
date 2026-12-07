@@ -209,7 +209,7 @@ export default function SalesReturnsPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title={isBangla ? "সেলস রিটার্ন" : "Sales Returns"}
+        title={isBangla ? "বিক্রি ফেরত" : "Sales Returns"}
         subtitle={
           isBangla
             ? "ফেরতকৃত বিক্রি, রিফান্ড এবং রিটার্ন ইতিহাস পরিচালনা করুন"
@@ -376,11 +376,11 @@ export default function SalesReturnsPage() {
             <EmptyState
               icon={<RotateCcw className="h-8 w-8" />}
               title={
-                isBangla ? "কোনো সেলস রিটার্ন নেই" : "No Sales Returns Found"
+                isBangla ? "কোনো বিক্রি ফেরত নেই" : "No Sales Returns Found"
               }
               description={
                 isBangla
-                  ? "কাস্টমার পণ্য ফেরত দিলে সেলস রিটার্ন রেকর্ড এখানে দেখা যাবে।"
+                  ? "কাস্টমার পণ্য ফেরত দিলে বিক্রি ফেরত রেকর্ড এখানে দেখা যাবে।"
                   : "Sales return records will appear here after customers return sold products."
               }
               isBangla={isBangla}

@@ -81,7 +81,7 @@ export default function PurchasesPage() {
 
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
- 
+
   const { data: purchasesList = [], isLoading } = useGetPurchases();
   const purchases: Purchase[] = Array.isArray(purchasesList)
     ? purchasesList
@@ -242,7 +242,8 @@ export default function PurchasesPage() {
             {isBangla ? "ক্রয়ের ইতিহাস" : "Purchase History"}
           </h2>
           <span className="text-xs font-semibold text-muted-foreground dark:text-[#718296] bg-muted dark:bg-[#1b2231] px-2.5 py-1 rounded-full shrink-0">
-            {filteredPurchases.length} {isBangla ? "টি ক্রয়" : "purchases total"}
+            {filteredPurchases.length}{" "}
+            {isBangla ? "টি ক্রয়" : "purchases total"}
           </span>
         </div>
 
@@ -315,9 +316,7 @@ export default function PurchasesPage() {
                       const status =
                         statusConfig[purchase.status] || statusConfig.received;
                       const slNumber = String(index + 1).padStart(2, "0");
-                      const invoiceNo =
-                        purchase.invoiceNo ||
-                        `PUR-${(purchase.id || "").slice(-6)}`;
+                      const invoiceNo = purchase?.grnNo;
                       const supplierName =
                         purchase.supplier?.name ||
                         (purchase as any).party?.name ||
@@ -327,7 +326,9 @@ export default function PurchasesPage() {
                         <tr
                           key={purchase.id}
                           className="hover:bg-muted/50 dark:hover:bg-[#1a2130]/80 transition-colors cursor-pointer"
-                          onClick={() => router.push(`/purchases/${purchase.id}`)}
+                          onClick={() =>
+                            router.push(`/purchases/${purchase.id}`)
+                          }
                         >
                           <td className="px-4 py-4 text-muted-foreground dark:text-[#718296] font-mono text-xs font-medium whitespace-nowrap">
                             {slNumber}
@@ -354,7 +355,9 @@ export default function PurchasesPage() {
                                 {formatCurrency(purchase.dueAmount)}
                               </span>
                             ) : (
-                              <span className="text-muted-foreground dark:text-[#718296]">৳0.00</span>
+                              <span className="text-muted-foreground dark:text-[#718296]">
+                                ৳0.00
+                              </span>
                             )}
                           </td>
                           <td className="px-4 py-4 whitespace-nowrap">
@@ -382,7 +385,9 @@ export default function PurchasesPage() {
                               </button>
                               <button
                                 type="button"
-                                title={isBangla ? "ক্রয় ফেরত" : "Return Purchase"}
+                                title={
+                                  isBangla ? "ক্রয় ফেরত" : "Return Purchase"
+                                }
                                 className="p-1.5 rounded-md text-amber-600 hover:text-amber-700 hover:bg-amber-50 dark:text-amber-400 dark:hover:text-white dark:hover:bg-[#202738] transition-colors cursor-pointer"
                                 onClick={() =>
                                   router.push(
@@ -406,7 +411,8 @@ export default function PurchasesPage() {
               {/* ========================================================= */}
               <div className="md:hidden p-3 space-y-2.5">
                 {filteredPurchases.map((purchase, index) => {
-                  const status = statusConfig[purchase.status] || statusConfig.received;
+                  const status =
+                    statusConfig[purchase.status] || statusConfig.received;
                   const slNumber = String(index + 1).padStart(2, "0");
                   const invoiceNo =
                     purchase.invoiceNo ||
@@ -419,7 +425,10 @@ export default function PurchasesPage() {
                   const itemsCount = items.length;
                   const itemsSummary = items
                     .slice(0, 3)
-                    .map((i) => `${i.itemName || i.item?.name || "Item"} (${i.quantity})`)
+                    .map(
+                      (i) =>
+                        `${i.itemName || i.item?.name || "Item"} (${i.quantity})`,
+                    )
                     .join(", ");
 
                   return (
@@ -437,7 +446,9 @@ export default function PurchasesPage() {
                           <span className="font-mono text-xs font-bold text-foreground group-hover:text-primary transition-colors truncate">
                             {invoiceNo}
                           </span>
-                          <span className="text-muted-foreground/40 text-[10px]">•</span>
+                          <span className="text-muted-foreground/40 text-[10px]">
+                            •
+                          </span>
                           <span className="text-[10px] text-muted-foreground shrink-0 whitespace-nowrap">
                             {formatDate(purchase.createdAt)}
                           </span>
@@ -491,7 +502,8 @@ export default function PurchasesPage() {
 
                           {purchase.dueAmount > 0 ? (
                             <span className="text-[10px] font-bold font-mono text-rose-600 dark:text-rose-400 bg-rose-500/10 px-1.5 py-0.2 rounded border border-rose-500/20 shrink-0">
-                              {isBangla ? "বাকি" : "Due"} {formatCurrency(purchase.dueAmount)}
+                              {isBangla ? "বাকি" : "Due"}{" "}
+                              {formatCurrency(purchase.dueAmount)}
                             </span>
                           ) : (
                             <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-1.5 py-0.2 rounded border border-emerald-500/20 inline-flex items-center gap-0.5 shrink-0">
@@ -508,8 +520,12 @@ export default function PurchasesPage() {
                         >
                           <button
                             type="button"
-                            title={isBangla ? "বিস্তারিত দেখুন" : "View Details"}
-                            onClick={() => router.push(`/purchases/${purchase.id}`)}
+                            title={
+                              isBangla ? "বিস্তারিত দেখুন" : "View Details"
+                            }
+                            onClick={() =>
+                              router.push(`/purchases/${purchase.id}`)
+                            }
                             className="h-7 w-7 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary flex items-center justify-center transition-colors cursor-pointer"
                           >
                             <Eye className="h-3.5 w-3.5" />
@@ -519,7 +535,7 @@ export default function PurchasesPage() {
                             title={isBangla ? "ক্রয় ফেরত" : "Return Purchase"}
                             onClick={() =>
                               router.push(
-                                `/purchases/returns/new?purchaseId=${purchase.id}`
+                                `/purchases/returns/new?purchaseId=${purchase.id}`,
                               )
                             }
                             className="h-7 w-7 rounded-lg border border-border/70 hover:bg-muted text-muted-foreground hover:text-amber-500 flex items-center justify-center transition-colors cursor-pointer"
