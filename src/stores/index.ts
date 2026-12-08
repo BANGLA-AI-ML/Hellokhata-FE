@@ -6,3 +6,4 @@ export * from './uiStore';
 export * from './branchStore';
 export * from './accountStore';
 export * from './featureGateStore';
+export * from './holdSaleStore';

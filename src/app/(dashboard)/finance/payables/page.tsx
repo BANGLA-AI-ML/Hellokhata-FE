@@ -69,7 +69,6 @@ export default function FinancePayablesPage() {
 
   // API State: Fetch suppliers with payable balance
   const { data: suppliers = [], isLoading: isLoadingSuppliers } = useParties({
-    type: "supplier",
     balanceType: "payable",
   });
 

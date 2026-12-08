@@ -69,7 +69,7 @@ export default function FinanceReceivablesPage() {
 
   // API State: Fetch customers with receivable balance
   const { data: customers = [], isLoading: isLoadingCustomers } = useParties({
-    type: "customer",
+    // type: "customer",
     balanceType: "receivable",
   });
 

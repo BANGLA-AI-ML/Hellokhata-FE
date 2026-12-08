@@ -1,4 +1,4 @@
-import { buySmsPack, createSmsGroup, createSmsTemplate, deleteSmsGroup, deleteSmsTemplate, getSmsGroupById, getSmsGroups, getSmsPackages, getSmsPurchaseTransactions, getSmsStats, getSmsTemplate, quickSendSms, sendGroupSms, updateSmsGroup, updateSmsTemplate } from "@/services/sms.services"
+import { buySmsPack, createSmsGroup, createSmsTemplate, deleteSmsGroup, deleteSmsTemplate, getSmsGroupById, getSmsGroups, getSmsHistory, getSmsPackages, getSmsPurchaseTransactions, getSmsStats, getSmsTemplate, quickSendSms, sendDueReminderSms, sendGroupSms, updateSmsGroup, updateSmsTemplate } from "@/services/sms.services"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 
@@ -165,6 +165,9 @@ export const useQuickSendSms = () =>{
   })
 };
 
+
+// send group sms
+
 export const useSendGroupSms = () =>{
   const queryClient = useQueryClient();
   return useMutation({
@@ -173,5 +176,25 @@ export const useSendGroupSms = () =>{
     onSuccess:()=>{
       queryClient.invalidateQueries({queryKey:['sms-groups']})
     }
+  })
+}
+
+
+// send due reminder sms
+export const useSendDueReminder = () =>{
+  return useMutation({
+    mutationKey:['send-due-reminder'],
+    mutationFn: sendDueReminderSms
+  })
+};
+
+
+// get sms history
+
+export const useGetSmsHistory = () =>{
+  return useQuery({
+    queryKey:['sms-history'],
+    queryFn: () => getSmsHistory(),
+    select: (data) => data?.data
   })
 }

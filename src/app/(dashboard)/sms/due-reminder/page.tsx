@@ -1,12 +1,11 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
-import { Search, Mail, Plus, Bell } from "lucide-react";
+import { Search, Mail, Bell, Loader2 } from "lucide-react";
 import { PageHeader } from "@/components/common";
 import { EmptyState } from "@/components/ui/premium";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -30,10 +29,10 @@ import { calculateSmsSegments } from "@/components/sms/SmsPhonePreview";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useParties } from "@/hooks/api/useParties";
+import { useSendDueReminder } from "@/hooks/api/useSMS";
 
 interface DueReminderItem {
   id: string;
-  tab: "invoice" | "custom";
   invoiceNo?: string;
   customerName: string;
   email: string;
@@ -43,93 +42,61 @@ interface DueReminderItem {
   status: "Pending" | "Reminded" | "Overdue";
 }
 
-const MOCK_DUE_REMINDERS: DueReminderItem[] = [
-  {
-    id: "due-1",
-    tab: "invoice",
-    invoiceNo: "INV-2026-089",
-    customerName: "Rahim Uddin",
-    email: "rahim.uddin@gmail.com",
-    phone: "+8801711223344",
-    totalDueAmount: 2450,
-    dueDate: "25 Nov 2026",
-    status: "Overdue",
-  },
-  {
-    id: "due-2",
-    tab: "invoice",
-    invoiceNo: "INV-2026-094",
-    customerName: "Karim Traders",
-    email: "billing@karimtraders.bd",
-    phone: "+8801812334455",
-    totalDueAmount: 8500,
-    dueDate: "29 Nov 2026",
-    status: "Pending",
-  },
-  {
-    id: "due-3",
-    tab: "invoice",
-    invoiceNo: "INV-2026-102",
-    customerName: "Salma Begum",
-    email: "salma.b@yahoo.com",
-    phone: "+8801914556677",
-    totalDueAmount: 1200,
-    dueDate: "02 Dec 2026",
-    status: "Reminded",
-  },
-  {
-    id: "due-4",
-    tab: "custom",
-    customerName: "Bismillah Store",
-    email: "bismillah@shop.bd",
-    phone: "+8801610998877",
-    totalDueAmount: 4300,
-    dueDate: "05 Dec 2026",
-    status: "Pending",
-  },
-  {
-    id: "due-5",
-    tab: "custom",
-    customerName: "Tanvir Hasan",
-    email: "tanvir.h@outlook.com",
-    phone: "+8801521443322",
-    totalDueAmount: 950,
-    dueDate: "30 Nov 2026",
-    status: "Overdue",
-  },
-];
-
 export default function DueReminderPage() {
   const { isBangla } = useAppTranslation();
 
-  const [dueReminders, setDueReminders] =
-    useState<DueReminderItem[]>(MOCK_DUE_REMINDERS);
-
-  const [activeTab, setActiveTab] = useState<"invoice" | "custom">("invoice");
+  const [remindedIds, setRemindedIds] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [page, setPage] = useState(1);
   const pageSize = 20;
 
+  // api hooks
   const { data: duesCustomers, isLoading: isDueCustomersLoading } = useParties({
     type: "customer",
-    search: "",
+    balanceType: "receivable",
+    search: searchQuery,
   });
 
-  console.log("duesCustomers", duesCustomers);
+  const { mutate: sendRemider, isPending: isSendRemiderLoading } =
+    useSendDueReminder();
+
+  const customerDueItems = useMemo<DueReminderItem[]>(() => {
+    const rawList = Array.isArray(duesCustomers)
+      ? duesCustomers
+      : Array.isArray((duesCustomers as any)?.data)
+        ? (duesCustomers as any).data
+        : [];
+
+    return rawList.map((party: any) => {
+      const dueAmount = Math.abs(
+        Number(
+          party.currentBalance ?? party.totalDue ?? party.openingBalance ?? 0,
+        ),
+      );
+      const isReminded = remindedIds.includes(party.id);
+      const status: DueReminderItem["status"] = isReminded
+        ? "Reminded"
+        : party.status === "critical" || party.status === "Overdue"
+          ? "Overdue"
+          : "Pending";
+
+      return {
+        id: party.id,
+        customerName:
+          (isBangla ? party.nameBn || party.name : party.name) || "—",
+        email: party.email || "—",
+        phone: party.phone || "—",
+        totalDueAmount: dueAmount,
+        status,
+      };
+    });
+  }, [duesCustomers, remindedIds, isBangla]);
+
   // View & Send Modal
   const [previewItem, setPreviewItem] = useState<DueReminderItem | null>(null);
   const [previewMessage, setPreviewMessage] = useState("");
-
-  // Add Custom Due Modal
-  const [customDueOpen, setCustomDueOpen] = useState(false);
-  const [customDueForm, setCustomDueForm] = useState({
-    customerName: "",
-    email: "",
-    phone: "",
-    totalDueAmount: "",
-  });
 
   const buildDefaultReminderMessage = (item: DueReminderItem) =>
     isBangla
@@ -137,22 +104,12 @@ export default function DueReminderPage() {
       : `(HelloKhata) Dear ${item.customerName}, you have an outstanding due of BDT ${item.totalDueAmount.toLocaleString()}${item.invoiceNo ? ` (${item.invoiceNo})` : ""}. Kindly clear your balance at your convenience.`;
 
   const filteredItems = useMemo(() => {
-    return dueReminders.filter((item) => {
-      if (item.tab !== activeTab) return false;
+    return customerDueItems.filter((item) => {
       if (statusFilter !== "all" && item.status.toLowerCase() !== statusFilter)
         return false;
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        return (
-          item.customerName.toLowerCase().includes(q) ||
-          item.email.toLowerCase().includes(q) ||
-          item.phone.toLowerCase().includes(q) ||
-          (item.invoiceNo && item.invoiceNo.toLowerCase().includes(q))
-        );
-      }
       return true;
     });
-  }, [dueReminders, activeTab, statusFilter, searchQuery]);
+  }, [customerDueItems, statusFilter]);
 
   const paginatedItems = useMemo(() => {
     const start = (page - 1) * pageSize;
@@ -188,88 +145,95 @@ export default function DueReminderPage() {
   };
 
   const handleSingleSend = () => {
-    if (!previewItem || !previewMessage.trim()) return;
-    const payload = {
-      dueId: previewItem.id,
-      customerName: previewItem.customerName,
-      phone: previewItem.phone,
-      message: previewMessage.trim(),
-      smsCount: calculateSmsSegments(previewMessage),
-    };
-    console.log("Single Due Reminder Sent:", payload);
+    if (!previewItem) return;
+    const mobileNumber = previewItem.phone?.trim();
+    if (!mobileNumber || mobileNumber === "—") {
+      toast.error(
+        isBangla
+          ? "এই গ্রাহকের বৈধ ফোন নম্বর নেই"
+          : "This customer does not have a valid phone number.",
+      );
+      return;
+    }
 
-    setDueReminders((prev) =>
-      prev.map((d) =>
-        d.id === previewItem.id ? { ...d, status: "Reminded" } : d,
-      ),
-    );
-    toast.success(
-      isBangla
-        ? `${previewItem.customerName}-কে বকেয়া রিমাইন্ডার পাঠানো হয়েছে`
-        : `Due reminder sent to ${previewItem.customerName}.`,
-    );
-    setPreviewItem(null);
+    const payload = {
+      recipients: [
+        {
+          mobileNumber,
+          dueAmount: previewItem.totalDueAmount,
+        },
+      ],
+    };
+
+    sendRemider(payload, {
+      onSuccess: () => {
+        setRemindedIds((prev) =>
+          prev.includes(previewItem.id) ? prev : [...prev, previewItem.id],
+        );
+        toast.success(
+          isBangla
+            ? `${previewItem.customerName}-কে বকেয়া রিমাইন্ডার পাঠানো হয়েছে`
+            : `Due reminder sent to ${previewItem.customerName}.`,
+        );
+        setPreviewItem(null);
+      },
+      onError: (err: any) => {
+        toast.error(
+          err?.response?.data?.message ||
+            err?.message ||
+            (isBangla
+              ? "বকেয়া রিমাইন্ডার পাঠানো ব্যর্থ হয়েছে"
+              : "Failed to send due reminder."),
+        );
+      },
+    });
   };
 
   const handleBulkSend = () => {
     const targets = filteredItems.filter((i) => selectedIds.includes(i.id));
     if (targets.length === 0) return;
 
-    console.log("Bulk Due Reminders Sent:", targets);
-
-    const sentSet = new Set(targets.map((t) => t.id));
-    setDueReminders((prev) =>
-      prev.map((d) => (sentSet.has(d.id) ? { ...d, status: "Reminded" } : d)),
+    const validTargets = targets.filter(
+      (t) => t.phone && t.phone.trim() !== "" && t.phone.trim() !== "—",
     );
-    setSelectedIds([]);
-    toast.success(
-      isBangla
-        ? `${targets.length} জন গ্রাহককে রিমাইন্ডার পাঠানো হয়েছে`
-        : `Sent due reminders to ${targets.length} customer(s).`,
-    );
-  };
-
-  const handleCreateCustomDue = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (
-      !customDueForm.customerName.trim() ||
-      !customDueForm.phone.trim() ||
-      !customDueForm.totalDueAmount
-    ) {
+    if (validTargets.length === 0) {
       toast.error(
         isBangla
-          ? "গ্রাহকের নাম, ফোন এবং বকেয়া পরিমাণ আবশ্যক"
-          : "Customer name, phone, and due amount are required.",
+          ? "নির্বাচিত গ্রাহকদের কারো বৈধ ফোন নম্বর নেই"
+          : "None of the selected customers have a valid phone number.",
       );
       return;
     }
 
-    const newEntry: DueReminderItem = {
-      id: `due-${Date.now()}`,
-      tab: "custom",
-      customerName: customDueForm.customerName.trim(),
-      email: customDueForm.email.trim() || "—",
-      phone: customDueForm.phone.trim(),
-      totalDueAmount: Number(customDueForm.totalDueAmount),
-      status: "Pending",
+    const payload = {
+      recipients: validTargets.map((t) => ({
+        mobileNumber: t.phone.trim(),
+        dueAmount: t.totalDueAmount,
+      })),
     };
 
-    console.log("New Custom Due Created:", newEntry);
-    setDueReminders((prev) => [newEntry, ...prev]);
-    setCustomDueForm({
-      customerName: "",
-      email: "",
-      phone: "",
-      totalDueAmount: "",
+    sendRemider(payload, {
+      onSuccess: () => {
+        const sentSet = new Set(validTargets.map((t) => t.id));
+        setRemindedIds((prev) => Array.from(new Set([...prev, ...sentSet])));
+        setSelectedIds([]);
+        toast.success(
+          isBangla
+            ? `${validTargets.length} জন গ্রাহককে রিমাইন্ডার পাঠানো হয়েছে`
+            : `Sent due reminders to ${validTargets.length} customer(s).`,
+        );
+      },
+      onError: (err: any) => {
+        toast.error(
+          err?.response?.data?.message ||
+            err?.message ||
+            (isBangla
+              ? "বকেয়া রিমাইন্ডার পাঠানো ব্যর্থ হয়েছে"
+              : "Failed to send due reminders."),
+        );
+      },
     });
-    setCustomDueOpen(false);
-    toast.success(
-      isBangla ? "কাস্টম বকেয়া যুক্ত হয়েছে" : "Custom due entry added.",
-    );
   };
-
-  const invoiceCount = dueReminders.filter((d) => d.tab === "invoice").length;
-  const customCount = dueReminders.filter((d) => d.tab === "custom").length;
 
   return (
     <div className="space-y-6 pb-8">
@@ -281,69 +245,6 @@ export default function DueReminderPage() {
         subtitleBn="বিক্রয়ের বকেয়া রিমাইন্ডার পরিচালনা করুন"
         actions={<SmsBalancePill />}
       />
-
-      {/* ERP Tab Switcher Row */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border/60">
-        <div className="flex gap-6">
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab("invoice");
-              setSelectedIds([]);
-              setPage(1);
-            }}
-            className={cn(
-              "pb-3 text-sm font-medium relative transition-colors cursor-pointer",
-              activeTab === "invoice"
-                ? "text-primary dark:text-emerald-400 font-semibold"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {isBangla
-              ? `ইনভয়েস বকেয়া (${invoiceCount})`
-              : `Invoice Dues (${invoiceCount})`}
-            {activeTab === "invoice" && (
-              <span className="absolute bottom-0 left-0 w-full h-[2px] bg-primary rounded-full" />
-            )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setActiveTab("custom");
-              setSelectedIds([]);
-              setPage(1);
-            }}
-            className={cn(
-              "pb-3 text-sm font-medium relative transition-colors cursor-pointer",
-              activeTab === "custom"
-                ? "text-primary dark:text-emerald-400 font-semibold"
-                : "text-muted-foreground hover:text-foreground",
-            )}
-          >
-            {isBangla
-              ? `কাস্টম বকেয়া (${customCount})`
-              : `Custom Dues (${customCount})`}
-            {activeTab === "custom" && (
-              <span className="absolute bottom-0 left-0 w-full h-[2px] bg-primary rounded-full" />
-            )}
-          </button>
-        </div>
-
-        {activeTab === "custom" && (
-          <Button
-            type="button"
-            size="sm"
-            onClick={() => setCustomDueOpen(true)}
-            className="mb-2 h-9 px-3.5 rounded-xl font-semibold shadow-sm cursor-pointer"
-          >
-            <Plus className="h-4 w-4" />
-            <span>
-              {isBangla ? "কাস্টম বকেয়া যোগ করুন" : "Add Custom Due"}
-            </span>
-          </Button>
-        )}
-      </div>
 
       {/* ERP Filter Toolbar Card */}
       <div className="rounded-2xl border border-border/60 bg-gradient-to-b from-card/90 via-card/75 to-card/60 backdrop-blur-md p-3.5 sm:p-4 shadow-sm">
@@ -369,14 +270,26 @@ export default function DueReminderPage() {
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
             <Button
               type="button"
-              disabled={selectedIds.length === 0}
+              disabled={selectedIds.length === 0 || isSendRemiderLoading}
               onClick={handleBulkSend}
               className="h-10 px-4 rounded-xl font-semibold shadow-sm cursor-pointer"
             >
-              <Mail className="h-4 w-4" />
+              {isSendRemiderLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Mail className="h-4 w-4" />
+              )}
               <span>
-                {isBangla ? "এসএমএস পাঠান" : "Send SMS Now"}
-                {selectedIds.length > 0 ? ` (${selectedIds.length})` : ""}
+                {isSendRemiderLoading
+                  ? isBangla
+                    ? "পাঠানো হচ্ছে..."
+                    : "Sending..."
+                  : isBangla
+                    ? "এসএমএস পাঠান"
+                    : "Send SMS Now"}
+                {!isSendRemiderLoading && selectedIds.length > 0
+                  ? ` (${selectedIds.length})`
+                  : ""}
               </span>
             </Button>
 
@@ -415,20 +328,23 @@ export default function DueReminderPage() {
       <div className="rounded-2xl border border-border dark:border-[#1e2738] bg-card dark:bg-[#131823] shadow-sm dark:shadow-xl overflow-hidden">
         <div className="px-4 md:px-6 py-4 border-b border-border dark:border-[#1f283c] flex items-center justify-between bg-card dark:bg-[#131823]">
           <h2 className="text-base font-bold text-foreground dark:text-slate-100 tracking-tight">
-            {activeTab === "invoice"
-              ? isBangla
-                ? "ইনভয়েস বকেয়া তালিকা"
-                : "Invoice Dues"
-              : isBangla
-                ? "কাস্টম বকেয়া তালিকা"
-                : "Custom Dues"}
+            {isBangla ? "বকেয়া গ্রাহকদের তালিকা" : "Due Customers"}
           </h2>
           <span className="text-xs font-medium text-muted-foreground dark:text-[#718296]">
             {filteredItems.length} {isBangla ? "টি রেকর্ড" : "records"}
           </span>
         </div>
 
-        {paginatedItems.length === 0 ? (
+        {isDueCustomersLoading && paginatedItems.length === 0 ? (
+          <div className="w-full py-16 flex flex-col items-center justify-center gap-3 text-muted-foreground">
+            <Loader2 className="h-6 w-6 animate-spin text-primary" />
+            <span className="text-xs font-medium">
+              {isBangla
+                ? "বকেয়া গ্রাহকদের তথ্য লোড হচ্ছে..."
+                : "Loading due customers..."}
+            </span>
+          </div>
+        ) : paginatedItems.length === 0 ? (
           <EmptyState
             icon={<Bell className="h-8 w-8" />}
             title={
@@ -604,108 +520,23 @@ export default function DueReminderPage() {
             </Button>
             <Button
               className="rounded-xl cursor-pointer"
+              disabled={isSendRemiderLoading}
               onClick={handleSingleSend}
             >
-              <Mail className="h-4 w-4" />
-              {isBangla ? "এখনই পাঠান" : "Send Reminder"}
+              {isSendRemiderLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Mail className="h-4 w-4" />
+              )}
+              {isSendRemiderLoading
+                ? isBangla
+                  ? "পাঠানো হচ্ছে..."
+                  : "Sending..."
+                : isBangla
+                  ? "এখনই পাঠান"
+                  : "Send Reminder"}
             </Button>
           </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Add Custom Due Modal */}
-      <Dialog open={customDueOpen} onOpenChange={setCustomDueOpen}>
-        <DialogContent className="w-[95vw] sm:max-w-[500px] rounded-2xl bg-card dark:bg-[#131823] border-border dark:border-[#1e2738]">
-          <DialogHeader>
-            <DialogTitle>
-              {isBangla ? "নতুন কাস্টম বকেয়া" : "Add Custom Due"}
-            </DialogTitle>
-            <DialogDescription>
-              {isBangla
-                ? "গ্রাহকের তথ্য এবং বকেয়া টাকার পরিমাণ লিখুন।"
-                : "Create a custom due reminder entry outside of standard invoices."}
-            </DialogDescription>
-          </DialogHeader>
-
-          <form onSubmit={handleCreateCustomDue} className="space-y-4 py-1">
-            <div className="space-y-1.5">
-              <Label>{isBangla ? "গ্রাহকের নাম *" : "Customer Name *"}</Label>
-              <Input
-                value={customDueForm.customerName}
-                onChange={(e) =>
-                  setCustomDueForm((prev) => ({
-                    ...prev,
-                    customerName: e.target.value,
-                  }))
-                }
-                placeholder="e.g. Rahim Store"
-                className="h-10 rounded-xl bg-background/80 border-border/60"
-              />
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>{isBangla ? "ফোন নম্বর *" : "Phone *"}</Label>
-                <Input
-                  value={customDueForm.phone}
-                  onChange={(e) =>
-                    setCustomDueForm((prev) => ({
-                      ...prev,
-                      phone: e.target.value,
-                    }))
-                  }
-                  placeholder="+88017..."
-                  className="h-10 rounded-xl bg-background/80 border-border/60"
-                />
-              </div>
-              <div className="space-y-1.5">
-                <Label>
-                  {isBangla ? "বকেয়া পরিমাণ (৳) *" : "Due Amount (৳) *"}
-                </Label>
-                <Input
-                  type="number"
-                  min="1"
-                  value={customDueForm.totalDueAmount}
-                  onChange={(e) =>
-                    setCustomDueForm((prev) => ({
-                      ...prev,
-                      totalDueAmount: e.target.value,
-                    }))
-                  }
-                  placeholder="1500"
-                  className="h-10 rounded-xl bg-background/80 border-border/60"
-                />
-              </div>
-            </div>
-            <div className="space-y-1.5">
-              <Label>{isBangla ? "ইমেইল (ঐচ্ছিক)" : "Email (Optional)"}</Label>
-              <Input
-                type="email"
-                value={customDueForm.email}
-                onChange={(e) =>
-                  setCustomDueForm((prev) => ({
-                    ...prev,
-                    email: e.target.value,
-                  }))
-                }
-                placeholder="customer@example.com"
-                className="h-10 rounded-xl bg-background/80 border-border/60"
-              />
-            </div>
-
-            <DialogFooter className="pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                className="rounded-xl cursor-pointer"
-                onClick={() => setCustomDueOpen(false)}
-              >
-                {isBangla ? "বাতিল" : "Cancel"}
-              </Button>
-              <Button type="submit" className="rounded-xl cursor-pointer">
-                {isBangla ? "সংরক্ষণ করুন" : "Save Due"}
-              </Button>
-            </DialogFooter>
-          </form>
         </DialogContent>
       </Dialog>
     </div>

@@ -9,12 +9,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { Calendar } from "@/components/ui/calendar";
-import {
   Select,
   SelectContent,
   SelectItem,
@@ -96,6 +90,11 @@ import {
 import Image from "next/image";
 import { useSessionStore } from "@/stores/sessionStore";
 import { useBranchStore } from "@/stores/branchStore";
+import {
+  useHoldSaleStore,
+  type HeldSalePayload,
+  type HeldSaleRecord,
+} from "@/stores/holdSaleStore";
 import { InvoicePreviewDialog } from "@/components/invoice/InvoiceActions";
 import { InvoiceData, InvoiceItem } from "@/types/invoice";
 import { amountToWords } from "@/utils/numberToWords";
@@ -270,7 +269,14 @@ function NewSaleContent() {
   const [selectedItems, setSelectedItems] = useState<BillingItemRow[]>([]);
 
   // POS Catalog & UI States
+  const [activeBillTab, setActiveBillTab] = useState<"current" | "hold">(
+    "current",
+  );
+  const heldBills = useHoldSaleStore((state) => state.heldBills);
+  const addHeldBill = useHoldSaleStore((state) => state.addHeldBill);
+  const removeHeldBill = useHoldSaleStore((state) => state.removeHeldBill);
   const [selectedCategoryId, setSelectedCategoryId] = useState<string>("all");
+  const [showAllCategories, setShowAllCategories] = useState(false);
   const [showDiscountInput, setShowDiscountInput] = useState(false);
   const [showAdditionalChargeInput, setShowAdditionalChargeInput] =
     useState(false);
@@ -1747,41 +1753,75 @@ function NewSaleContent() {
     </div>
   );
 
-  // Category Filter Pills Row (Shared by Desktop & Mobile)
-  const renderCategoryPills = () => (
-    <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-      <button
-        type="button"
-        onClick={() => setSelectedCategoryId("all")}
-        className={cn(
-          "px-4 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0 whitespace-nowrap cursor-pointer border",
-          selectedCategoryId === "all"
-            ? "bg-primary text-primary-foreground border-primary shadow-xs"
-            : "bg-card text-muted-foreground border-border hover:text-foreground hover:border-primary/40",
-        )}
-      >
-        {isBangla ? "সব" : "All"}
-      </button>
-      {itemCategories.map((cat: any) => {
-        const isActive = selectedCategoryId === cat.id;
-        return (
+  // Category Filter Pills Row (Shared by Desktop & Mobile — Wrapped with More/Less toggle, no horizontal scroll)
+  const renderCategoryPills = () => {
+    const INITIAL_VISIBLE_COUNT = 5;
+    const hasMoreCategories = itemCategories.length > INITIAL_VISIBLE_COUNT;
+    const visibleCategories = showAllCategories
+      ? itemCategories
+      : itemCategories.slice(0, INITIAL_VISIBLE_COUNT);
+    const hiddenCount = itemCategories.length - INITIAL_VISIBLE_COUNT;
+
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setSelectedCategoryId("all")}
+          className={cn(
+            "px-4 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0 whitespace-nowrap cursor-pointer border",
+            selectedCategoryId === "all"
+              ? "bg-primary text-primary-foreground border-primary shadow-xs"
+              : "bg-card text-muted-foreground border-border hover:text-foreground hover:border-primary/40",
+          )}
+        >
+          {isBangla ? "সব" : "All"}
+        </button>
+
+        {visibleCategories.map((cat: any) => {
+          const isActive = selectedCategoryId === cat.id;
+          return (
+            <button
+              key={cat.id}
+              type="button"
+              onClick={() => setSelectedCategoryId(cat.id)}
+              className={cn(
+                "px-4 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0 whitespace-nowrap cursor-pointer border",
+                isActive
+                  ? "bg-primary text-primary-foreground border-primary shadow-xs"
+                  : "bg-card text-muted-foreground border-border hover:text-foreground hover:border-primary/40",
+              )}
+            >
+              {isBangla ? cat.nameBn || cat.name : cat.name || cat.nameBn}
+            </button>
+          );
+        })}
+
+        {hasMoreCategories && (
           <button
-            key={cat.id}
             type="button"
-            onClick={() => setSelectedCategoryId(cat.id)}
-            className={cn(
-              "px-4 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0 whitespace-nowrap cursor-pointer border",
-              isActive
-                ? "bg-primary text-primary-foreground border-primary shadow-xs"
-                : "bg-card text-muted-foreground border-border hover:text-foreground hover:border-primary/40",
-            )}
+            onClick={() => setShowAllCategories((prev) => !prev)}
+            className="px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all shrink-0 whitespace-nowrap cursor-pointer border border-primary/40 bg-primary/10 text-primary hover:bg-primary/15 inline-flex items-center gap-1"
           >
-            {isBangla ? cat.nameBn || cat.name : cat.name || cat.nameBn}
+            <span>
+              {showAllCategories
+                ? isBangla
+                  ? "কম দেখুন"
+                  : "Less"
+                : isBangla
+                  ? `আরও (+${formatNumber(hiddenCount, true)})`
+                  : `More (+${hiddenCount})`}
+            </span>
+            <ChevronDown
+              className={cn(
+                "h-3.5 w-3.5 transition-transform",
+                showAllCategories && "rotate-180",
+              )}
+            />
           </button>
-        );
-      })}
-    </div>
-  );
+        )}
+      </div>
+    );
+  };
 
   // Right-side Bill & Payment Panel (Used on Desktop Sidebar & Mobile Checkout Sheet)
   const renderBillPanel = (isSheet = false) => {
@@ -1813,6 +1853,183 @@ function NewSaleContent() {
     const combinedTax = parseFloat((totalTax + vatVal).toFixed(2));
     const quickCashPresets = [500, 1000, 2000];
 
+    const getHeldBillTotal = (record: HeldSaleRecord) => {
+      const itemsSub = record.payload.items.reduce(
+        (sum, it) => sum + it.quantity * it.unitPrice,
+        0,
+      );
+      return Math.max(
+        0,
+        itemsSub -
+          (record.payload.discount || 0) +
+          (record.payload.tax || 0) +
+          (record.payload.additionalCharges || 0),
+      );
+    };
+
+    const getHeldBillItemQty = (record: HeldSaleRecord) =>
+      record.payload.items.reduce((sum, it) => sum + it.quantity, 0);
+
+    const handleHoldCurrentBill = () => {
+      if (validCartItems.length === 0) {
+        toast.error(
+          isBangla
+            ? "হোল্ড করার জন্য অন্তত একটি পণ্য যোগ করুন"
+            : "Add at least one item to hold a bill",
+        );
+        return;
+      }
+
+      const paymentList = payments.filter((p) => p.amount > 0);
+      const holdPayload: HeldSalePayload = {
+        customerPhone: selectedParty?.phone || phoneSearchQuery || undefined,
+        customerName: selectedParty?.name || defaultCustomerName,
+        discount: combinedDiscount,
+        tax: parseFloat(totalTax.toFixed(2)),
+        additionalCharges: additionalChargeVal,
+        notes: notes.trim() || undefined,
+        items: validCartItems.map((item) => ({
+          itemId: item.itemId,
+          batchId: item.batchNo || "",
+          itemName: item.itemName,
+          quantity: item.quantity,
+          unitPrice: item.unitPrice,
+        })),
+        paymentMethods: paymentList.map((p) => ({
+          paymentId:
+            p.accountId ||
+            accounts.find((a: any) => a.type === p.method)?.id ||
+            p.id,
+          paymentType: p.method,
+          amount: p.amount || 0,
+        })),
+      };
+
+      addHeldBill({
+        cashierName: sessionUser?.name || (isBangla ? "ক্যাশিয়ার" : "Cashier"),
+        counterName: currentBranch?.name || undefined,
+        payload: holdPayload,
+      });
+
+      setSelectedItems([]);
+      setSelectedParty(null);
+      setSelectedPartyId("");
+      setPhoneSearchQuery("");
+      setNotes("");
+      setAdditionalCharge("0");
+      setMobileDiscountValue("");
+      setVatConfig({ type: "flat", value: 0 });
+      setPayments([
+        {
+          id: "pay-initial",
+          method: "cash",
+          accountId: "",
+          reference: "",
+          transactionId: "",
+          amount: 0,
+          date: new Date(),
+        },
+      ]);
+      setActiveBillTab("hold");
+      toast.success(
+        isBangla
+          ? "বিলটি হোল্ডে সংরক্ষণ করা হয়েছে"
+          : "Current bill placed on hold",
+      );
+    };
+
+    const handleResumeHeldBill = (record: HeldSaleRecord) => {
+      const { payload } = record;
+      const restoredItems: BillingItemRow[] = payload.items.map((it, idx) => {
+        const catalogMatch = items.find((p: any) => p.id === it.itemId);
+        const lineTotal = calculateRowTotal(it.quantity, it.unitPrice, 0);
+        return {
+          id: `resumed-${record.id}-${idx}-${Date.now()}`,
+          itemId: it.itemId,
+          itemName: it.itemName,
+          batchNo: it.batchId || "",
+          quantity: it.quantity,
+          unitPrice: it.unitPrice,
+          costPrice: catalogMatch?.costPrice || 0,
+          taxRate: 0,
+          taxAmount: 0,
+          discountPercent: 0,
+          discountFlat: 0,
+          total: lineTotal,
+          searchQuery: "",
+          showSuggestions: false,
+          imageUrl: catalogMatch?.imageUrl || "",
+          appliedOffer: null,
+          chargedQuantity: it.quantity,
+          freeQuantity: 0,
+          offerSavings: 0,
+        };
+      });
+
+      setSelectedItems(restoredItems);
+      setPhoneSearchQuery(payload.customerPhone || "");
+      const matchedParty = parties.find(
+        (p: any) =>
+          (payload.customerPhone && p.phone === payload.customerPhone) ||
+          p.name === payload.customerName,
+      );
+      if (matchedParty) {
+        setSelectedParty(matchedParty);
+        setSelectedPartyId(matchedParty.id);
+      } else {
+        setSelectedParty(null);
+        setSelectedPartyId("");
+      }
+
+      setNotes(payload.notes || "");
+      setAdditionalCharge(String(payload.additionalCharges || 0));
+      setMobileDiscountType("fixed");
+      setMobileDiscountValue(payload.discount ? String(payload.discount) : "");
+
+      if (payload.paymentMethods && payload.paymentMethods.length > 0) {
+        setPayments(
+          payload.paymentMethods.map((pm, idx) => ({
+            id: `resumed-pay-${idx}-${Date.now()}`,
+            method: pm.paymentType,
+            accountId: pm.paymentId,
+            reference: "",
+            transactionId: "",
+            amount: pm.amount,
+            date: new Date(),
+          })),
+        );
+      } else {
+        setPayments([
+          {
+            id: "pay-initial",
+            method: "cash",
+            accountId: "",
+            reference: "",
+            transactionId: "",
+            amount: 0,
+            date: new Date(),
+          },
+        ]);
+      }
+
+      removeHeldBill(record.id);
+      setActiveBillTab("current");
+      toast.success(
+        isBangla
+          ? `${payload.notes || payload.customerName} চলতি বিলে খোলা হয়েছে`
+          : `Opened "${payload.notes || payload.customerName}" in Current Bill`,
+      );
+    };
+
+    const handleDeleteHeldBill = (id: string) => {
+      removeHeldBill(id);
+      toast.success(
+        isBangla
+          ? "হোল্ড বাতিল — আটকে রাখা স্টক ছেড়ে দেওয়া হলো"
+          : "Hold cancelled — reserved stock released",
+      );
+    };
+
     return (
       <div
         className={cn(
@@ -1821,32 +2038,141 @@ function NewSaleContent() {
             "rounded-2xl border border-border shadow-sm overflow-hidden",
         )}
       >
-        {/* Top Bill Tabs (Exact match to reference image) */}
-        {!isSheet && (
-          <div className="grid grid-cols-2 border-b border-border bg-card">
-            <div className="py-3.5 px-3 text-center text-sm font-bold text-foreground border-b-2 border-primary -mb-px flex items-center justify-center gap-1.5">
-              <span>{isBangla ? "চলতি বিল" : "Current Bill"}</span>
-              {totalCartQuantity > 0 && (
-                <span className="text-xs font-bold text-primary">
-                  ({formatNumber(totalCartQuantity, isBangla)})
-                </span>
-              )}
-            </div>
-            <button
-              type="button"
-              disabled
-              className="py-3.5 px-3 text-center text-sm font-medium text-muted-foreground/45 cursor-not-allowed select-none"
-              title={
-                isBangla
-                  ? "হোল্ড বিল ফিচারটি বর্তমানে উপলব্ধ নয়"
-                  : "Hold bill feature is currently disabled"
-              }
-            >
-              {isBangla ? "হোল্ডে আছে (০)" : "On Hold (0)"}
-            </button>
-          </div>
-        )}
+        {/* Top Bill Tabs (Current Bill & On Hold — Exact match to reference image) */}
+        <div className="grid grid-cols-2 border-b border-border bg-card">
+          <button
+            type="button"
+            onClick={() => setActiveBillTab("current")}
+            className={cn(
+              "py-3.5 px-3 text-center text-sm transition-colors flex items-center justify-center gap-1.5 cursor-pointer -mb-px",
+              activeBillTab === "current"
+                ? "font-bold text-foreground border-b-2 border-primary"
+                : "font-medium text-foreground/65 hover:text-foreground",
+            )}
+          >
+            <span>{isBangla ? "চলতি বিল" : "Current Bill"}</span>
+            {totalCartQuantity > 0 && (
+              <span className="text-xs font-bold text-primary">
+                ({formatNumber(totalCartQuantity, isBangla)})
+              </span>
+            )}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveBillTab("hold")}
+            className={cn(
+              "py-3.5 px-3 text-center text-sm transition-colors flex items-center justify-center gap-1 cursor-pointer -mb-px",
+              activeBillTab === "hold"
+                ? "font-bold text-foreground border-b-2 border-primary"
+                : "font-medium text-foreground/65 hover:text-foreground",
+            )}
+          >
+            <span>
+              {isBangla
+                ? `হোল্ডে আছে (${formatNumber(heldBills.length, true)})`
+                : `On Hold (${heldBills.length})`}
+            </span>
+          </button>
+        </div>
 
+        {activeBillTab === "hold" ? (
+          /* ================================================================ */
+          /* 2ND TAB: HELD BILLS VIEW (Exact match to uploaded screenshot)     */
+          /* ================================================================ */
+          <div className="p-4 space-y-3.5 bg-card">
+            {/* Info Notice Banner */}
+            <div className="rounded-xl bg-muted/50 dark:bg-muted/25 border border-border/60 p-3.5 text-xs font-medium text-foreground/80 leading-relaxed">
+              {isBangla
+                ? "হোল্ড করা বিলে স্টক কাটা হয় না, শুধু আটকে রাখা হয়। বিক্রি সম্পন্ন হলে স্টক কাটবে। দিনের শেষে খোলা বিলগুলো মনে করিয়ে দেওয়া হবে।"
+                : "Held bills reserve stock without deducting inventory. Stock is deducted once the sale is completed. Open bills are reminded at the end of the day."}
+            </div>
+
+            {heldBills.length === 0 ? (
+              <div className="w-full py-12 flex flex-col items-center justify-center text-center">
+                <div className="h-10 w-10 rounded-full bg-muted/60 flex items-center justify-center text-muted-foreground mb-2">
+                  <ShoppingBag className="h-5 w-5" />
+                </div>
+                <p className="text-xs font-semibold text-foreground">
+                  {isBangla
+                    ? "কোনো বিল হোল্ডে নেই"
+                    : "No bills currently on hold"}
+                </p>
+                <p className="text-[11px] text-muted-foreground mt-0.5">
+                  {isBangla
+                    ? "চলতি বিল থেকে হোল্ড বাটনে চাপ দিলে এখানে দেখাবে"
+                    : "Tap Hold from Current Bill to save it here"}
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3 max-h-[520px] overflow-y-auto pr-0.5">
+                {heldBills.map((record) => {
+                  const billTotal = getHeldBillTotal(record);
+                  const totalQty = getHeldBillItemQty(record);
+                  const title =
+                    record.payload.notes || record.payload.customerName;
+                  const itemsSummary = record.payload.items
+                    .map(
+                      (it) =>
+                        `${it.itemName} ×${formatNumber(it.quantity, isBangla)}`,
+                    )
+                    .join(", ");
+
+                  return (
+                    <div
+                      key={record.id}
+                      className="rounded-2xl border border-border bg-card p-3.5 space-y-2.5 shadow-2xs hover:border-primary/40 transition-colors"
+                    >
+                      {/* Title + Amount Row */}
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0 flex-1">
+                          <h4 className="text-sm font-bold text-foreground truncate">
+                            {title}
+                          </h4>
+                          <p className="text-xs text-foreground/65 mt-0.5 truncate">
+                            {isBangla
+                              ? `বিল ${formatNumber(record.billNumber, true)} · ${formatNumber(totalQty, true)}টি পণ্য · ${formatNumber(record.heldAt, true)} · ${record.cashierName}`
+                              : `Bill ${record.billNumber} · ${totalQty} items · ${record.heldAt} · ${record.cashierName}`}
+                          </p>
+                        </div>
+                        <span className="text-base font-extrabold text-foreground font-mono shrink-0">
+                          {formatCurrency(billTotal)}
+                        </span>
+                      </div>
+
+                      {/* Compact Items Preview Line */}
+                      <p className="text-xs font-medium text-foreground/80 truncate">
+                        {itemsSummary}
+                      </p>
+
+                      {/* Action Row: Open & Sell + Delete Trash Icon */}
+                      <div className="flex items-center gap-2 pt-1">
+                        <Button
+                          type="button"
+                          onClick={() => handleResumeHeldBill(record)}
+                          className="flex-1 h-10 rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground text-xs sm:text-sm font-bold shadow-xs cursor-pointer"
+                        >
+                          {isBangla ? "খুলুন ও বিক্রি করুন" : "Open & Sell"}
+                        </Button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteHeldBill(record.id)}
+                          className="h-10 w-11 rounded-xl border border-rose-500/30 bg-card hover:bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                          title={isBangla ? "হোল্ড বাতিল করুন" : "Cancel Hold"}
+                          aria-label={
+                            isBangla ? "হোল্ড বাতিল করুন" : "Cancel Hold"
+                          }
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        ) : (
+          <>
         {/* Customer Quick Strip */}
         <button
           type="button"
@@ -1987,18 +2313,19 @@ function NewSaleContent() {
 
         {/* Helper Hint */}
         {validCartItems.length > 0 && (
-          <div className="px-4 py-2.5 border-t border-border/60 bg-card text-xs text-muted-foreground">
+          <div className="px-4 py-2.5 border-t border-border/60 bg-card text-xs font-medium text-foreground/65">
             {isBangla
               ? "লাইনে ট্যাপ করে দাম বা পণ্যের ছাড় বদলান"
               : "Tap a line item to edit price or discount"}
           </div>
         )}
 
-        {/* Shaded Bill Summary Section (Exact match to reference shaded band + dashed divider) */}
-        <div className="px-4 py-3.5 border-t border-b border-border space-y-2.5 text-sm bg-muted/45 dark:bg-muted/20">
+        {/* Shaded Bill Summary Section (Only shown when cart has items) */}
+        {validCartItems.length > 0 && (
+          <div className="px-4 py-3.5 border-t border-b border-border space-y-2.5 text-sm bg-muted/45 dark:bg-muted/20">
           {/* Subtotal */}
           <div className="flex items-center justify-between">
-            <span className="text-muted-foreground">
+            <span className="font-medium text-foreground/80">
               {isBangla
                 ? `মোট (${formatNumber(totalCartQuantity, true)}টি পণ্য)`
                 : `Subtotal (${totalCartQuantity} items)`}
@@ -2011,7 +2338,7 @@ function NewSaleContent() {
           {/* Discount Row */}
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-muted-foreground">
+              <span className="font-medium text-foreground/80">
                 {isBangla ? "ছাড়" : "Discount"}
               </span>
               <div className="flex items-center gap-2">
@@ -2090,7 +2417,7 @@ function NewSaleContent() {
                 setTempVatValue(String(vatConfig.value || 0));
                 setIsEditVatOpen(true);
               }}
-              className="text-muted-foreground hover:text-primary transition-colors flex items-center gap-1 cursor-pointer"
+              className="font-medium text-foreground/80 hover:text-primary transition-colors flex items-center gap-1 cursor-pointer"
             >
               <span>
                 {isBangla ? "ভ্যাট / ট্যাক্স" : "VAT / Tax"}
@@ -2144,7 +2471,7 @@ function NewSaleContent() {
 
           {/* Rounding (Disabled Text — feature not in our page) */}
           <div
-            className="flex items-center justify-between text-muted-foreground/45 select-none cursor-not-allowed"
+            className="flex items-center justify-between font-medium text-foreground/60 select-none cursor-not-allowed"
             title={
               isBangla
                 ? "রাউন্ডিং ফিচারটি বর্তমানে উপলব্ধ নয়"
@@ -2164,18 +2491,24 @@ function NewSaleContent() {
               {formatCurrency(effectiveGrandTotal)}
             </span>
           </div>
-        </div>
+          </div>
+        )}
 
         {/* Payment Methods & Footer Section */}
-        <div className="px-4 py-4 space-y-3.5 bg-card">
+        <div
+          className={cn(
+            "px-4 py-4 space-y-3.5 bg-card",
+            validCartItems.length === 0 && "border-t border-border",
+          )}
+        >
           <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-muted-foreground">
+            <span className="text-xs font-semibold text-foreground/80">
               {isBangla ? "পেমেন্ট মাধ্যম" : "Payment Method"}
             </span>
             <div className="flex items-center gap-1.5">
               <Label
                 htmlFor={isSheet ? "split-mode-sheet" : "split-mode-pos"}
-                className="text-[11px] text-muted-foreground cursor-pointer"
+                className="text-xs font-medium text-foreground/75 cursor-pointer"
               >
                 {isBangla ? "একাধিক" : "Split"}
               </Label>
@@ -2320,7 +2653,7 @@ function NewSaleContent() {
           {activePayment && (
             <div className="space-y-2.5">
               <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs font-medium text-muted-foreground mr-0.5">
+                <span className="text-xs font-semibold text-foreground/80 mr-0.5">
                   {isBangla ? "পেলাম" : "Received"}
                 </span>
                 <button
@@ -2404,7 +2737,7 @@ function NewSaleContent() {
 
           {/* Paid / Due / Change Row (Right-aligned emphasis like reference image) */}
           <div className="flex items-center justify-between text-xs pt-0.5">
-            <span className="text-muted-foreground">
+            <span className="font-medium text-foreground/80">
               {isBangla ? "পরিশোধিত" : "Paid"}:{" "}
               <strong className="text-foreground font-mono">
                 {formatCurrency(totalPaid)}
@@ -2464,17 +2797,13 @@ function NewSaleContent() {
             />
           )}
 
-          {/* Action Buttons (Exact proportion to reference: small Hold disabled + wide Primary CTA with total) */}
+          {/* Action Buttons (Exact proportion to reference: small Hold + wide Primary CTA with total) */}
           <div className="flex items-center gap-2.5 pt-1">
             <button
               type="button"
-              disabled
-              className="h-12 px-5 rounded-xl border border-border bg-card text-sm font-semibold text-muted-foreground/45 cursor-not-allowed select-none shrink-0 whitespace-nowrap"
-              title={
-                isBangla
-                  ? "হোল্ড ফিচারটি বর্তমানে উপলব্ধ নয়"
-                  : "Hold feature is currently disabled"
-              }
+              onClick={handleHoldCurrentBill}
+              disabled={validCartItems.length === 0}
+              className="h-12 px-5 rounded-xl border border-border bg-card hover:bg-muted/60 text-sm font-semibold text-foreground disabled:text-muted-foreground/45 disabled:cursor-not-allowed transition-colors shrink-0 whitespace-nowrap cursor-pointer"
             >
               {isBangla ? "হোল্ড" : "Hold"}
             </button>
@@ -2501,6 +2830,8 @@ function NewSaleContent() {
             </Button>
           </div>
         </div>
+          </>
+        )}
       </div>
     );
   };
