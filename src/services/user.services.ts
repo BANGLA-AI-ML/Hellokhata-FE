@@ -1,7 +1,7 @@
 import client from "@/lib/axios";
 
 export const registerUser = async (user: any) => {
-  const res = await client.post("api/auth/register", user);
+  const res = await client.post("/api/auth/register", user);
   return res.data;
 };
 
