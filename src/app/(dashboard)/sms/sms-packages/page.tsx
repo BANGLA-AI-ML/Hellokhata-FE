@@ -102,7 +102,7 @@ export default function SmsPackagesPage() {
     buySmsPack(
       {
         packId: selectedPkg.id,
-        clientRedirectUrl: `${process.env.NEXT_PUBLIC_CLIENT_URL}/sms/sms-packages`,
+        clientRedirectUrl: `${process.env.NEXT_PUBLIC_CLIENT_URL}sms/sms-packages`,
       },
       {
         onSuccess: (data) => {

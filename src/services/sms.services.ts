@@ -73,31 +73,40 @@ export const buySmsPack = async({packId, clientRedirectUrl}:{packId:string;clien
 export const getSmsStats =async() =>{
     const res = await client.post('/api/sms-server/stats');
     return res.data
-}
+};
 
 
 /* =========== SMS Purchase Transactions ===========*/
 export const getSmsPurchaseTransactions = async(purpose?:string) =>{
     const res = await client.get('/api/payment-gateway/transactions',{params: {purpose:purpose}});
     return res.data
-}
+};
 
 /* =========== Quick Send SMS ===========*/
 export const quickSendSms = async(data:any) => {
     const res = await client.post('/api/sms-server/quick-send',data);
     return res.data
-}
-
-
-/* =========== SMS History ===========*/
-export const useGetSmsHistory = async () =>{
-    const res = await client.get('/api/sms-server/sms-history')
-}
+};
 
 
 /* =========== Group Send ===========*/
 
 export const sendGroupSms = async(data) =>{
     const res = await client.post('/api/sms-server/group-send',data);
+    return res.data
+};
+
+/* ===========  Send Due Reminder SMS===========*/
+export const sendDueReminderSms = async(data) =>{
+    const res = await client.post('/api/sms-server/due-reminder',data); 
+    return res.data
+};
+
+
+
+/* =========== SMS History ===========*/
+
+export const getSmsHistory = async(filters?: Record<string, any>) =>{
+    const res = await client.get('/api/sms-server/logs', { params: filters })
     return res.data
 }
