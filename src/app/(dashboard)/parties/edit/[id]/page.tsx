@@ -43,6 +43,10 @@ import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import { useUser } from '@/stores';
 import { useParty, useUpdateParty, useDeleteParty } from '@/hooks/api/useParties';
+import {
+  isValidBangladeshiPhone,
+  normalizeBangladeshiPhone,
+} from '@/utils/phoneValidation';
 import { PartyFormPayload } from '@/app/(dashboard)/parties/new/page';
 
 interface EditPartyPageProps {
@@ -106,9 +110,23 @@ export default function EditPartyPage({ params }: EditPartyPageProps) {
       return;
     }
 
+    const cleanedPhone = normalizeBangladeshiPhone(formData.phone);
+    if (!cleanedPhone) {
+      toast.error(isBangla ? 'ফোন নম্বর আবশ্যক' : 'Phone number is required');
+      return;
+    }
+    if (!isValidBangladeshiPhone(cleanedPhone)) {
+      toast.error(
+        isBangla
+          ? 'সঠিক ১১ সংখ্যার বাংলাদেশী ফোন নম্বর দিন (যেমন: 017XXXXXXXX)'
+          : 'Please enter a valid 11-digit Bangladeshi phone number (e.g. 017XXXXXXXX)'
+      );
+      return;
+    }
+
     const partyItem: PartyFormPayload = {
-      name: formData.name,
-      phone: formData.phone || undefined,
+      name: formData.name.trim(),
+      phone: cleanedPhone,
       email: formData.email || undefined,
       address: formData.address || undefined,
       type: formData.type,
@@ -266,8 +284,8 @@ export default function EditPartyPage({ params }: EditPartyPageProps) {
         {/* Left Column (4 cols): Photo Upload & Party Type & Financial Config */}
         <div className="lg:col-span-4 space-y-6">
           {/* Profile Photo & Type Card */}
-          <Card className="border-border/60 shadow-sm overflow-hidden">
-            <CardHeader className="bg-muted/30 border-b border-border/40 pb-3">
+          <Card className="border-border/60 shadow-sm overflow-hidden py-0 gap-0">
+            <CardHeader className="px-6 py-4 border-b border-border/50">
               <CardTitle className="text-sm font-bold flex items-center gap-2">
                 <User className="h-4 w-4 text-primary" />
                 {isBangla ? 'প্রোফাইল ছবি ও ধরন' : 'Profile Photo & Type'}
@@ -369,8 +387,8 @@ export default function EditPartyPage({ params }: EditPartyPageProps) {
           </Card>
 
           {/* Financial & Opening Balance Card */}
-          <Card className="border-border/60 shadow-sm">
-            <CardHeader className="bg-muted/30 border-b border-border/40 pb-3">
+          <Card className="border-border/60 shadow-sm overflow-hidden py-0 gap-0">
+            <CardHeader className="px-6 py-4 border-b border-border/50">
               <CardTitle className="text-sm font-bold flex items-center gap-2">
                 <DollarSign className="h-4 w-4 text-emerald-500" />
                 {isBangla ? 'আর্থিক সেটিংস ও ব্যালেন্স' : 'Financial & Balance'}
@@ -441,8 +459,8 @@ export default function EditPartyPage({ params }: EditPartyPageProps) {
         {/* Right Column (8 cols): Primary Form Fields */}
         <div className="lg:col-span-8 space-y-6">
           {/* Main Information Card */}
-          <Card className="border-border/60 shadow-sm">
-            <CardHeader className="bg-muted/30 border-b border-border/40 pb-3">
+          <Card className="border-border/60 shadow-sm overflow-hidden py-0 gap-0">
+            <CardHeader className="px-6 py-4 border-b border-border/50">
               <CardTitle className="text-sm font-bold flex items-center gap-2">
                 <FileText className="h-4 w-4 text-primary" />
                 {isBangla ? 'যোগাযোগের সাধারণ তথ্য' : 'Primary Contact Details'}
@@ -512,8 +530,8 @@ export default function EditPartyPage({ params }: EditPartyPageProps) {
           </Card>
 
           {/* Notes & Additional Remarks Card */}
-          <Card className="border-border/60 shadow-sm">
-            <CardHeader className="bg-muted/30 border-b border-border/40 pb-3">
+          <Card className="border-border/60 shadow-sm overflow-hidden py-0 gap-0">
+            <CardHeader className="px-6 py-4 border-b border-border/50">
               <CardTitle className="text-sm font-bold flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-amber-500" />
                 {isBangla ? 'অতিরিক্ত মন্তব্য ও নোট' : 'Notes & Additional Remarks'}

@@ -1,5 +1,9 @@
 import client from "@/lib/axios";
 
+export const getBusinessTypes = async() =>{
+  const res = await client.get('/api/auth/business-types');
+  return res.data
+}
 export const registerUser = async (user: any) => {
   const res = await client.post("/api/auth/register", user);
   return res.data;
@@ -42,4 +46,9 @@ export const verifyForgetOTP = async (otp: string) => {
 export const resetPassword = async (newPassword: string) => {
   const res = await client.post("/api/auth/reset-password", { newPassword });
   return res.data;
-}
+};
+
+export const logoutUser = async () => {
+  const res = await client.post("/api/auth/logout");
+  return res.data;
+};

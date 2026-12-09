@@ -29,6 +29,7 @@ export interface InvoiceData {
   subtotal: number;
   discount?: number;
   tax?: number;
+  additionalCharges?: number;
   paidAmount?: number;
   dueAmount?: number;
   changeAmount?: number;
@@ -37,4 +38,6 @@ export interface InvoiceData {
   paperSize?: "A4" | "A5";
   printerType?: "normal" | "thermal";
   inWords?: string;
+  inWordsBn?: string;
+  inWordsEn?: string;
 }

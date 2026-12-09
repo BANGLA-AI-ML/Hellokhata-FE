@@ -1,5 +1,17 @@
-import { createExpense, createExpenseCategories, deleteExpense, getExpenseById, getExpenseCategories, getExpenses, getExpenseSummary, updateExpense, uploadExpenseImage } from "@/services/expense.services"
-import { QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import {
+  createExpense,
+  createExpenseCategories,
+  deleteExpense,
+  deleteExpenseCategory,
+  getExpenseById,
+  getExpenseCategories,
+  getExpenses,
+  getExpenseSummary,
+  updateExpense,
+  updateExpenseCategory,
+  uploadExpenseImage,
+} from "@/services/expense.services"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 
 
 export const useExpenseSummary = () => {
@@ -34,6 +46,30 @@ export const useCreateExpenseCategories = () => {
   });
 };
 
+export const useUpdateExpenseCategory = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: updateExpenseCategory,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['expenseCategories'] });
+      queryClient.invalidateQueries({ queryKey: ['expenses'] });
+      queryClient.invalidateQueries({ queryKey: ['expenseSummary'] });
+    },
+  });
+};
+
+export const useDeleteExpenseCategory = () => {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: deleteExpenseCategory,
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['expenseCategories'] });
+      queryClient.invalidateQueries({ queryKey: ['expenses'] });
+      queryClient.invalidateQueries({ queryKey: ['expenseSummary'] });
+    },
+  });
+};
+
 export const useGetExpenses = (filter: {search?: string, categoryId?: string}) => {
   return useQuery({
     queryKey: ['expenses', filter],
@@ -42,11 +78,15 @@ export const useGetExpenses = (filter: {search?: string, categoryId?: string}) =
   })
 }
 
-export const useGetExpenseById = (expenseId: string) => {
+export const useGetExpenseById = (
+  expenseId: string,
+  options?: { enabled?: boolean }
+) => {
   return useQuery({
     queryKey: ['expense', expenseId],
     queryFn: () => getExpenseById(expenseId),
-    select: (data) => data.data
+    select: (data) => data.data,
+    enabled: options?.enabled ?? !!expenseId,
   })
 }
 
@@ -67,6 +107,7 @@ export const useUpdateExpense = () =>{
     mutationFn: updateExpense,
     onSuccess: () => {      
     queryClient.invalidateQueries({ queryKey: ['expenses']});
+    queryClient.invalidateQueries({ queryKey: ['expense']});
     queryClient.invalidateQueries({ queryKey: ['expenseSummary']});
     }
   })
@@ -79,6 +120,7 @@ export const useDeletExpense = () =>{
   mutationFn: deleteExpense,
    onSuccess: () => {      
     queryClient.invalidateQueries({ queryKey: ['expenses']});
+    queryClient.invalidateQueries({ queryKey: ['expense']});
     queryClient.invalidateQueries({ queryKey: ['expenseSummary']});
     }
   })

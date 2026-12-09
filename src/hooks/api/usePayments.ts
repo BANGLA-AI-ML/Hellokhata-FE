@@ -31,7 +31,6 @@ export const useCreatePaymentOut = () => {
 
 
 export const useGetPaymentById = (id: string) => {
-    console.log('id from useGetPaymentById', id)
     return useQuery({
         queryKey: ["payment", id],
         queryFn: () => getPaymentById(id),
@@ -45,7 +44,9 @@ export const useGetPaymentList = (type?: 'received' | 'paid') => {
         queryKey: ["payment", type],
         queryFn: () => getPaymentList(type),
         enabled: !!type,
-    })
+        select: data => data.data
+    });
+    
 }       
 
 
@@ -58,9 +59,6 @@ export const useGetOpeningBalance = (id:string) =>{
         enabled: !!id,
     })
 };
-
-
-
 
 
 // adjustment balance

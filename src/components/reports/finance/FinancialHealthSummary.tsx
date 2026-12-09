@@ -53,7 +53,7 @@ export function FinancialHealthSummary({
               {formatCurrency(metrics.netProfit)}
             </div>
 
-            <div className="flex items-center gap-1 text-[11px] mt-1">
+            {/* <div className="flex items-center gap-1 text-[11px] mt-1">
               <span
                 className={cn(
                   'inline-flex items-center font-bold font-mono',
@@ -72,7 +72,7 @@ export function FinancialHealthSummary({
               <span className="text-muted-foreground text-[10px]">
                 {isBangla ? 'গত মাস' : 'vs last period'}
               </span>
-            </div>
+            </div> */}
           </div>
 
           {/* 2. Total Revenue (Indigo Glow Glass) */}
@@ -82,9 +82,9 @@ export function FinancialHealthSummary({
                 <Receipt className="w-3.5 h-3.5 text-indigo-500" />
                 {isBangla ? 'মোট আয়' : 'Revenue'}
               </span>
-              <span className="text-[10px] font-mono font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-500/15 border border-indigo-500/30 px-1.5 py-0.5 rounded-full">
+              {/* <span className="text-[10px] font-mono font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-500/15 border border-indigo-500/30 px-1.5 py-0.5 rounded-full">
                 +{metrics.revenueChange}%
-              </span>
+              </span> */}
             </div>
 
             <div className="text-xl sm:text-2xl font-black font-mono tracking-tight text-indigo-600 dark:text-indigo-400">
@@ -103,9 +103,9 @@ export function FinancialHealthSummary({
                 <TrendingDown className="w-3.5 h-3.5 text-amber-500" />
                 {isBangla ? 'মোট ব্যয়' : 'Expenses'}
               </span>
-              <span className="text-[10px] font-mono font-bold text-amber-600 dark:text-amber-400 bg-amber-500/15 border border-amber-500/30 px-1.5 py-0.5 rounded-full">
+              {/* <span className="text-[10px] font-mono font-bold text-amber-600 dark:text-amber-400 bg-amber-500/15 border border-amber-500/30 px-1.5 py-0.5 rounded-full">
                 +{metrics.expensesChange}%
-              </span>
+              </span> */}
             </div>
 
             <div className="text-xl sm:text-2xl font-black font-mono tracking-tight text-amber-600 dark:text-amber-400">

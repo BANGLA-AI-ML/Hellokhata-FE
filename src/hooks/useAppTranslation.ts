@@ -4,7 +4,15 @@
 'use client';
 
 import { useUiStore } from '@/stores/uiStore';
-import React from 'react';
+import {
+  formatMoney as formatMoneyUtil,
+  formatNumber as formatNumberUtil,
+  formatPercent as formatPercentUtil,
+  formatDate as formatDateUtil,
+  formatTime as formatTimeUtil,
+  formatDateTime as formatDateTimeUtil,
+  type DateFormatStyle,
+} from '@/utils/formatters';
 
 // Import translations
 import bnTranslations from '@/../public/locales/bn/translation.json';
@@ -64,103 +72,46 @@ export function useAppTranslation() {
   };
 }
 
-// Format currency in BDT
+// Format currency & numbers in BDT
 export function useCurrency() {
-  const { language } = useAppTranslation();
+  const { isBangla } = useAppTranslation();
 
-  const formatCurrency = (amount: number): string => {
-    const formatter = new Intl.NumberFormat(language === 'bn' ? 'bn-BD' : 'en-US', {
-      style: 'decimal',
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 2,
-    });
+  const formatMoney = (amount: number | string | null | undefined): string =>
+    formatMoneyUtil(amount, isBangla);
 
-    return `৳${formatter.format(amount)}`;
-  };
+  const formatCurrency = formatMoney;
 
-  const formatNumber = (num: number): string => {
-    const formatter = new Intl.NumberFormat(language === 'bn' ? 'bn-BD' : 'en-US');
-    return formatter.format(num);
-  };
+  const formatNumber = (num: number | string | null | undefined): string =>
+    formatNumberUtil(num, isBangla);
 
-  const formatPercent = (num: number): string => {
-    const formatter = new Intl.NumberFormat(language === 'bn' ? 'bn-BD' : 'en-US', {
-      style: 'percent',
-      minimumFractionDigits: 1,
-      maximumFractionDigits: 1,
-    });
-    return formatter.format(num / 100);
-  };
+  const formatPercent = (num: number | string | null | undefined): string =>
+    formatPercentUtil(num, isBangla);
 
-  return { formatCurrency, formatNumber, formatPercent };
+  return { formatMoney, formatCurrency, formatNumber, formatPercent };
 }
 
 // Format date
 export function useDateFormat() {
-  const { language } = useAppTranslation();
+  const { isBangla } = useAppTranslation();
 
-  const formatDate = (date: Date | string, format: 'short' | 'long' | 'full' = 'short'): string => {
-    const d = typeof date === 'string' ? new Date(date) : date;
-    
-    const options: Intl.DateTimeFormatOptions = {
-      short: { day: 'numeric', month: 'short', year: 'numeric' },
-      long: { day: 'numeric', month: 'long', year: 'numeric' },
-      full: { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' },
-    }[format];
+  const formatDate = (
+    date: Date | string | null | undefined,
+    format: DateFormatStyle = 'short',
+  ): string => formatDateUtil(date, isBangla, format);
 
-    return new Intl.DateTimeFormat(language === 'bn' ? 'bn-BD' : 'en-US', options).format(d);
-  };
+  const formatTime = (date: Date | string | null | undefined): string =>
+    formatTimeUtil(date, isBangla);
 
-  const formatTime = (date: Date | string): string => {
-    const d = typeof date === 'string' ? new Date(date) : date;
-    return new Intl.DateTimeFormat(language === 'bn' ? 'bn-BD' : 'en-US', {
-      hour: 'numeric',
-      minute: '2-digit',
-      hour12: true,
-    }).format(d);
-  };
-
-  const formatDateTime = (date: Date | string): string => {
-    const d = typeof date === 'string' ? new Date(date) : date;
-    return new Intl.DateTimeFormat(language === 'bn' ? 'bn-BD' : 'en-US', {
-      day: 'numeric',
-      month: 'short',
-      year: 'numeric',
-      hour: 'numeric',
-      minute: '2-digit',
-      hour12: true,
-    }).format(d);
-  };
+  const formatDateTime = (date: Date | string | null | undefined): string =>
+    formatDateTimeUtil(date, isBangla);
 
   return { formatDate, formatTime, formatDateTime };
 }
 
-// Local storage hook with type safety
-export function useLocalStorage<T>(key: string, initialValue: T) {
-  const [storedValue, setStoredValue] = React.useState<T>(() => {
-    if (typeof window === 'undefined') {
-      return initialValue;
-    }
-    try {
-      const item = window.localStorage.getItem(key);
-      return item ? JSON.parse(item) : initialValue;
-    } catch (error) {
-      console.error(error);
-      return initialValue;
-    }
-  });
-
-  const setValue = (value: T | ((val: T) => T)) => {
-    try {
-      const valueToStore = value instanceof Function ? value(storedValue) : value;
-      setStoredValue(valueToStore);
-      if (typeof window !== 'undefined') {
-        window.localStorage.setItem(key, JSON.stringify(valueToStore));
-      }
-    } catch (error) {
-      console.error(error);
-    }
-  };
-
-  return [storedValue, setValue] as const;
+// Unified hook combining money, number, and date formatters
+export function useFormatters() {
+  const currency = useCurrency();
+  const date = useDateFormat();
+  return { ...currency, ...date };
 }
+

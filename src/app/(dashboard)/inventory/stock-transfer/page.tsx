@@ -6,7 +6,7 @@
 
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, Badge, Button, Divider, EmptyState } from '@/components/ui/premium';
-import { BackButton } from '@/components/common';
+import { PageHeader } from '@/components/common';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import {
@@ -40,9 +40,9 @@ const STATIC_PRODUCTS = [
 ];
 
 const STATIC_BRANCHES = [
-  { id: 'main', name: 'Main Branch', code: 'MAIN', isMain: true },
-  { id: 'branch-2', name: 'Dhanmondi Branch', code: 'DHN', isMain: false },
-  { id: 'branch-3', name: 'Uttara Outlet', code: 'UTT', isMain: false },
+  { id: 'main', name: 'Main Branch', nameBn: 'প্রধান শাখা', code: 'MAIN', isMain: true, address: 'Dhanmondi, Dhaka', phone: '01711000000' },
+  { id: 'branch-2', name: 'Dhanmondi Branch', nameBn: 'ধানমন্ডি শাখা', code: 'DHN', isMain: false, address: 'Road 7, Dhanmondi', phone: '01711000001' },
+  { id: 'branch-3', name: 'Uttara Outlet', nameBn: 'উত্তরা আউটলেট', code: 'UTT', isMain: false, address: 'Sector 3, Uttara', phone: '01711000002' },
 ];
 
 export default function StockTransferPage() {
@@ -136,20 +136,12 @@ export default function StockTransferPage() {
   return (
     <div className="space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <BackButton fallbackHref="/inventory" />
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-                <ArrowRightLeft className="h-6 w-6 text-primary" />
-                {isBangla ? 'স্টক স্থানান্তর' : 'Stock Transfer'}
-              </h1>
-              <p className="text-sm text-muted-foreground mt-0.5 whitespace-nowrap">
-                {isBangla ? 'শাখার মধ্যে স্টক সরান' : 'Move stock between branches'}
-              </p>
-            </div>
-          </div>
-        </div>
+        <PageHeader
+          title={isBangla ? 'স্টক স্থানান্তর' : 'Stock Transfer'}
+          subtitle={isBangla ? 'শাখার মধ্যে স্টক সরান' : 'Move stock between branches'}
+          showBack
+          fallbackHref="/inventory"
+        />
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Left Column - Transfer Form */}
@@ -177,7 +169,7 @@ export default function StockTransferPage() {
                           <SelectItem key={branch.id} value={branch.id} disabled={branch.id === toBranchId}>
                             <div className="flex items-center gap-2">
                               <Building2 className="h-4 w-4 text-muted-foreground" />
-                              <span>{branch.nameBn || branch.name}</span>
+                              <span>{ branch.name}</span>
                               {branch.isMain && (
                                 <Badge variant="indigo" size="sm">{isBangla ? 'প্রধান' : 'Main'}</Badge>
                               )}

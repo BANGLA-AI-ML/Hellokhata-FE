@@ -47,7 +47,7 @@ export function HrmPagination({ currentPage, totalPages, totalItems, pageSize, o
   const endItem = totalItems ? Math.min(currentPage * (pageSize || 1), totalItems) : 0;
 
   return (
-    <div className="flex flex-col sm:flex-row items-center justify-between border-t border-border pt-4 mt-4 gap-3 w-full">
+    <div className="flex flex-col sm:flex-row items-center justify-between border-t border-border px-5 py-4 bg-muted/20 text-muted-foreground gap-3 w-full">
       {totalItems ? (
         <div className="text-xs text-muted-foreground">
           {isBangla ? (
@@ -74,7 +74,7 @@ export function HrmPagination({ currentPage, totalPages, totalItems, pageSize, o
 
       {totalPages > 1 && (
         <Pagination className="mx-0 w-auto">
-          <PaginationContent className="flex-wrap justify-center">
+          <PaginationContent className="flex-wrap justify-center gap-1.5">
             <PaginationItem>
               <PaginationPrevious
                 href="#"
@@ -83,7 +83,9 @@ export function HrmPagination({ currentPage, totalPages, totalItems, pageSize, o
                   if (currentPage > 1) onPageChange(currentPage - 1);
                 }}
                 className={
-                  currentPage === 1 ? 'pointer-events-none opacity-50 select-none' : 'cursor-pointer'
+                  currentPage === 1
+                    ? 'pointer-events-none opacity-40 select-none text-muted-foreground rounded-lg'
+                    : 'cursor-pointer text-foreground hover:bg-muted border border-border rounded-lg text-xs'
                 }
               >
                 {isBangla ? 'পূর্ববর্তী' : 'Previous'}
@@ -93,7 +95,7 @@ export function HrmPagination({ currentPage, totalPages, totalItems, pageSize, o
             {getPages().map((page, idx) =>
               page === 'ellipsis' ? (
                 <PaginationItem key={`e-${idx}`}>
-                  <PaginationEllipsis />
+                  <PaginationEllipsis className="text-muted-foreground" />
                 </PaginationItem>
               ) : (
                 <PaginationItem key={page}>
@@ -104,7 +106,11 @@ export function HrmPagination({ currentPage, totalPages, totalItems, pageSize, o
                       onPageChange(page);
                     }}
                     isActive={currentPage === page}
-                    className="cursor-pointer"
+                    className={
+                      currentPage === page
+                        ? 'cursor-pointer bg-primary text-primary-foreground font-bold shadow-sm rounded-lg text-xs h-8 w-8'
+                        : 'cursor-pointer text-foreground hover:bg-muted border border-border rounded-lg text-xs h-8 w-8'
+                    }
                   >
                     {page}
                   </PaginationLink>
@@ -121,8 +127,8 @@ export function HrmPagination({ currentPage, totalPages, totalItems, pageSize, o
                 }}
                 className={
                   currentPage === totalPages
-                    ? 'pointer-events-none opacity-50 select-none'
-                    : 'cursor-pointer'
+                    ? 'pointer-events-none opacity-40 select-none text-muted-foreground rounded-lg'
+                    : 'cursor-pointer text-foreground hover:bg-muted border border-border rounded-lg text-xs'
                 }
               >
                 {isBangla ? 'পরবর্তী' : 'Next'}
