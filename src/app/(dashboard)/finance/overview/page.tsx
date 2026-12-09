@@ -1281,11 +1281,11 @@ function TopKpiCard({
 
       {/* Footer: Trend and SVG Sparkline */}
       <div className="flex items-center justify-between mt-2 pt-1">
-        <div
+        {/* <div
           className={`text-[11px] font-semibold flex items-center gap-1 ${trendColor}`}
         >
           <span>{trend}</span>
-        </div>
+        </div> */}
         {/* Curved Sparkline */}
         <div className="w-16 h-6 shrink-0 opacity-80 group-hover:opacity-100 transition-opacity">
           <svg

@@ -31,8 +31,16 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { useAppTranslation } from "@/hooks/useAppTranslation";
+import {
+  isValidBangladeshiPhone,
+  normalizeBangladeshiPhone,
+} from "@/utils/phoneValidation";
 import { useParties } from "@/hooks/api/useParties";
-import { useGetSmsTemplate, useQuickSendSms } from "@/hooks/api/useSMS";
+import {
+  useGetSmsStats,
+  useGetSmsTemplate,
+  useQuickSendSms,
+} from "@/hooks/api/useSMS";
 import { SmsBalancePill } from "@/components/sms/SmsBalancePill";
 import {
   SmsPhonePreview,
@@ -70,6 +78,8 @@ export default function QuickSendPage() {
   const { data: partiesData } = useParties({ type: "customer", limit: 50 });
   const { data: templates = [], isLoading: isLoadingTemplates } =
     useGetSmsTemplate();
+
+  const { data: stats } = useGetSmsStats();
   const { mutate: sendQuickSms, isPending: isSendingSms } = useQuickSendSms();
 
   const [selectedRecipients, setSelectedRecipients] = useState<
@@ -144,8 +154,8 @@ export default function QuickSendPage() {
   };
 
   const handleAddTypedPhone = () => {
-    const cleaned = recipientSearch.trim();
-    if (!/^[+0-9]{10,15}$/.test(cleaned.replace(/[\s-]/g, ""))) return;
+    const cleaned = normalizeBangladeshiPhone(recipientSearch);
+    if (!isValidBangladeshiPhone(cleaned)) return;
     if (!selectedRecipients.some((r) => r.phone === cleaned)) {
       setSelectedRecipients((prev) => [
         ...prev,
@@ -417,16 +427,6 @@ export default function QuickSendPage() {
               </Select>
             </div>
 
-            {/* SMS Charge Now */}
-            <div className="pt-1">
-              <p className="text-sm font-semibold text-foreground">
-                {isBangla ? "এসএমএস চার্জ:" : "SMS Charge Now:"}{" "}
-                <span className="text-primary dark:text-emerald-400 font-bold">
-                  {smsCharge} SMS
-                </span>
-              </p>
-            </div>
-
             {/* Action Buttons */}
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Button
@@ -549,9 +549,7 @@ export default function QuickSendPage() {
               {isSendingSms ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  <span>
-                    {isBangla ? "শিডিউল হচ্ছে..." : "Scheduling..."}
-                  </span>
+                  <span>{isBangla ? "শিডিউল হচ্ছে..." : "Scheduling..."}</span>
                 </>
               ) : isBangla ? (
                 "শিডিউল নিশ্চিত করুন"

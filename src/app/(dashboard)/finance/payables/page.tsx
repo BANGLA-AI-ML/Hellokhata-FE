@@ -424,10 +424,13 @@ export default function FinancePayablesPage() {
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-muted/40 border-b border-border/30 font-bold text-muted-foreground">
-                    <th className="p-3">{isBangla ? "আইডি" : "ID"}</th>
                     <th className="p-3">
-                      {isBangla ? "সরবরাহকারীর নাম" : "Supplier Business"}
+                      {isBangla ? "পার্টির নাম" : "Party Name"}
                     </th>
+                    <th className="p-3">
+                      {isBangla ? "পার্টির ধরন" : "Party type"}
+                    </th>
+
                     <th className="p-3">{isBangla ? "যোগাযোগ" : "Phone"}</th>
                     <th className="p-3">
                       {isBangla ? "সর্বশেষ বিল পরিশোধ" : "Last Payout"}
@@ -448,7 +451,7 @@ export default function FinancePayablesPage() {
                     Array.from({ length: 5 }).map((_, idx) => (
                       <tr key={idx} className="border-b border-border/10">
                         <td className="p-3">
-                          <Skeleton className="h-4 w-20" />
+                          <Skeleton className="h-4 w-32" />
                         </td>
                         <td className="p-3">
                           <Skeleton className="h-4 w-32" />
@@ -482,19 +485,20 @@ export default function FinancePayablesPage() {
                       </td>
                     </tr>
                   ) : (
-                    filteredSuppliers.map((sup: any) => {
-                      const dueAmount = sup.currentBalance ?? sup.totalDue ?? 0;
+                    filteredSuppliers.map((party: any) => {
+                      const dueAmount =
+                        party.currentBalance ?? party.totalDue ?? 0;
                       const supStatus =
-                        sup.status ||
+                        party.status ||
                         (dueAmount > 150000
                           ? "critical"
                           : dueAmount > 80000
                             ? "warning"
                             : "normal");
                       const displayDate =
-                        sup.lastPaymentDate ||
-                        (sup.createdAt
-                          ? new Date(sup.createdAt).toLocaleDateString(
+                        party.lastPaymentDate ||
+                        (party.createdAt
+                          ? new Date(party.createdAt).toLocaleDateString(
                               isBangla ? "bn-BD" : "en-US",
                               {
                                 year: "numeric",
@@ -505,18 +509,17 @@ export default function FinancePayablesPage() {
                           : "—");
 
                       return (
-                        <tr key={sup.id} className="hover:bg-muted/5">
-                          <td
-                            className="p-3 font-mono text-muted-foreground text-[11px] truncate max-w-[120px]"
-                            title={sup.id}
-                          >
-                            {sup.id}
+                        <tr key={party.id} className="hover:bg-muted/5">
+                          <td className="p-3 font-bold text-foreground">
+                            {isBangla && party.nameBn
+                              ? party.nameBn
+                              : party.name}
                           </td>
                           <td className="p-3 font-bold text-foreground">
-                            {isBangla && sup.nameBn ? sup.nameBn : sup.name}
+                            {party.type}
                           </td>
                           <td className="p-3 font-mono text-muted-foreground">
-                            {sup.phone || "—"}
+                            {party.phone || "—"}
                           </td>
                           <td className="p-3 font-mono text-muted-foreground">
                             {displayDate}
@@ -550,7 +553,7 @@ export default function FinancePayablesPage() {
                               <Button
                                 size="sm"
                                 variant="outline"
-                                onClick={() => handleOpenPay(sup.id)}
+                                onClick={() => handleOpenPay(party.id)}
                                 disabled={dueAmount === 0}
                                 className="h-7 text-[10px] px-2 gap-1 border-rose-500/20 hover:bg-rose-500/10 text-rose-500 dark:text-rose-400"
                               >
@@ -562,7 +565,7 @@ export default function FinancePayablesPage() {
                               <Button
                                 size="sm"
                                 variant="outline"
-                                onClick={() => handleOpenLedger(sup.id)}
+                                onClick={() => handleOpenLedger(party.id)}
                                 className="h-7 text-[10px] px-2 gap-1"
                               >
                                 <FileText className="h-3 w-3" />
@@ -571,7 +574,7 @@ export default function FinancePayablesPage() {
                               <Button
                                 size="sm"
                                 variant="ghost"
-                                onClick={() => handleOpenReminder(sup.id)}
+                                onClick={() => handleOpenReminder(party.id)}
                                 disabled={dueAmount === 0}
                                 className="h-7 text-[10px] px-2 text-primary hover:bg-primary/10 gap-1"
                               >
@@ -655,13 +658,6 @@ export default function FinancePayablesPage() {
                           <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground mt-0.5">
                             <span className="font-mono">
                               {sup.phone || "—"}
-                            </span>
-                            <span className="text-muted-foreground/40">•</span>
-                            <span
-                              className="font-mono text-[10px] text-muted-foreground/80 truncate max-w-[110px]"
-                              title={sup.id}
-                            >
-                              {sup.id}
                             </span>
                           </div>
                         </div>

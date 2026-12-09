@@ -20,6 +20,10 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useUser } from "@/stores";
 import { useCreateParty, useUpdateParty } from "@/hooks/api/useParties";
+import {
+  isValidBangladeshiPhone,
+  normalizeBangladeshiPhone,
+} from "@/utils/phoneValidation";
 import type { Party } from "@/types";
 
 interface AddPartyModalProps {
@@ -100,9 +104,23 @@ export function AddPartyModal({
       return;
     }
 
+    const cleanedPhone = normalizeBangladeshiPhone(formData.phone);
+    if (!cleanedPhone) {
+      toast.error(isBangla ? 'ফোন নম্বর আবশ্যক' : 'Phone number is required');
+      return;
+    }
+    if (!isValidBangladeshiPhone(cleanedPhone)) {
+      toast.error(
+        isBangla
+          ? 'সঠিক ১১ সংখ্যার বাংলাদেশী ফোন নম্বর দিন (যেমন: 017XXXXXXXX)'
+          : 'Please enter a valid 11-digit Bangladeshi phone number (e.g. 017XXXXXXXX)'
+      );
+      return;
+    }
+
     const partyItem = {
-      name: formData.name,
-      phone: formData.phone || undefined,
+      name: formData.name.trim(),
+      phone: cleanedPhone,
       email: formData.email || undefined,
       address: formData.address || undefined,
       type: formData.type,

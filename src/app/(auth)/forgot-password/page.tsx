@@ -17,6 +17,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useForgotPassword } from "@/hooks/api/useUser";
 import Image from "next/image";
+import { isValidBangladeshiPhone } from "@/utils/phoneValidation";
 
 export default function ForgotPasswordPage() {
   const router = useRouter();
@@ -24,7 +25,7 @@ export default function ForgotPasswordPage() {
   const { mutate: forgotPassword, isPending } = useForgotPassword();
 
   const handleForgotPassword = () => {
-    if (!phone || !/^01[3-9]\d{8}$/.test(phone)) {
+    if (!phone || !isValidBangladeshiPhone(phone)) {
       toast.error("Invalid phone number", {
         description: "Please enter a valid Bangladeshi phone number",
       });

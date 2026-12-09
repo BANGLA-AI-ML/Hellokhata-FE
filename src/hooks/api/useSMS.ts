@@ -139,7 +139,8 @@ export const useBuySmsPack = () =>{
 export const useGetSmsStats = () =>{
   return useQuery({
     queryKey: ['sms-stats'],
-    queryFn: getSmsStats
+    queryFn: getSmsStats,
+    select: data => data.data
   })
 };
 

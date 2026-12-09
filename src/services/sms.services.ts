@@ -71,7 +71,7 @@ export const buySmsPack = async({packId, clientRedirectUrl}:{packId:string;clien
 
 /* =========== SMS Stats ===========*/
 export const getSmsStats =async() =>{
-    const res = await client.post('/api/sms-server/stats');
+    const res = await client.get('/api/sms-server/stats');
     return res.data
 };
 
@@ -103,10 +103,9 @@ export const sendDueReminderSms = async(data) =>{
 };
 
 
-
 /* =========== SMS History ===========*/
 
 export const getSmsHistory = async(filters?: Record<string, any>) =>{
     const res = await client.get('/api/sms-server/logs', { params: filters })
     return res.data
-}
+};

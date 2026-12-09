@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/dialog';
 import { toast } from 'sonner';
 import { useAppTranslation } from '@/hooks/useAppTranslation';
+import { isValidBangladeshiPhone, normalizeBangladeshiPhone } from '@/utils/phoneValidation';
 import { HRM_BRANCHES } from '@/components/hrm/mock-data';
 import { cn } from '@/lib/utils';
 import type { BaseRoleDefinition, UserAccessProfile } from './types';
@@ -80,6 +81,15 @@ export function AddUserModal({
       return;
     }
 
+    if (newUserData.phone?.trim() && !isValidBangladeshiPhone(newUserData.phone)) {
+      toast.error(
+        isBangla
+          ? 'সঠিক ১১ সংখ্যার বাংলাদেশী ফোন নম্বর দিন (যেমন: 017XXXXXXXX)'
+          : 'Please enter a valid 11-digit Bangladeshi phone number (e.g. 017XXXXXXXX)'
+      );
+      return;
+    }
+
     const createdUser: UserAccessProfile = {
       id: `u-${Date.now()}`,
       userId: `usr-${Date.now()}`,
@@ -87,7 +97,9 @@ export function AddUserModal({
       name: newUserData.name.trim(),
       nameBn: newUserData.name.trim(),
       email: newUserData.email.trim(),
-      phone: newUserData.phone?.trim() || '01700-000000',
+      phone: newUserData.phone?.trim()
+        ? normalizeBangladeshiPhone(newUserData.phone)
+        : '01700000000',
       department: newUserData.department || 'Sales',
       designation: newUserData.designation || 'Staff',
       status: 'active',

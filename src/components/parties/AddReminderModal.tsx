@@ -209,15 +209,15 @@ export function AddReminderModal({
       <DialogContent className="max-w-[540px] p-0 rounded-xl overflow-hidden border border-border/80 bg-card shadow-2xl">
         <DialogHeader className="flex items-center justify-between px-6 py-4 border-b border-border/40 bg-muted/20">
           <DialogTitle>
-            <h3>
-              {reminderId
-                ? isBangla
-                  ? "রিমাইন্ডার আপডেট করুন"
-                  : "Update Reminder"
-                : isBangla
-                  ? "নতুন রিমাইন্ডার যোগ করুন"
-                  : "Add New Reminder"}
-            </h3>
+            {/* <h3> */}
+            {reminderId
+              ? isBangla
+                ? "রিমাইন্ডার আপডেট করুন"
+                : "Update Reminder"
+              : isBangla
+                ? "নতুন রিমাইন্ডার যোগ করুন"
+                : "Add New Reminder"}
+            {/* </h3> */}
           </DialogTitle>
         </DialogHeader>
         {/* Body Content */}

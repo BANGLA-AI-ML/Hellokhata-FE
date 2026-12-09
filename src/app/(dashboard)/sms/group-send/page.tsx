@@ -241,16 +241,6 @@ export default function GroupSendPage() {
               </Select>
             </div>
 
-            {/* SMS Charge Now */}
-            <div className="pt-1">
-              <p className="text-sm font-semibold text-foreground">
-                {isBangla ? "এসএমএস চার্জ:" : "SMS Charge Now:"}{" "}
-                <span className="text-primary dark:text-emerald-400 font-bold">
-                  {smsCharge} SMS
-                </span>
-              </p>
-            </div>
-
             {/* Action Buttons */}
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Button

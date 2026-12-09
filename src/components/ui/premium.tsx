@@ -387,7 +387,7 @@ export function KPICard({
               {isBangla && subtextBn ? subtextBn : subtext}
             </p>
           )}
-          {trend && (
+          {/* {trend && (
             <div className={cn(
               'flex items-center gap-1 text-xs font-medium pt-0.5',
               trend.isPositive ? 'text-emerald-400' : 'text-rose-400'
@@ -395,7 +395,7 @@ export function KPICard({
               <span>{trend.isPositive ? '↑' : '↓'}</span>
               <span>{new Intl.NumberFormat(isBangla ? 'bn-BD' : 'en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Math.abs(trend.value))}%</span>
             </div>
-          )}
+          )} */}
         </div>
         {icon && (
           <div className={cn(

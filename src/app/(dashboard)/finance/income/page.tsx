@@ -255,9 +255,9 @@ export default function IncomePageContent() {
               : "Track, manage and analyze your business revenues & income"
           }
           showBack
-          actions={
+          /* actions={
             <div className="hidden md:flex items-center flex-wrap gap-2.5">
-              {/* Date Range Picker Dropdown */}
+              Date Range Picker Dropdown
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button className="h-9 px-3.5 rounded-xl border border-border/80 bg-card/60 hover:bg-card text-xs font-medium text-muted-foreground hover:text-foreground flex items-center gap-2 transition-colors cursor-pointer shadow-2xs">
@@ -313,7 +313,7 @@ export default function IncomePageContent() {
                 </DropdownMenuContent>
               </DropdownMenu>
 
-              {/* Export Report Button */}
+              Export Report Button
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button className="h-9 px-3.5 rounded-xl border border-border/80 bg-card/60 hover:bg-card text-xs font-medium text-muted-foreground hover:text-foreground flex items-center gap-2 transition-colors cursor-pointer shadow-2xs">
@@ -362,7 +362,7 @@ export default function IncomePageContent() {
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
-          }
+          } */
         />
 
         {/* =========================================================================
@@ -400,7 +400,7 @@ export default function IncomePageContent() {
                   ? `৳${toBnNum((incomeSum?.today?.total ?? 0).toLocaleString())}.০০`
                   : `৳${(incomeSum?.today?.total ?? 0).toLocaleString()}.00`}
               </p>
-              <p
+              {/* <p
                 className={cn(
                   "text-[9px] sm:text-[11px] font-semibold flex items-center gap-1 truncate",
                   (incomeSum?.today?.change ?? 0) >= 0
@@ -414,7 +414,7 @@ export default function IncomePageContent() {
                     : `${incomeSum?.today?.changeLabel || "vs Yesterday"} ${(incomeSum?.today?.change ?? 0) >= 0 ? "+" : ""}${incomeSum?.today?.change ?? 0}%`}
                 </span>
                 <span>{(incomeSum?.today?.change ?? 0) >= 0 ? "↑" : "↓"}</span>
-              </p>
+              </p> */}
             </div>
 
             <div className="absolute right-1 sm:right-2 bottom-1 sm:bottom-2 w-20 sm:w-28 h-8 sm:h-12 pointer-events-none opacity-80 group-hover:opacity-100 transition-opacity">
@@ -462,7 +462,7 @@ export default function IncomePageContent() {
                   ? `৳${toBnNum((incomeSum?.thisMonth?.total ?? 0).toLocaleString())}.০০`
                   : `৳${(incomeSum?.thisMonth?.total ?? 0).toLocaleString()}.00`}
               </p>
-              <p
+              {/* <p
                 className={cn(
                   "text-[9px] sm:text-[11px] font-semibold flex items-center gap-1 truncate",
                   (incomeSum?.thisMonth?.change ?? 0) >= 0
@@ -478,7 +478,7 @@ export default function IncomePageContent() {
                 <span>
                   {(incomeSum?.thisMonth?.change ?? 0) >= 0 ? "↑" : "↓"}
                 </span>
-              </p>
+              </p> */}
             </div>
 
             <div className="absolute right-1 sm:right-2 bottom-1 sm:bottom-2 w-20 sm:w-28 h-8 sm:h-12 pointer-events-none opacity-80 group-hover:opacity-100 transition-opacity">
@@ -625,6 +625,7 @@ export default function IncomePageContent() {
               incomeCategories={incomeCategories}
               loadingCategories={loadingCategories}
               incomes={incomesData || incomes}
+              incomeSummary={incomeSum}
               onOpenAddCategory={handleOpenAddCategory}
               onOpenEditCategory={handleOpenEditCategory}
               onPromptDeleteCategory={handlePromptDeleteCategory}

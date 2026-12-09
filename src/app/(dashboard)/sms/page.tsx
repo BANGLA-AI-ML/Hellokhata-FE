@@ -35,6 +35,7 @@ import {
 import { useAppTranslation } from "@/hooks/useAppTranslation";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { useGetSmsStats } from "@/hooks/api/useSMS";
 
 interface MonthlySmsStat {
   month: string;
@@ -54,46 +55,262 @@ const MOCK_SMS_OVERVIEW = {
 
 const MOCK_STATS_BY_YEAR: Record<number, MonthlySmsStat[]> = {
   2026: [
-    { month: "Jan", quickSend: 18, dueReminder: 12, emiReminder: 4, groupSend: 25 },
-    { month: "Feb", quickSend: 24, dueReminder: 19, emiReminder: 6, groupSend: 30 },
-    { month: "Mar", quickSend: 32, dueReminder: 22, emiReminder: 8, groupSend: 45 },
-    { month: "Apr", quickSend: 28, dueReminder: 26, emiReminder: 10, groupSend: 38 },
-    { month: "May", quickSend: 40, dueReminder: 31, emiReminder: 12, groupSend: 52 },
-    { month: "Jun", quickSend: 35, dueReminder: 28, emiReminder: 9, groupSend: 48 },
-    { month: "Jul", quickSend: 46, dueReminder: 34, emiReminder: 14, groupSend: 64 },
-    { month: "Aug", quickSend: 42, dueReminder: 30, emiReminder: 11, groupSend: 58 },
-    { month: "Sep", quickSend: 54, dueReminder: 39, emiReminder: 15, groupSend: 72 },
-    { month: "Oct", quickSend: 62, dueReminder: 44, emiReminder: 18, groupSend: 85 },
-    { month: "Nov", quickSend: 74, dueReminder: 52, emiReminder: 20, groupSend: 96 },
-    { month: "Dec", quickSend: 38, dueReminder: 29, emiReminder: 12, groupSend: 55 },
+    {
+      month: "Jan",
+      quickSend: 18,
+      dueReminder: 12,
+      emiReminder: 4,
+      groupSend: 25,
+    },
+    {
+      month: "Feb",
+      quickSend: 24,
+      dueReminder: 19,
+      emiReminder: 6,
+      groupSend: 30,
+    },
+    {
+      month: "Mar",
+      quickSend: 32,
+      dueReminder: 22,
+      emiReminder: 8,
+      groupSend: 45,
+    },
+    {
+      month: "Apr",
+      quickSend: 28,
+      dueReminder: 26,
+      emiReminder: 10,
+      groupSend: 38,
+    },
+    {
+      month: "May",
+      quickSend: 40,
+      dueReminder: 31,
+      emiReminder: 12,
+      groupSend: 52,
+    },
+    {
+      month: "Jun",
+      quickSend: 35,
+      dueReminder: 28,
+      emiReminder: 9,
+      groupSend: 48,
+    },
+    {
+      month: "Jul",
+      quickSend: 46,
+      dueReminder: 34,
+      emiReminder: 14,
+      groupSend: 64,
+    },
+    {
+      month: "Aug",
+      quickSend: 42,
+      dueReminder: 30,
+      emiReminder: 11,
+      groupSend: 58,
+    },
+    {
+      month: "Sep",
+      quickSend: 54,
+      dueReminder: 39,
+      emiReminder: 15,
+      groupSend: 72,
+    },
+    {
+      month: "Oct",
+      quickSend: 62,
+      dueReminder: 44,
+      emiReminder: 18,
+      groupSend: 85,
+    },
+    {
+      month: "Nov",
+      quickSend: 74,
+      dueReminder: 52,
+      emiReminder: 20,
+      groupSend: 96,
+    },
+    {
+      month: "Dec",
+      quickSend: 38,
+      dueReminder: 29,
+      emiReminder: 12,
+      groupSend: 55,
+    },
   ],
   2025: [
-    { month: "Jan", quickSend: 12, dueReminder: 9, emiReminder: 3, groupSend: 16 },
-    { month: "Feb", quickSend: 17, dueReminder: 14, emiReminder: 4, groupSend: 20 },
-    { month: "Mar", quickSend: 22, dueReminder: 16, emiReminder: 5, groupSend: 29 },
-    { month: "Apr", quickSend: 20, dueReminder: 19, emiReminder: 6, groupSend: 25 },
-    { month: "May", quickSend: 28, dueReminder: 23, emiReminder: 7, groupSend: 34 },
-    { month: "Jun", quickSend: 25, dueReminder: 21, emiReminder: 5, groupSend: 31 },
-    { month: "Jul", quickSend: 32, dueReminder: 25, emiReminder: 8, groupSend: 42 },
-    { month: "Aug", quickSend: 29, dueReminder: 22, emiReminder: 7, groupSend: 38 },
-    { month: "Sep", quickSend: 38, dueReminder: 29, emiReminder: 9, groupSend: 47 },
-    { month: "Oct", quickSend: 43, dueReminder: 33, emiReminder: 11, groupSend: 55 },
-    { month: "Nov", quickSend: 52, dueReminder: 39, emiReminder: 12, groupSend: 62 },
-    { month: "Dec", quickSend: 27, dueReminder: 22, emiReminder: 7, groupSend: 36 },
+    {
+      month: "Jan",
+      quickSend: 12,
+      dueReminder: 9,
+      emiReminder: 3,
+      groupSend: 16,
+    },
+    {
+      month: "Feb",
+      quickSend: 17,
+      dueReminder: 14,
+      emiReminder: 4,
+      groupSend: 20,
+    },
+    {
+      month: "Mar",
+      quickSend: 22,
+      dueReminder: 16,
+      emiReminder: 5,
+      groupSend: 29,
+    },
+    {
+      month: "Apr",
+      quickSend: 20,
+      dueReminder: 19,
+      emiReminder: 6,
+      groupSend: 25,
+    },
+    {
+      month: "May",
+      quickSend: 28,
+      dueReminder: 23,
+      emiReminder: 7,
+      groupSend: 34,
+    },
+    {
+      month: "Jun",
+      quickSend: 25,
+      dueReminder: 21,
+      emiReminder: 5,
+      groupSend: 31,
+    },
+    {
+      month: "Jul",
+      quickSend: 32,
+      dueReminder: 25,
+      emiReminder: 8,
+      groupSend: 42,
+    },
+    {
+      month: "Aug",
+      quickSend: 29,
+      dueReminder: 22,
+      emiReminder: 7,
+      groupSend: 38,
+    },
+    {
+      month: "Sep",
+      quickSend: 38,
+      dueReminder: 29,
+      emiReminder: 9,
+      groupSend: 47,
+    },
+    {
+      month: "Oct",
+      quickSend: 43,
+      dueReminder: 33,
+      emiReminder: 11,
+      groupSend: 55,
+    },
+    {
+      month: "Nov",
+      quickSend: 52,
+      dueReminder: 39,
+      emiReminder: 12,
+      groupSend: 62,
+    },
+    {
+      month: "Dec",
+      quickSend: 27,
+      dueReminder: 22,
+      emiReminder: 7,
+      groupSend: 36,
+    },
   ],
   2024: [
-    { month: "Jan", quickSend: 8, dueReminder: 6, emiReminder: 2, groupSend: 10 },
-    { month: "Feb", quickSend: 11, dueReminder: 9, emiReminder: 2, groupSend: 12 },
-    { month: "Mar", quickSend: 14, dueReminder: 11, emiReminder: 3, groupSend: 18 },
-    { month: "Apr", quickSend: 13, dueReminder: 13, emiReminder: 4, groupSend: 15 },
-    { month: "May", quickSend: 18, dueReminder: 15, emiReminder: 5, groupSend: 21 },
-    { month: "Jun", quickSend: 16, dueReminder: 14, emiReminder: 4, groupSend: 19 },
-    { month: "Jul", quickSend: 21, dueReminder: 17, emiReminder: 6, groupSend: 26 },
-    { month: "Aug", quickSend: 19, dueReminder: 15, emiReminder: 4, groupSend: 23 },
-    { month: "Sep", quickSend: 24, dueReminder: 19, emiReminder: 6, groupSend: 29 },
-    { month: "Oct", quickSend: 28, dueReminder: 22, emiReminder: 7, groupSend: 34 },
-    { month: "Nov", quickSend: 33, dueReminder: 26, emiReminder: 8, groupSend: 38 },
-    { month: "Dec", quickSend: 17, dueReminder: 14, emiReminder: 5, groupSend: 22 },
+    {
+      month: "Jan",
+      quickSend: 8,
+      dueReminder: 6,
+      emiReminder: 2,
+      groupSend: 10,
+    },
+    {
+      month: "Feb",
+      quickSend: 11,
+      dueReminder: 9,
+      emiReminder: 2,
+      groupSend: 12,
+    },
+    {
+      month: "Mar",
+      quickSend: 14,
+      dueReminder: 11,
+      emiReminder: 3,
+      groupSend: 18,
+    },
+    {
+      month: "Apr",
+      quickSend: 13,
+      dueReminder: 13,
+      emiReminder: 4,
+      groupSend: 15,
+    },
+    {
+      month: "May",
+      quickSend: 18,
+      dueReminder: 15,
+      emiReminder: 5,
+      groupSend: 21,
+    },
+    {
+      month: "Jun",
+      quickSend: 16,
+      dueReminder: 14,
+      emiReminder: 4,
+      groupSend: 19,
+    },
+    {
+      month: "Jul",
+      quickSend: 21,
+      dueReminder: 17,
+      emiReminder: 6,
+      groupSend: 26,
+    },
+    {
+      month: "Aug",
+      quickSend: 19,
+      dueReminder: 15,
+      emiReminder: 4,
+      groupSend: 23,
+    },
+    {
+      month: "Sep",
+      quickSend: 24,
+      dueReminder: 19,
+      emiReminder: 6,
+      groupSend: 29,
+    },
+    {
+      month: "Oct",
+      quickSend: 28,
+      dueReminder: 22,
+      emiReminder: 7,
+      groupSend: 34,
+    },
+    {
+      month: "Nov",
+      quickSend: 33,
+      dueReminder: 26,
+      emiReminder: 8,
+      groupSend: 38,
+    },
+    {
+      month: "Dec",
+      quickSend: 17,
+      dueReminder: 14,
+      emiReminder: 5,
+      groupSend: 22,
+    },
   ],
 };
 
@@ -165,6 +382,8 @@ export default function SmsOverviewPage() {
     groupSend: true,
   });
 
+  const { data: smsStats, isLoading: isLoadingStats } = useGetSmsStats();
+  console.log(smsStats);
   const stats: MonthlySmsStat[] =
     MOCK_STATS_BY_YEAR[selectedYear] || MOCK_STATS_BY_YEAR[2026];
 
@@ -289,7 +508,7 @@ export default function SmsOverviewPage() {
         <KPICard
           title="Available Balance"
           titleBn="বর্তমান ব্যালেন্স"
-          value={overview.availableBalance}
+          value={smsStats?.remainingSms}
           suffix="SMS"
           subtext="Ready to dispatch"
           subtextBn="পাঠানোর জন্য প্রস্তুত"
@@ -300,7 +519,7 @@ export default function SmsOverviewPage() {
         <KPICard
           title="Total Purchases"
           titleBn="মোট ক্রয়কৃত এসএমএস"
-          value={overview.totalPurchases}
+          value={smsStats?.totalPurchasedSms}
           suffix="SMS"
           subtext="Lifetime SMS credits"
           subtextBn="সর্বমোট ক্রয়কৃত ক্রেডিট"
@@ -311,7 +530,7 @@ export default function SmsOverviewPage() {
         <KPICard
           title="Used SMS"
           titleBn="ব্যবহৃত এসএমএস"
-          value={overview.usedSms}
+          value={smsStats?.totalUsedSms}
           suffix="SMS"
           subtext="Total sent messages"
           subtextBn="মোট পাঠানো মেসেজ"
@@ -484,10 +703,7 @@ export default function SmsOverviewPage() {
 
             <div className="my-7 flex items-center justify-center">
               <div className="relative flex h-48 w-48 items-center justify-center">
-                <svg
-                  className="h-full w-full -rotate-90"
-                  viewBox="0 0 180 180"
-                >
+                <svg className="h-full w-full -rotate-90" viewBox="0 0 180 180">
                   <circle
                     cx="90"
                     cy="90"

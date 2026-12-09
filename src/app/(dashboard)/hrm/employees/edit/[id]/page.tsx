@@ -33,6 +33,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { BackButton, PageHeader } from '@/components/common';
 import { Input } from '@/components/ui/input';
+import { isValidBangladeshiPhone } from '@/utils/phoneValidation';
 import {
   Select,
   SelectContent,
@@ -215,6 +216,10 @@ export default function EditEmployeePage() {
     }
     if (!phoneVal.trim()) {
       newErrors.phone = isBangla ? 'মোবাইল নম্বর আবশ্যক' : 'Phone number is required';
+    } else if (!isValidBangladeshiPhone(phoneVal)) {
+      newErrors.phone = isBangla
+        ? 'সঠিক ১১ সংখ্যার বাংলাদেশী ফোন নম্বর দিন (যেমন: 017XXXXXXXX)'
+        : 'Enter a valid 11-digit Bangladeshi phone number (e.g. 017XXXXXXXX)';
     }
     if (!branch) {
       newErrors.branch = isBangla ? 'শাখা নির্বাচন করুন' : 'Branch is required';
