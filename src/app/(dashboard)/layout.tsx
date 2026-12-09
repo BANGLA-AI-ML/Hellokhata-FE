@@ -12,6 +12,7 @@ import { useRouter } from 'next/navigation';
 import { useNotifications } from '@/hooks/api/useNotifications';
 import NotificatoinProvider from '@/components/notifications/NotificatoinProvider';
 import { AI_UI_ENABLED } from '@/lib/ai/config';
+import { resolveDashboardAccessState } from '@/lib/dashboard-auth-guard';
 
 // Simple store subscription for hydration
 const emptySubscribe = () => () => { };
@@ -29,10 +30,21 @@ const DashboardLayout = ({ children }) => {
 
   // Get state from stores after mount
   const isAuthenticated = useSessionStore((state) => state.isAuthenticated);
+  const isLoading = useSessionStore((state) => state.isLoading);
   const toggleAiDrawer = useUiStore((state) => state.toggleAiDrawer);
-  const currentPage = useUiStore((state) => state.currentPage);
+  const accessState = resolveDashboardAccessState({
+    mounted,
+    isLoading,
+    isAuthenticated,
+  });
 
   const router = useRouter()
+
+  useEffect(() => {
+    if (accessState === 'redirect_login') {
+      router.replace('/login');
+    }
+  }, [accessState, router]);
   // Listen for command palette open event
   useEffect(() => {
     const handleOpenCommandPalette = () => setCommandPaletteOpen(true);
@@ -66,8 +78,8 @@ const DashboardLayout = ({ children }) => {
   }, [toggleAiDrawer]);
 
 
-  // Loading state - show while hydrating
-  if (!mounted) {
+  // Loading or redirecting state - never trigger router navigation during render
+  if (accessState !== 'authenticated') {
     return (
       <div className="h-screen flex items-center justify-center" style={{ backgroundColor: '#0F141B' }}>
         <motion.div
@@ -85,11 +97,6 @@ const DashboardLayout = ({ children }) => {
         </motion.div>
       </div>
     );
-  }
-
-  // Show login page if not authenticated
-  if (!isAuthenticated) {
-    return router.push('/login')
   }
 
 
