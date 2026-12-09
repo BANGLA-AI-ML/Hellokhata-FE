@@ -1,7 +1,14 @@
 "use client";
 
-import React, { useMemo } from "react";
-import { Plus, Edit2, Trash2, ArrowRight, Loader2, BarChart3 } from "lucide-react";
+import React, { useMemo, useState } from "react";
+import {
+  Plus,
+  Edit2,
+  Trash2,
+  ArrowRight,
+  Loader2,
+  BarChart3,
+} from "lucide-react";
 import { Button } from "@/components/ui/premium";
 import {
   Select,
@@ -19,10 +26,22 @@ import {
   getCategoryColorStyles,
 } from "./types";
 
+const FALLBACK_CHART_COLORS = [
+  "#10b981",
+  "#06b6d4",
+  "#8b5cf6",
+  "#f59e0b",
+  "#ec4899",
+  "#3b82f6",
+  "#14b8a6",
+  "#f43f5e",
+];
+
 interface IncomeCategoriesCardProps {
   incomeCategories?: any[];
   loadingCategories?: boolean;
   incomes?: IncomeRecord[] | any[];
+  incomeSummary?: any;
   onOpenAddCategory: () => void;
   onOpenEditCategory: (cat: any) => void;
   onPromptDeleteCategory: (cat: any) => void;
@@ -34,38 +53,103 @@ export const IncomeCategoriesCard: React.FC<IncomeCategoriesCardProps> = ({
   incomeCategories = [],
   loadingCategories,
   incomes = [],
+  incomeSummary,
   onOpenAddCategory,
   onOpenEditCategory,
   onPromptDeleteCategory,
   onOpenViewAllCategories,
   isBangla,
 }) => {
-  
-  // Chart Data calculation
-  const totalAmount = useMemo(() => {
-    return (incomes || []).reduce((sum, inc) => sum + (Number(inc.amount) || 0), 0);
-  }, [incomes]);
+  const [period, setPeriod] = useState<"this-month" | "last-month" | "this-year">("this-month");
 
-  const overviewChartData = useMemo(() => {
-    if (!incomes || incomes.length === 0) {
-      return [
-        {
-          name: isBangla ? "আয়ের হিসাব" : "Direct Income",
-          value: 100,
-          color: "#10b981",
-          percentage: 100,
-        },
-      ];
+  // Filter real incomes by selected overview period
+  const periodIncomes = useMemo(() => {
+    const now = new Date();
+    const curYear = now.getFullYear();
+    const curMonth = now.getMonth();
+    const lastMonthDate = new Date(curYear, curMonth - 1, 1);
+    const lastYear = lastMonthDate.getFullYear();
+    const lastMonth = lastMonthDate.getMonth();
+
+    return (incomes || []).filter((inc: any) => {
+      const rawDate = inc.date || inc.createdAt;
+      if (!rawDate) return true;
+      const d = new Date(rawDate);
+      if (isNaN(d.getTime())) return true;
+      if (period === "this-month") {
+        return d.getFullYear() === curYear && d.getMonth() === curMonth;
+      }
+      if (period === "last-month") {
+        return d.getFullYear() === lastYear && d.getMonth() === lastMonth;
+      }
+      return d.getFullYear() === curYear;
+    });
+  }, [incomes, period]);
+
+  // Real-time Chart Data & Total calculation
+  const { overviewChartData, totalAmount } = useMemo(() => {
+    if (
+      period === "this-month" &&
+      Array.isArray(incomeSummary?.topCategories) &&
+      incomeSummary.topCategories.length > 0
+    ) {
+      const rows = incomeSummary.topCategories.map((tc: any, idx: number) => {
+        const matchedCat = incomeCategories.find(
+          (c: any) => c.id === (tc.categoryId || tc.id || tc.category?.id),
+        );
+        const value = Number(tc.total ?? tc.amount ?? 0);
+        return {
+          name: isBangla
+            ? tc.nameBn ||
+              matchedCat?.nameBn ||
+              tc.category?.nameBn ||
+              tc.name ||
+              matchedCat?.name ||
+              "আয়"
+            : tc.name ||
+              matchedCat?.name ||
+              tc.category?.name ||
+              "Income",
+          value,
+          color:
+            tc.color ||
+            matchedCat?.color ||
+            tc.category?.color ||
+            FALLBACK_CHART_COLORS[idx % FALLBACK_CHART_COLORS.length],
+          percentage: Number(tc.percentage ?? 0),
+        };
+      });
+      const sumTotal =
+        Number(incomeSummary?.thisMonth?.total) ||
+        rows.reduce((s: number, r: any) => s + r.value, 0);
+
+      return { overviewChartData: rows, totalAmount: sumTotal };
     }
 
-    const map = new Map<string, { name: string; value: number; color: string }>();
+    const map = new Map<
+      string,
+      { name: string; value: number; color: string }
+    >();
 
-    incomes.forEach((inc: any) => {
+    periodIncomes.forEach((inc: any, idx: number) => {
       const catId = inc.categoryId || inc.category?.id || "other";
+      const matchedCat = incomeCategories.find((c: any) => c.id === catId);
       const catName = isBangla
-        ? inc.category?.nameBn || inc.titleBn || inc.category?.name || "আয়"
-        : inc.category?.name || inc.titleEn || "Income";
-      const catColor = inc.category?.color || inc.color || "#10b981";
+        ? matchedCat?.nameBn ||
+          inc.category?.nameBn ||
+          inc.titleBn ||
+          matchedCat?.name ||
+          inc.category?.name ||
+          "আয়"
+        : matchedCat?.name ||
+          inc.category?.name ||
+          inc.titleEn ||
+          "Income";
+      const catColor =
+        matchedCat?.color ||
+        inc.category?.color ||
+        inc.color ||
+        FALLBACK_CHART_COLORS[idx % FALLBACK_CHART_COLORS.length];
       const val = Number(inc.amount) || 0;
 
       const existing = map.get(catId);
@@ -81,15 +165,17 @@ export const IncomeCategoriesCard: React.FC<IncomeCategoriesCardProps> = ({
     });
 
     const total = Array.from(map.values()).reduce((s, c) => s + c.value, 0);
+    const rows = Array.from(map.values())
+      .sort((a, b) => b.value - a.value)
+      .map((c) => ({
+        name: c.name,
+        value: c.value,
+        color: c.color,
+        percentage: total > 0 ? Math.round((c.value / total) * 100) : 0,
+      }));
 
-    return Array.from(map.values()).map((c) => ({
-      name: c.name,
-      value: c.value,
-      color: c.color,
-      percentage: total > 0 ? Math.round((c.value / total) * 100) : 0,
-    }));
-  }, [incomes, isBangla]);
-
+    return { overviewChartData: rows, totalAmount: total };
+  }, [period, incomeSummary, periodIncomes, incomeCategories, isBangla]);
 
   return (
     <div className="space-y-6">
@@ -115,16 +201,20 @@ export const IncomeCategoriesCard: React.FC<IncomeCategoriesCardProps> = ({
           {loadingCategories ? (
             <div className="flex items-center justify-center py-6 text-xs text-muted-foreground gap-2">
               <Loader2 className="h-4 w-4 animate-spin text-emerald-500" />
-              <span>{isBangla ? "ক্যাটাগরি লোড হচ্ছে..." : "Loading categories..."}</span>
+              <span>
+                {isBangla ? "ক্যাটাগরি লোড হচ্ছে..." : "Loading categories..."}
+              </span>
             </div>
           ) : !incomeCategories || incomeCategories.length === 0 ? (
             <div className="py-6 text-center text-xs text-muted-foreground">
-              {isBangla ? "কোনো ক্যাটাগরি যোগ করা হয়নি" : "No categories added yet"}
+              {isBangla
+                ? "কোনো ক্যাটাগরি যোগ করা হয়নি"
+                : "No categories added yet"}
             </div>
           ) : (
             incomeCategories.slice(0, 3).map((cat: any) => {
               const { bgColor, borderColor } = getCategoryColorStyles(
-                cat.color || "#10b981"
+                cat.color || "#10b981",
               );
 
               return (
@@ -138,7 +228,7 @@ export const IncomeCategoriesCard: React.FC<IncomeCategoriesCardProps> = ({
                       className={cn(
                         "p-1.5 rounded-lg border shrink-0",
                         bgColor,
-                        borderColor
+                        borderColor,
                       )}
                     >
                       {React.createElement(getIconComponentById(cat.icon), {
@@ -183,10 +273,14 @@ export const IncomeCategoriesCard: React.FC<IncomeCategoriesCardProps> = ({
             onClick={onOpenViewAllCategories}
             className="text-[11.5px] font-semibold text-emerald-400 hover:text-emerald-300 flex items-center gap-1.5 transition-colors cursor-pointer"
           >
-            <span>{isBangla ? "সব ক্যাটাগরি দেখুন" : "View all categories"}</span>
+            <span>
+              {isBangla ? "সব ক্যাটাগরি দেখুন" : "View all categories"}
+            </span>
             {incomeCategories && incomeCategories.length > 0 && (
               <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 font-mono font-semibold">
-                {isBangla ? toBnNum(incomeCategories.length) : incomeCategories.length}
+                {isBangla
+                  ? toBnNum(incomeCategories.length)
+                  : incomeCategories.length}
               </span>
             )}
             <ArrowRight className="h-3 w-3" />
@@ -200,7 +294,12 @@ export const IncomeCategoriesCard: React.FC<IncomeCategoriesCardProps> = ({
           <h3 className="text-sm font-bold text-foreground">
             {isBangla ? "আয় সংক্ষিপ্ত বিবরণ" : "Income Overview"}
           </h3>
-          <Select defaultValue="this-month">
+          <Select
+            value={period}
+            onValueChange={(val: "this-month" | "last-month" | "this-year") =>
+              setPeriod(val)
+            }
+          >
             <SelectTrigger className="h-7 text-[11px] w-28 bg-muted/20 border-border">
               <SelectValue />
             </SelectTrigger>
@@ -224,16 +323,29 @@ export const IncomeCategoriesCard: React.FC<IncomeCategoriesCardProps> = ({
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
-                  data={overviewChartData}
+                  data={
+                    overviewChartData.length > 0
+                      ? overviewChartData
+                      : [
+                          {
+                            name: isBangla ? "তথ্য নেই" : "No Data",
+                            value: 1,
+                            color: "#334155",
+                          },
+                        ]
+                  }
                   cx="50%"
                   cy="50%"
                   innerRadius={44}
                   outerRadius={62}
-                  paddingAngle={3}
+                  paddingAngle={overviewChartData.length > 0 ? 3 : 0}
                   dataKey="value"
                   strokeWidth={0}
                 >
-                  {overviewChartData.map((entry, index) => (
+                  {(overviewChartData.length > 0
+                    ? overviewChartData
+                    : [{ color: "#334155" }]
+                  ).map((entry: any, index: number) => (
                     <Cell key={`cell-${index}`} fill={entry.color} />
                   ))}
                 </Pie>
@@ -252,27 +364,40 @@ export const IncomeCategoriesCard: React.FC<IncomeCategoriesCardProps> = ({
           </div>
 
           <div className="sm:col-span-7 space-y-2 text-xs">
-            {overviewChartData.slice(0, 4).map((item, idx) => (
-              <div key={idx} className="flex items-center justify-between text-[11.5px]">
-                <div className="flex items-center gap-2 min-w-0">
-                  <span
-                    className="h-2.5 w-2.5 rounded-full shrink-0"
-                    style={{ backgroundColor: item.color }}
-                  />
-                  <span className="text-muted-foreground truncate">{item.name}</span>
+            {overviewChartData.length === 0 ? (
+              <p className="text-xs text-muted-foreground italic">
+                {isBangla
+                  ? "কোনো ক্যাটাগরি তথ্য নেই"
+                  : "No category data"}
+              </p>
+            ) : (
+              overviewChartData.slice(0, 5).map((item: any, idx: number) => (
+                <div
+                  key={idx}
+                  className="flex items-center justify-between text-[11.5px]"
+                >
+                  <div className="flex items-center gap-2 min-w-0">
+                    <span
+                      className="h-2.5 w-2.5 rounded-full shrink-0"
+                      style={{ backgroundColor: item.color }}
+                    />
+                    <span className="text-muted-foreground truncate">
+                      {item.name}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5 font-mono shrink-0">
+                    <span className="font-bold text-foreground">
+                      {isBangla
+                        ? `৳${toBnNum(item.value.toLocaleString())}`
+                        : `৳${item.value.toLocaleString()}`}
+                    </span>
+                    <span className="text-muted-foreground/80 text-[10px]">
+                      ({isBangla ? toBnNum(item.percentage) : item.percentage}%)
+                    </span>
+                  </div>
                 </div>
-                <div className="flex items-center gap-1.5 font-mono shrink-0">
-                  <span className="font-bold text-foreground">
-                    {isBangla
-                      ? `৳${toBnNum(item.value.toLocaleString())}`
-                      : `৳${item.value.toLocaleString()}`}
-                  </span>
-                  <span className="text-muted-foreground/80 text-[10px]">
-                    ({isBangla ? toBnNum(item.percentage) : item.percentage}%)
-                  </span>
-                </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
       </div>

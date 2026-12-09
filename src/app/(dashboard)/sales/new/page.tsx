@@ -21,19 +21,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableRow,
-  TableHead,
-  TableCell,
-} from "@/components/ui/table";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { Switch } from "@/components/ui/switch";
 import {
   Banknote,
@@ -180,6 +167,7 @@ interface BillingItemRow {
   searchQuery: string;
   showSuggestions: boolean;
   imageUrl?: string;
+  maxQuantity?: number;
   // Offer fields
   appliedOffer?: POSAppliedOffer | null;
   chargedQuantity: number;
@@ -694,6 +682,19 @@ function NewSaleContent() {
   const handleSelectBatchAndAdd = (product: any, batch?: any) => {
     if (!product) return;
     const batchNo = batch?.batchNumber || batch?.batchNo || batch?.name || "";
+    const maxQuantity = Number(
+      batch?.quantity ?? product.currentStock ?? product?.quantity ?? 0,
+    );
+    if (maxQuantity <= 0) return;
+
+    const existingRow = selectedItems.find(
+      (item) =>
+        item.itemId === product.id && (item.batchNo || "") === batchNo,
+    );
+    if (existingRow && existingRow.quantity >= (existingRow.maxQuantity ?? maxQuantity)) {
+      return;
+    }
+
     const price =
       batch?.sellingPrice || batch?.unitPrice || product.sellingPrice || 0;
     const costPrice = batch?.costPrice || product.costPrice || 0;
@@ -779,6 +780,7 @@ function NewSaleContent() {
               ...item,
               quantity: newQty,
               unitPrice: price,
+              maxQuantity: item.maxQuantity ?? maxQuantity,
               taxRate: rowTaxRate,
               taxAmount,
               total,
@@ -858,6 +860,7 @@ function NewSaleContent() {
         searchQuery: "",
         showSuggestions: false,
         imageUrl: product.imageUrl || "",
+        maxQuantity,
         appliedOffer,
         chargedQuantity: chargedQty,
         freeQuantity: freeQty,
@@ -955,7 +958,12 @@ function NewSaleContent() {
 
   // Handle Quantity Change
   const handleQuantityChange = (id: string, val: string) => {
-    const qty = parseFloat(val) || 0;
+    const rawQty = parseFloat(val) || 0;
+    const targetItem = selectedItems.find((i) => i.id === id);
+    const maxQty = targetItem?.maxQuantity;
+    const qty =
+      maxQty !== undefined ? Math.min(rawQty, Math.max(0, maxQty)) : rawQty;
+
     setSelectedItems((prev) =>
       prev.map((item) => {
         if (item.id === id) {
@@ -1124,6 +1132,24 @@ function NewSaleContent() {
   ) => {
     if (!product) return;
     const batchNo = batch?.batchNumber || batch?.batchNo || batch?.name || "";
+    const maxQuantity = Number(
+      batch?.quantity ?? product.currentStock ?? product?.quantity ?? 0,
+    );
+    if (maxQuantity <= 0) return;
+
+    const existingRow = selectedItems.find(
+      (item) =>
+        item.itemId === product.id && (item.batchNo || "") === batchNo,
+    );
+    if (
+      (existingRow &&
+        existingRow.quantity + qtyToAdd >
+          (existingRow.maxQuantity ?? maxQuantity)) ||
+      (!existingRow && qtyToAdd > maxQuantity)
+    ) {
+      return;
+    }
+
     const price =
       batch?.sellingPrice || batch?.unitPrice || product.sellingPrice || 0;
     const costPrice = batch?.costPrice || product.costPrice || 0;
@@ -1161,6 +1187,7 @@ function NewSaleContent() {
               ...item,
               quantity: newQty,
               unitPrice: price,
+              maxQuantity: item.maxQuantity ?? maxQuantity,
               taxRate: rowTaxRate,
               taxAmount,
               total,
@@ -1195,6 +1222,7 @@ function NewSaleContent() {
         searchQuery: "",
         showSuggestions: false,
         imageUrl: product.imageUrl || "",
+        maxQuantity,
         appliedOffer: null,
         chargedQuantity: qtyToAdd,
         freeQuantity: 0,
@@ -2173,663 +2201,680 @@ function NewSaleContent() {
           </div>
         ) : (
           <>
-        {/* Customer Quick Strip */}
-        <button
-          type="button"
-          onClick={() => setIsMobileCustomerModalOpen(true)}
-          className="w-full flex items-center gap-3 px-4 py-3.5 border-b border-border bg-card hover:bg-muted/25 transition-colors text-left cursor-pointer"
-        >
-          <div className="h-10 w-10 rounded-full border border-dashed border-border bg-muted/20 flex items-center justify-center text-muted-foreground shrink-0">
-            {selectedParty ? (
-              <User className="h-4 w-4 text-primary" />
-            ) : (
-              <Plus className="h-4 w-4" />
-            )}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-sm font-bold text-foreground truncate">
-              {selectedParty?.name || defaultCustomerName}
-            </p>
-            <p className="text-xs text-muted-foreground truncate">
-              {selectedParty?.phone
-                ? selectedParty.phone
-                : isBangla
-                  ? "ক্রেতা যোগ করুন"
-                  : "Add customer"}
-            </p>
-          </div>
-        </button>
-
-        {/* Cart Items List */}
-        <div
-          className={cn(
-            "divide-y divide-border/70 overflow-y-auto px-4 bg-card",
-            isSheet ? "max-h-[32vh]" : "max-h-[280px]",
-          )}
-        >
-          {validCartItems.length === 0 ? (
-            <div className="w-full py-10 flex flex-col items-center justify-center text-center">
-              <div className="h-10 w-10 rounded-full bg-muted/60 flex items-center justify-center text-muted-foreground mb-2">
-                <ShoppingBag className="h-5 w-5" />
+            {/* Customer Quick Strip */}
+            <button
+              type="button"
+              onClick={() => setIsMobileCustomerModalOpen(true)}
+              className="w-full flex items-center gap-3 px-4 py-3.5 border-b border-border bg-card hover:bg-muted/25 transition-colors text-left cursor-pointer"
+            >
+              <div className="h-10 w-10 rounded-full border border-dashed border-border bg-muted/20 flex items-center justify-center text-muted-foreground shrink-0">
+                {selectedParty ? (
+                  <User className="h-4 w-4 text-primary" />
+                ) : (
+                  <Plus className="h-4 w-4" />
+                )}
               </div>
-              <p className="text-xs font-semibold text-foreground">
-                {isBangla ? "বিলে কোনো পণ্য নেই" : "No items in bill"}
-              </p>
-              <p className="text-[11px] text-muted-foreground mt-0.5">
-                {isBangla
-                  ? "পণ্য কার্ডে ট্যাপ করুন বা বারকোড স্ক্যান করুন"
-                  : "Tap a product card or scan a barcode to add"}
-              </p>
-            </div>
-          ) : (
-            validCartItems.map((item) => (
-              <div
-                key={item.id}
-                className="py-3.5 flex items-center justify-between gap-3 group"
-              >
-                {/* Left: Clickable product info (opens edit price/discount) */}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setEditingItemForPrice(item);
-                    setTempNewPrice(String(item.unitPrice || ""));
-                    setTempNewItemDiscount(String(item.discountFlat || ""));
-                  }}
-                  className="min-w-0 flex-1 text-left hover:opacity-80 transition-opacity cursor-pointer"
-                >
-                  <p className="text-sm font-bold text-foreground truncate">
-                    {item.itemName}
-                  </p>
-                  <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-xs text-muted-foreground">
-                    <span>
-                      {formatCurrency(item.unitPrice)} ×{" "}
-                      {formatNumber(item.quantity, isBangla)}
-                    </span>
-                    {item.discountFlat > 0 && (
-                      <span className="text-amber-600 dark:text-amber-400 font-medium">
-                        (-{formatCurrency(item.discountFlat)})
-                      </span>
-                    )}
-                    {item.batchNo && (
-                      <span className="px-1 py-0.2 rounded bg-muted text-[9px] font-mono">
-                        {item.batchNo}
-                      </span>
-                    )}
+              <div className="min-w-0 flex-1">
+                <p className="text-sm font-bold text-foreground truncate">
+                  {selectedParty?.name || defaultCustomerName}
+                </p>
+                <p className="text-xs text-muted-foreground truncate">
+                  {selectedParty?.phone
+                    ? selectedParty.phone
+                    : isBangla
+                      ? "ক্রেতা যোগ করুন"
+                      : "Add customer"}
+                </p>
+              </div>
+            </button>
+
+            {/* Cart Items List */}
+            <div
+              className={cn(
+                "divide-y divide-border/70 overflow-y-auto px-4 bg-card",
+                isSheet ? "max-h-[32vh]" : "max-h-[280px]",
+              )}
+            >
+              {validCartItems.length === 0 ? (
+                <div className="w-full py-10 flex flex-col items-center justify-center text-center">
+                  <div className="h-10 w-10 rounded-full bg-muted/60 flex items-center justify-center text-muted-foreground mb-2">
+                    <ShoppingBag className="h-5 w-5" />
                   </div>
-                  {item.appliedOffer && (
-                    <div className="flex items-center gap-1 mt-1">
-                      <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-600 dark:text-purple-400 text-[9px] font-semibold">
-                        <Sparkles className="h-2.5 w-2.5" />
-                        {item.appliedOffer.title}
+                  <p className="text-xs font-semibold text-foreground">
+                    {isBangla ? "বিলে কোনো পণ্য নেই" : "No items in bill"}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                    {isBangla
+                      ? "পণ্য কার্ডে ট্যাপ করুন বা বারকোড স্ক্যান করুন"
+                      : "Tap a product card or scan a barcode to add"}
+                  </p>
+                </div>
+              ) : (
+                validCartItems.map((item) => (
+                  <div
+                    key={item.id}
+                    className="py-3.5 flex items-center justify-between gap-3 group"
+                  >
+                    {/* Left: Clickable product info (opens edit price/discount) */}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditingItemForPrice(item);
+                        setTempNewPrice(String(item.unitPrice || ""));
+                        setTempNewItemDiscount(String(item.discountFlat || ""));
+                      }}
+                      className="min-w-0 flex-1 text-left hover:opacity-80 transition-opacity cursor-pointer"
+                    >
+                      <p className="text-sm font-bold text-foreground truncate">
+                        {item.itemName}
+                      </p>
+                      <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-xs text-muted-foreground">
+                        <span>
+                          {formatCurrency(item.unitPrice)} ×{" "}
+                          {formatNumber(item.quantity, isBangla)}
+                        </span>
+                        {item.discountFlat > 0 && (
+                          <span className="text-amber-600 dark:text-amber-400 font-medium">
+                            (-{formatCurrency(item.discountFlat)})
+                          </span>
+                        )}
+                        {item.batchNo && (
+                          <span className="px-1 py-0.2 rounded bg-muted text-[9px] font-mono">
+                            {item.batchNo}
+                          </span>
+                        )}
+                      </div>
+                      {item.appliedOffer && (
+                        <div className="flex items-center gap-1 mt-1">
+                          <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-600 dark:text-purple-400 text-[9px] font-semibold">
+                            <Sparkles className="h-2.5 w-2.5" />
+                            {item.appliedOffer.title}
+                          </span>
+                        </div>
+                      )}
+                    </button>
+
+                    {/* Center: Pill Stepper */}
+                    <div className="flex items-center h-9 rounded-xl border border-border bg-card shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (item.quantity <= 1) {
+                            removeItemRow(item.id);
+                          } else {
+                            handleQuantityChange(
+                              item.id,
+                              String(item.quantity - 1),
+                            );
+                          }
+                        }}
+                        className="h-full px-2.5 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+                        aria-label="Decrease quantity"
+                      >
+                        <Minus className="h-3.5 w-3.5" />
+                      </button>
+                      <span className="min-w-[26px] text-center text-xs font-bold text-foreground select-none">
+                        {formatNumber(item.quantity, isBangla)}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={
+                          item.maxQuantity !== undefined &&
+                          item.quantity >= item.maxQuantity
+                        }
+                        onClick={() =>
+                          handleQuantityChange(
+                            item.id,
+                            String(item.quantity + 1),
+                          )
+                        }
+                        className="h-full px-2.5 text-muted-foreground hover:text-foreground disabled:opacity-35 disabled:cursor-not-allowed transition-colors cursor-pointer"
+                        aria-label="Increase quantity"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+
+                    {/* Right: Line Total */}
+                    <div className="text-right shrink-0 min-w-[68px]">
+                      <span className="text-sm font-bold text-foreground font-mono">
+                        {formatCurrency(item.total)}
                       </span>
                     </div>
-                  )}
-                </button>
+                  </div>
+                ))
+              )}
+            </div>
 
-                {/* Center: Pill Stepper */}
-                <div className="flex items-center h-9 rounded-xl border border-border bg-card shrink-0">
+            {/* Helper Hint */}
+            {validCartItems.length > 0 && (
+              <div className="px-4 py-2.5 border-t border-border/60 bg-card text-xs font-medium text-foreground/65">
+                {isBangla
+                  ? "লাইনে ট্যাপ করে দাম বা পণ্যের ছাড় বদলান"
+                  : "Tap a line item to edit price or discount"}
+              </div>
+            )}
+
+            {/* Shaded Bill Summary Section (Only shown when cart has items) */}
+            {validCartItems.length > 0 && (
+              <div className="px-4 py-3.5 border-t border-b border-border space-y-2.5 text-sm bg-muted/45 dark:bg-muted/20">
+                {/* Subtotal */}
+                <div className="flex items-center justify-between">
+                  <span className="font-medium text-foreground/80">
+                    {isBangla
+                      ? `মোট (${formatNumber(totalCartQuantity, true)}টি পণ্য)`
+                      : `Subtotal (${totalCartQuantity} items)`}
+                  </span>
+                  <span className="font-semibold text-foreground font-mono">
+                    {formatCurrency(rawSubtotal)}
+                  </span>
+                </div>
+
+                {/* Discount Row */}
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <span className="font-medium text-foreground/80">
+                      {isBangla ? "ছাড়" : "Discount"}
+                    </span>
+                    <div className="flex items-center gap-2">
+                      {combinedDiscount > 0 && (
+                        <span className="font-semibold text-amber-600 dark:text-amber-400 font-mono">
+                          -{formatCurrency(combinedDiscount)}
+                        </span>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => setShowDiscountInput((prev) => !prev)}
+                        className="text-sm font-semibold text-primary hover:underline cursor-pointer"
+                      >
+                        {showDiscountInput
+                          ? isBangla
+                            ? "বন্ধ করুন"
+                            : "Close"
+                          : isBangla
+                            ? "+ ছাড় দিন"
+                            : "+ Add Discount"}
+                      </button>
+                    </div>
+                  </div>
+
+                  {showDiscountInput && (
+                    <div className="grid grid-cols-2 gap-2 pt-0.5">
+                      <Select
+                        value={mobileDiscountType}
+                        onValueChange={(val: "fixed" | "percent") =>
+                          setMobileDiscountType(val)
+                        }
+                      >
+                        <SelectTrigger className="h-8 text-xs bg-card border-input">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="fixed">
+                            {isBangla ? "নির্দিষ্ট (৳)" : "Fixed (৳)"}
+                          </SelectItem>
+                          <SelectItem value="percent">
+                            {isBangla ? "শতকরা (%)" : "Percent (%)"}
+                          </SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <Input
+                        type="number"
+                        min="0"
+                        value={mobileDiscountValue}
+                        onChange={(e) => setMobileDiscountValue(e.target.value)}
+                        placeholder={isBangla ? "পরিমাণ" : "Amount"}
+                        className="h-8 text-xs bg-card border-input"
+                      />
+                    </div>
+                  )}
+                </div>
+
+                {/* Offer Savings (if active) */}
+                {totalOfferSavings > 0 && (
+                  <div className="flex items-center justify-between text-purple-600 dark:text-purple-400 font-medium">
+                    <span className="flex items-center gap-1">
+                      <Sparkles className="h-3.5 w-3.5" />
+                      {isBangla ? "অফার সাশ্রয়" : "Offer Savings"}
+                    </span>
+                    <span className="font-mono">
+                      -{formatCurrency(totalOfferSavings)}
+                    </span>
+                  </div>
+                )}
+
+                {/* VAT / Tax Row */}
+                <div className="flex items-center justify-between">
                   <button
                     type="button"
                     onClick={() => {
-                      if (item.quantity <= 1) {
-                        removeItemRow(item.id);
-                      } else {
-                        handleQuantityChange(
-                          item.id,
-                          String(item.quantity - 1),
-                        );
-                      }
+                      setTempVatType(vatConfig.type);
+                      setTempVatValue(String(vatConfig.value || 0));
+                      setIsEditVatOpen(true);
                     }}
-                    className="h-full px-2.5 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                    aria-label="Decrease quantity"
+                    className="font-medium text-foreground/80 hover:text-primary transition-colors flex items-center gap-1 cursor-pointer"
                   >
-                    <Minus className="h-3.5 w-3.5" />
+                    <span>
+                      {isBangla ? "ভ্যাট / ট্যাক্স" : "VAT / Tax"}
+                      {vatConfig.type === "percent" && vatConfig.value > 0
+                        ? ` ${formatNumber(vatConfig.value, isBangla)}%`
+                        : ""}
+                    </span>
+                    <Percent className="h-3 w-3 text-primary/70" />
                   </button>
-                  <span className="min-w-[26px] text-center text-xs font-bold text-foreground select-none">
-                    {formatNumber(item.quantity, isBangla)}
+                  <span className="font-semibold text-foreground font-mono">
+                    +{formatCurrency(combinedTax)}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      handleQuantityChange(item.id, String(item.quantity + 1))
-                    }
-                    className="h-full px-2.5 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-                    aria-label="Increase quantity"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                  </button>
                 </div>
 
-                {/* Right: Line Total */}
-                <div className="text-right shrink-0 min-w-[68px]">
-                  <span className="text-sm font-bold text-foreground font-mono">
-                    {formatCurrency(item.total)}
-                  </span>
+                {/* Additional Charge Row */}
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setShowAdditionalChargeInput((prev) => !prev)
+                      }
+                      className="text-sm font-semibold text-primary hover:underline cursor-pointer"
+                    >
+                      {isBangla ? "+ অতিরিক্ত চার্জ" : "+ Additional Charge"}
+                    </button>
+                    {additionalChargeVal > 0 && (
+                      <span className="font-semibold text-foreground font-mono">
+                        +{formatCurrency(additionalChargeVal)}
+                      </span>
+                    )}
+                  </div>
+                  {showAdditionalChargeInput && (
+                    <div className="relative">
+                      <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-semibold">
+                        ৳
+                      </span>
+                      <Input
+                        type="number"
+                        min="0"
+                        value={additionalCharge}
+                        onChange={(e) => setAdditionalCharge(e.target.value)}
+                        placeholder={
+                          isBangla
+                            ? "ডেলিভারি / শিপিং চার্জ"
+                            : "Delivery / Shipping charge"
+                        }
+                        className="pl-7 h-8 text-xs bg-card border-input"
+                      />
+                    </div>
+                  )}
                 </div>
-              </div>
-            ))
-          )}
-        </div>
 
-        {/* Helper Hint */}
-        {validCartItems.length > 0 && (
-          <div className="px-4 py-2.5 border-t border-border/60 bg-card text-xs font-medium text-foreground/65">
-            {isBangla
-              ? "লাইনে ট্যাপ করে দাম বা পণ্যের ছাড় বদলান"
-              : "Tap a line item to edit price or discount"}
-          </div>
-        )}
-
-        {/* Shaded Bill Summary Section (Only shown when cart has items) */}
-        {validCartItems.length > 0 && (
-          <div className="px-4 py-3.5 border-t border-b border-border space-y-2.5 text-sm bg-muted/45 dark:bg-muted/20">
-          {/* Subtotal */}
-          <div className="flex items-center justify-between">
-            <span className="font-medium text-foreground/80">
-              {isBangla
-                ? `মোট (${formatNumber(totalCartQuantity, true)}টি পণ্য)`
-                : `Subtotal (${totalCartQuantity} items)`}
-            </span>
-            <span className="font-semibold text-foreground font-mono">
-              {formatCurrency(rawSubtotal)}
-            </span>
-          </div>
-
-          {/* Discount Row */}
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="font-medium text-foreground/80">
-                {isBangla ? "ছাড়" : "Discount"}
-              </span>
-              <div className="flex items-center gap-2">
-                {combinedDiscount > 0 && (
-                  <span className="font-semibold text-amber-600 dark:text-amber-400 font-mono">
-                    -{formatCurrency(combinedDiscount)}
-                  </span>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setShowDiscountInput((prev) => !prev)}
-                  className="text-sm font-semibold text-primary hover:underline cursor-pointer"
-                >
-                  {showDiscountInput
-                    ? isBangla
-                      ? "বন্ধ করুন"
-                      : "Close"
-                    : isBangla
-                      ? "+ ছাড় দিন"
-                      : "+ Add Discount"}
-                </button>
-              </div>
-            </div>
-
-            {showDiscountInput && (
-              <div className="grid grid-cols-2 gap-2 pt-0.5">
-                <Select
-                  value={mobileDiscountType}
-                  onValueChange={(val: "fixed" | "percent") =>
-                    setMobileDiscountType(val)
-                  }
-                >
-                  <SelectTrigger className="h-8 text-xs bg-card border-input">
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="fixed">
-                      {isBangla ? "নির্দিষ্ট (৳)" : "Fixed (৳)"}
-                    </SelectItem>
-                    <SelectItem value="percent">
-                      {isBangla ? "শতকরা (%)" : "Percent (%)"}
-                    </SelectItem>
-                  </SelectContent>
-                </Select>
-                <Input
-                  type="number"
-                  min="0"
-                  value={mobileDiscountValue}
-                  onChange={(e) => setMobileDiscountValue(e.target.value)}
-                  placeholder={isBangla ? "পরিমাণ" : "Amount"}
-                  className="h-8 text-xs bg-card border-input"
-                />
-              </div>
-            )}
-          </div>
-
-          {/* Offer Savings (if active) */}
-          {totalOfferSavings > 0 && (
-            <div className="flex items-center justify-between text-purple-600 dark:text-purple-400 font-medium">
-              <span className="flex items-center gap-1">
-                <Sparkles className="h-3.5 w-3.5" />
-                {isBangla ? "অফার সাশ্রয়" : "Offer Savings"}
-              </span>
-              <span className="font-mono">
-                -{formatCurrency(totalOfferSavings)}
-              </span>
-            </div>
-          )}
-
-          {/* VAT / Tax Row */}
-          <div className="flex items-center justify-between">
-            <button
-              type="button"
-              onClick={() => {
-                setTempVatType(vatConfig.type);
-                setTempVatValue(String(vatConfig.value || 0));
-                setIsEditVatOpen(true);
-              }}
-              className="font-medium text-foreground/80 hover:text-primary transition-colors flex items-center gap-1 cursor-pointer"
-            >
-              <span>
-                {isBangla ? "ভ্যাট / ট্যাক্স" : "VAT / Tax"}
-                {vatConfig.type === "percent" && vatConfig.value > 0
-                  ? ` ${formatNumber(vatConfig.value, isBangla)}%`
-                  : ""}
-              </span>
-              <Percent className="h-3 w-3 text-primary/70" />
-            </button>
-            <span className="font-semibold text-foreground font-mono">
-              +{formatCurrency(combinedTax)}
-            </span>
-          </div>
-
-          {/* Additional Charge Row */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <button
-                type="button"
-                onClick={() => setShowAdditionalChargeInput((prev) => !prev)}
-                className="text-sm font-semibold text-primary hover:underline cursor-pointer"
-              >
-                {isBangla ? "+ অতিরিক্ত চার্জ" : "+ Additional Charge"}
-              </button>
-              {additionalChargeVal > 0 && (
-                <span className="font-semibold text-foreground font-mono">
-                  +{formatCurrency(additionalChargeVal)}
-                </span>
-              )}
-            </div>
-            {showAdditionalChargeInput && (
-              <div className="relative">
-                <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs text-muted-foreground font-semibold">
-                  ৳
-                </span>
-                <Input
-                  type="number"
-                  min="0"
-                  value={additionalCharge}
-                  onChange={(e) => setAdditionalCharge(e.target.value)}
-                  placeholder={
+                {/* Rounding (Disabled Text — feature not in our page) */}
+                <div
+                  className="flex items-center justify-between font-medium text-foreground/60 select-none cursor-not-allowed"
+                  title={
                     isBangla
-                      ? "ডেলিভারি / শিপিং চার্জ"
-                      : "Delivery / Shipping charge"
+                      ? "রাউন্ডিং ফিচারটি বর্তমানে উপলব্ধ নয়"
+                      : "Rounding is currently disabled"
                   }
-                  className="pl-7 h-8 text-xs bg-card border-input"
-                />
+                >
+                  <span>{isBangla ? "রাউন্ডিং" : "Rounding"}</span>
+                  <span className="font-mono">+{formatCurrency(0)}</span>
+                </div>
+
+                {/* Grand Total with Dashed Top Border (Exact match to reference image) */}
+                <div className="flex items-center justify-between pt-3 mt-1 border-t border-dashed border-border">
+                  <span className="text-base font-bold text-foreground">
+                    {isBangla ? "সর্বমোট" : "Grand Total"}
+                  </span>
+                  <span className="text-2xl font-extrabold text-foreground font-mono">
+                    {formatCurrency(effectiveGrandTotal)}
+                  </span>
+                </div>
               </div>
             )}
-          </div>
 
-          {/* Rounding (Disabled Text — feature not in our page) */}
-          <div
-            className="flex items-center justify-between font-medium text-foreground/60 select-none cursor-not-allowed"
-            title={
-              isBangla
-                ? "রাউন্ডিং ফিচারটি বর্তমানে উপলব্ধ নয়"
-                : "Rounding is currently disabled"
-            }
-          >
-            <span>{isBangla ? "রাউন্ডিং" : "Rounding"}</span>
-            <span className="font-mono">+{formatCurrency(0)}</span>
-          </div>
+            {/* Payment Methods & Footer Section */}
+            <div
+              className={cn(
+                "px-4 py-4 space-y-3.5 bg-card",
+                validCartItems.length === 0 && "border-t border-border",
+              )}
+            >
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-semibold text-foreground/80">
+                  {isBangla ? "পেমেন্ট মাধ্যম" : "Payment Method"}
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <Label
+                    htmlFor={isSheet ? "split-mode-sheet" : "split-mode-pos"}
+                    className="text-xs font-medium text-foreground/75 cursor-pointer"
+                  >
+                    {isBangla ? "একাধিক" : "Split"}
+                  </Label>
+                  <Switch
+                    id={isSheet ? "split-mode-sheet" : "split-mode-pos"}
+                    checked={splitMode}
+                    onCheckedChange={toggleSplitMode}
+                  />
+                </div>
+              </div>
 
-          {/* Grand Total with Dashed Top Border (Exact match to reference image) */}
-          <div className="flex items-center justify-between pt-3 mt-1 border-t border-dashed border-border">
-            <span className="text-base font-bold text-foreground">
-              {isBangla ? "সর্বমোট" : "Grand Total"}
-            </span>
-            <span className="text-2xl font-extrabold text-foreground font-mono">
-              {formatCurrency(effectiveGrandTotal)}
-            </span>
-          </div>
-          </div>
-        )}
+              {/* Compact Payment Pills (Matching Reference Image with HelloKhata Primary) */}
+              <div className="grid grid-cols-4 gap-2">
+                {METHODS.map((m) => {
+                  const active = splitMode
+                    ? activeSplitMethod === m.id
+                    : !isDueSelected && activePayment?.method === m.id;
+                  const shortLabel =
+                    m.id === "cash"
+                      ? isBangla
+                        ? "ক্যাশ"
+                        : "Cash"
+                      : m.id === "bank"
+                        ? isBangla
+                          ? "কার্ড"
+                          : "Card/Bank"
+                        : isBangla
+                          ? "মোবাইল"
+                          : "Mobile";
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => {
+                        setPaymentWarning(null);
+                        if (splitMode) {
+                          setActiveSplitMethod(m.id);
+                        } else if (activePayment) {
+                          handlePaymentFieldChange(
+                            activePayment.id,
+                            "method",
+                            m.id,
+                          );
+                          if (
+                            (activePayment.amount || 0) === 0 &&
+                            effectiveGrandTotal > 0
+                          ) {
+                            handlePaymentFieldChange(
+                              activePayment.id,
+                              "amount",
+                              effectiveGrandTotal,
+                            );
+                          }
+                        }
+                      }}
+                      className={cn(
+                        "py-2.5 px-2 rounded-xl border text-xs font-semibold transition-all text-center cursor-pointer truncate",
+                        active
+                          ? "border-primary bg-primary/10 text-primary font-bold"
+                          : "border-border bg-card text-foreground/80 hover:text-foreground hover:border-primary/40",
+                      )}
+                    >
+                      {shortLabel}
+                    </button>
+                  );
+                })}
 
-        {/* Payment Methods & Footer Section */}
-        <div
-          className={cn(
-            "px-4 py-4 space-y-3.5 bg-card",
-            validCartItems.length === 0 && "border-t border-border",
-          )}
-        >
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold text-foreground/80">
-              {isBangla ? "পেমেন্ট মাধ্যম" : "Payment Method"}
-            </span>
-            <div className="flex items-center gap-1.5">
-              <Label
-                htmlFor={isSheet ? "split-mode-sheet" : "split-mode-pos"}
-                className="text-xs font-medium text-foreground/75 cursor-pointer"
-              >
-                {isBangla ? "একাধিক" : "Split"}
-              </Label>
-              <Switch
-                id={isSheet ? "split-mode-sheet" : "split-mode-pos"}
-                checked={splitMode}
-                onCheckedChange={toggleSplitMode}
-              />
-            </div>
-          </div>
-
-          {/* Compact Payment Pills (Matching Reference Image with HelloKhata Primary) */}
-          <div className="grid grid-cols-4 gap-2">
-            {METHODS.map((m) => {
-              const active = splitMode
-                ? activeSplitMethod === m.id
-                : !isDueSelected && activePayment?.method === m.id;
-              const shortLabel =
-                m.id === "cash"
-                  ? isBangla
-                    ? "ক্যাশ"
-                    : "Cash"
-                  : m.id === "bank"
-                    ? isBangla
-                      ? "কার্ড"
-                      : "Card/Bank"
-                    : isBangla
-                      ? "মোবাইল"
-                      : "Mobile";
-              return (
+                {/* Due Quick Pill */}
                 <button
-                  key={m.id}
                   type="button"
                   onClick={() => {
                     setPaymentWarning(null);
                     if (splitMode) {
-                      setActiveSplitMethod(m.id);
-                    } else if (activePayment) {
-                      handlePaymentFieldChange(
-                        activePayment.id,
-                        "method",
-                        m.id,
-                      );
-                      if (
-                        (activePayment.amount || 0) === 0 &&
-                        effectiveGrandTotal > 0
-                      ) {
-                        handlePaymentFieldChange(
-                          activePayment.id,
-                          "amount",
-                          effectiveGrandTotal,
-                        );
-                      }
+                      setSplitMode(false);
                     }
+                    setPayments([
+                      {
+                        id: payments[0]?.id || "pay-initial",
+                        method: "cash",
+                        accountId: "",
+                        reference: "",
+                        transactionId: "",
+                        amount: 0,
+                        date: new Date(),
+                      },
+                    ]);
                   }}
                   className={cn(
                     "py-2.5 px-2 rounded-xl border text-xs font-semibold transition-all text-center cursor-pointer truncate",
-                    active
-                      ? "border-primary bg-primary/10 text-primary font-bold"
-                      : "border-border bg-card text-foreground/80 hover:text-foreground hover:border-primary/40",
+                    isDueSelected
+                      ? "border-rose-500 bg-rose-500/10 text-rose-600 dark:text-rose-400 font-bold"
+                      : "border-border bg-card text-foreground/80 hover:text-foreground hover:border-rose-500/40",
                   )}
                 >
-                  {shortLabel}
+                  {isBangla ? "বাকি" : "Due"}
                 </button>
-              );
-            })}
+              </div>
 
-            {/* Due Quick Pill */}
-            <button
-              type="button"
-              onClick={() => {
-                setPaymentWarning(null);
-                if (splitMode) {
-                  setSplitMode(false);
-                }
-                setPayments([
-                  {
-                    id: payments[0]?.id || "pay-initial",
-                    method: "cash",
-                    accountId: "",
-                    reference: "",
-                    transactionId: "",
-                    amount: 0,
-                    date: new Date(),
-                  },
-                ]);
-              }}
-              className={cn(
-                "py-2.5 px-2 rounded-xl border text-xs font-semibold transition-all text-center cursor-pointer truncate",
-                isDueSelected
-                  ? "border-rose-500 bg-rose-500/10 text-rose-600 dark:text-rose-400 font-bold"
-                  : "border-border bg-card text-foreground/80 hover:text-foreground hover:border-rose-500/40",
-              )}
-            >
-              {isBangla ? "বাকি" : "Due"}
-            </button>
-          </div>
-
-          {/* Account & TXN Fields for Bank / Mobile Banking */}
-          {activePayment && activePayment.method !== "cash" && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-              <Select
-                value={activePayment.accountId}
-                onValueChange={(val) =>
-                  handlePaymentFieldChange(activePayment.id, "accountId", val)
-                }
-              >
-                <SelectTrigger className="h-9 text-xs bg-background border-input rounded-xl">
-                  <SelectValue
-                    placeholder={
-                      isBangla ? "অ্যাকাউন্ট নির্বাচন" : "Select Account"
+              {/* Account & TXN Fields for Bank / Mobile Banking */}
+              {activePayment && activePayment.method !== "cash" && (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <Select
+                    value={activePayment.accountId}
+                    onValueChange={(val) =>
+                      handlePaymentFieldChange(
+                        activePayment.id,
+                        "accountId",
+                        val,
+                      )
                     }
+                  >
+                    <SelectTrigger className="h-9 text-xs bg-background border-input rounded-xl">
+                      <SelectValue
+                        placeholder={
+                          isBangla ? "অ্যাকাউন্ট নির্বাচন" : "Select Account"
+                        }
+                      />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {accounts
+                        .filter((a: any) => a.type === activePayment.method)
+                        .map((acc: any) => (
+                          <SelectItem key={acc.id} value={acc.id}>
+                            {acc.name}
+                          </SelectItem>
+                        ))}
+                    </SelectContent>
+                  </Select>
+
+                  <Input
+                    value={activePayment.transactionId || ""}
+                    onChange={(e) =>
+                      handlePaymentFieldChange(
+                        activePayment.id,
+                        "transactionId",
+                        e.target.value,
+                      )
+                    }
+                    placeholder={
+                      isBangla ? "ট্রানজেকশন আইডি" : "TXN ID (optional)"
+                    }
+                    className="h-9 text-xs bg-background border-input rounded-xl"
                   />
-                </SelectTrigger>
-                <SelectContent>
-                  {accounts
-                    .filter((a: any) => a.type === activePayment.method)
-                    .map((acc: any) => (
-                      <SelectItem key={acc.id} value={acc.id}>
-                        {acc.name}
-                      </SelectItem>
-                    ))}
-                </SelectContent>
-              </Select>
+                </div>
+              )}
 
-              <Input
-                value={activePayment.transactionId || ""}
-                onChange={(e) =>
-                  handlePaymentFieldChange(
-                    activePayment.id,
-                    "transactionId",
-                    e.target.value,
-                  )
-                }
-                placeholder={isBangla ? "ট্রানজেকশন আইডি" : "TXN ID (optional)"}
-                className="h-9 text-xs bg-background border-input rounded-xl"
-              />
-            </div>
-          )}
-
-          {/* Received Row (Exact match: পেলাম | ঠিক টাকা | ৳১,০০০ | ৳২,০০০) */}
-          {activePayment && (
-            <div className="space-y-2.5">
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="text-xs font-semibold text-foreground/80 mr-0.5">
-                  {isBangla ? "পেলাম" : "Received"}
-                </span>
-                <button
-                  type="button"
-                  onClick={() =>
-                    handlePaymentFieldChange(
-                      activePayment.id,
-                      "amount",
-                      maxAllowedForActive,
-                    )
-                  }
-                  disabled={maxAllowedForActive <= 0}
-                  className={cn(
-                    "px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
-                    activePayment.amount === maxAllowedForActive &&
-                      maxAllowedForActive > 0
-                      ? "bg-primary text-primary-foreground border-primary"
-                      : "bg-card border-border text-foreground hover:border-primary/50",
-                  )}
-                >
-                  {isBangla ? "ঠিক টাকা" : "Exact"}
-                </button>
-                {quickCashPresets.map((preset) => {
-                  const isDisabled = preset > maxAllowedForActive;
-                  const isSelected = activePayment.amount === preset;
-                  return (
+              {/* Received Row (Exact match: পেলাম | ঠিক টাকা | ৳১,০০০ | ৳২,০০০) */}
+              {activePayment && (
+                <div className="space-y-2.5">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-xs font-semibold text-foreground/80 mr-0.5">
+                      {isBangla ? "পেলাম" : "Received"}
+                    </span>
                     <button
-                      key={preset}
                       type="button"
-                      disabled={isDisabled}
                       onClick={() =>
                         handlePaymentFieldChange(
                           activePayment.id,
                           "amount",
-                          preset,
+                          maxAllowedForActive,
                         )
                       }
+                      disabled={maxAllowedForActive <= 0}
                       className={cn(
-                        "px-3 py-1.5 rounded-xl border text-xs font-semibold font-mono transition-all cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed",
-                        isSelected
+                        "px-3 py-1.5 rounded-xl border text-xs font-semibold transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed",
+                        activePayment.amount === maxAllowedForActive &&
+                          maxAllowedForActive > 0
                           ? "bg-primary text-primary-foreground border-primary"
                           : "bg-card border-border text-foreground hover:border-primary/50",
                       )}
                     >
-                      {formatCurrency(preset)}
+                      {isBangla ? "ঠিক টাকা" : "Exact"}
                     </button>
-                  );
-                })}
-              </div>
+                    {quickCashPresets.map((preset) => {
+                      const isDisabled = preset > maxAllowedForActive;
+                      const isSelected = activePayment.amount === preset;
+                      return (
+                        <button
+                          key={preset}
+                          type="button"
+                          disabled={isDisabled}
+                          onClick={() =>
+                            handlePaymentFieldChange(
+                              activePayment.id,
+                              "amount",
+                              preset,
+                            )
+                          }
+                          className={cn(
+                            "px-3 py-1.5 rounded-xl border text-xs font-semibold font-mono transition-all cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed",
+                            isSelected
+                              ? "bg-primary text-primary-foreground border-primary"
+                              : "bg-card border-border text-foreground hover:border-primary/50",
+                          )}
+                        >
+                          {formatCurrency(preset)}
+                        </button>
+                      );
+                    })}
+                  </div>
 
-              <div className="flex items-center bg-background/60 rounded-xl border border-input px-3 h-10 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/30">
-                <span className="text-muted-foreground text-xs font-bold mr-1.5">
-                  ৳
-                </span>
-                <input
-                  type="number"
-                  min={0}
-                  max={maxAllowedForActive}
-                  step="any"
-                  value={activePayment.amount || ""}
-                  onChange={(e) =>
-                    handlePaymentFieldChange(
-                      activePayment.id,
-                      "amount",
-                      parseFloat(e.target.value) || 0,
-                    )
-                  }
-                  placeholder={isBangla ? "পরিশোধিত পরিমাণ" : "Paid amount"}
-                  className="bg-transparent text-foreground text-sm font-mono font-bold outline-none w-full"
-                />
-              </div>
-            </div>
-          )}
-
-          {currentWarning && (
-            <div className="flex items-center gap-1.5 text-[11px] text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1.5 rounded-lg">
-              <AlertCircle className="w-3.5 h-3.5 shrink-0" />
-              <span>{currentWarning}</span>
-            </div>
-          )}
-
-          {/* Paid / Due / Change Row (Right-aligned emphasis like reference image) */}
-          <div className="flex items-center justify-between text-xs pt-0.5">
-            <span className="font-medium text-foreground/80">
-              {isBangla ? "পরিশোধিত" : "Paid"}:{" "}
-              <strong className="text-foreground font-mono">
-                {formatCurrency(totalPaid)}
-              </strong>
-            </span>
-            {effectiveDue > 0 ? (
-              <span className="text-rose-600 dark:text-rose-400 font-bold font-mono text-sm">
-                {isBangla ? "বাকি" : "Due"} {formatCurrency(effectiveDue)}
-              </span>
-            ) : (
-              <span className="text-foreground font-bold font-mono text-sm">
-                {changeReturned > 0
-                  ? `${isBangla ? "ফেরত" : "Change"} ${formatCurrency(changeReturned)}`
-                  : isBangla
-                    ? "পরিশোধিত"
-                    : "Paid"}
-              </span>
-            )}
-          </div>
-
-          {/* Disabled SMS Receipt Option (Exact match to reference image — disabled per requirement) */}
-          <div className="flex items-center justify-between pt-0.5">
-            <label className="flex items-center gap-2 text-xs text-muted-foreground/50 cursor-not-allowed select-none">
-              <input
-                type="checkbox"
-                disabled
-                className="h-4 w-4 rounded border-border accent-primary cursor-not-allowed"
-              />
-              <span>
-                {isBangla
-                  ? "ক্রেতাকে SMS রসিদ পাঠান"
-                  : "Send SMS receipt to customer"}
-              </span>
-            </label>
-
-            <button
-              type="button"
-              onClick={() => setShowNotesInput((prev) => !prev)}
-              className="text-[11px] font-medium text-muted-foreground hover:text-foreground flex items-center gap-1 cursor-pointer"
-            >
-              <StickyNote className="h-3 w-3" />
-              <span>{isBangla ? "নোট" : "Note"}</span>
-            </button>
-          </div>
-
-          {showNotesInput && (
-            <Textarea
-              value={notes}
-              onChange={(e) => setNotes(e.target.value)}
-              placeholder={
-                isBangla
-                  ? "নোট বা মন্তব্য লিখুন..."
-                  : "Enter note or remarks..."
-              }
-              rows={2}
-              className="text-xs bg-background border-input resize-none"
-            />
-          )}
-
-          {/* Action Buttons (Exact proportion to reference: small Hold + wide Primary CTA with total) */}
-          <div className="flex items-center gap-2.5 pt-1">
-            <button
-              type="button"
-              onClick={handleHoldCurrentBill}
-              disabled={validCartItems.length === 0}
-              className="h-12 px-5 rounded-xl border border-border bg-card hover:bg-muted/60 text-sm font-semibold text-foreground disabled:text-muted-foreground/45 disabled:cursor-not-allowed transition-colors shrink-0 whitespace-nowrap cursor-pointer"
-            >
-              {isBangla ? "হোল্ড" : "Hold"}
-            </button>
-            <Button
-              type="button"
-              onClick={handleSubmit}
-              disabled={
-                isPending || isPaidAmountExceeded || validCartItems.length === 0
-              }
-              className="flex-1 h-12 text-sm rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground font-bold shadow-sm cursor-pointer"
-            >
-              {isPending ? (
-                <span className="flex items-center justify-center gap-2">
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                  {isBangla ? "সংরক্ষণ হচ্ছে..." : "Saving..."}
-                </span>
-              ) : (
-                <span>
-                  {isBangla
-                    ? `বিক্রি সম্পন্ন · ${formatCurrency(effectiveGrandTotal)}`
-                    : `Complete Sale · ${formatCurrency(effectiveGrandTotal)}`}
-                </span>
+                  <div className="flex items-center bg-background/60 rounded-xl border border-input px-3 h-10 focus-within:border-primary focus-within:ring-1 focus-within:ring-primary/30">
+                    <span className="text-muted-foreground text-xs font-bold mr-1.5">
+                      ৳
+                    </span>
+                    <input
+                      type="number"
+                      min={0}
+                      max={maxAllowedForActive}
+                      step="any"
+                      value={activePayment.amount || ""}
+                      onChange={(e) =>
+                        handlePaymentFieldChange(
+                          activePayment.id,
+                          "amount",
+                          parseFloat(e.target.value) || 0,
+                        )
+                      }
+                      placeholder={isBangla ? "পরিশোধিত পরিমাণ" : "Paid amount"}
+                      className="bg-transparent text-foreground text-sm font-mono font-bold outline-none w-full"
+                    />
+                  </div>
+                </div>
               )}
-            </Button>
-          </div>
-        </div>
+
+              {currentWarning && (
+                <div className="flex items-center gap-1.5 text-[11px] text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2.5 py-1.5 rounded-lg">
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{currentWarning}</span>
+                </div>
+              )}
+
+              {/* Paid / Due / Change Row (Right-aligned emphasis like reference image) */}
+              <div className="flex items-center justify-between text-xs pt-0.5">
+                <span className="font-medium text-foreground/80">
+                  {isBangla ? "পরিশোধিত" : "Paid"}:{" "}
+                  <strong className="text-foreground font-mono">
+                    {formatCurrency(totalPaid)}
+                  </strong>
+                </span>
+                {effectiveDue > 0 ? (
+                  <span className="text-rose-600 dark:text-rose-400 font-bold font-mono text-sm">
+                    {isBangla ? "বাকি" : "Due"} {formatCurrency(effectiveDue)}
+                  </span>
+                ) : (
+                  <span className="text-foreground font-bold font-mono text-sm">
+                    {changeReturned > 0
+                      ? `${isBangla ? "ফেরত" : "Change"} ${formatCurrency(changeReturned)}`
+                      : isBangla
+                        ? "পরিশোধিত"
+                        : "Paid"}
+                  </span>
+                )}
+              </div>
+
+              {/* Disabled SMS Receipt Option (Exact match to reference image — disabled per requirement) */}
+              <div className="flex items-center justify-between pt-0.5">
+                <label className="flex items-center gap-2 text-xs text-muted-foreground/50 cursor-not-allowed select-none">
+                  <input
+                    type="checkbox"
+                    disabled
+                    className="h-4 w-4 rounded border-border accent-primary cursor-not-allowed"
+                  />
+                  <span>
+                    {isBangla
+                      ? "ক্রেতাকে SMS রসিদ পাঠান"
+                      : "Send SMS receipt to customer"}
+                  </span>
+                </label>
+
+                <button
+                  type="button"
+                  onClick={() => setShowNotesInput((prev) => !prev)}
+                  className="text-[11px] font-medium text-muted-foreground hover:text-foreground flex items-center gap-1 cursor-pointer"
+                >
+                  <StickyNote className="h-3 w-3" />
+                  <span>{isBangla ? "নোট" : "Note"}</span>
+                </button>
+              </div>
+
+              {showNotesInput && (
+                <Textarea
+                  value={notes}
+                  onChange={(e) => setNotes(e.target.value)}
+                  placeholder={
+                    isBangla
+                      ? "নোট বা মন্তব্য লিখুন..."
+                      : "Enter note or remarks..."
+                  }
+                  rows={2}
+                  className="text-xs bg-background border-input resize-none"
+                />
+              )}
+
+              {/* Action Buttons (Exact proportion to reference: small Hold + wide Primary CTA with total) */}
+              <div className="flex items-center gap-2.5 pt-1">
+                <button
+                  type="button"
+                  onClick={handleHoldCurrentBill}
+                  disabled={validCartItems.length === 0}
+                  className="h-12 px-5 rounded-xl border border-border bg-card hover:bg-muted/60 text-sm font-semibold text-foreground disabled:text-muted-foreground/45 disabled:cursor-not-allowed transition-colors shrink-0 whitespace-nowrap cursor-pointer"
+                >
+                  {isBangla ? "হোল্ড" : "Hold"}
+                </button>
+                <Button
+                  type="button"
+                  onClick={handleSubmit}
+                  disabled={
+                    isPending ||
+                    isPaidAmountExceeded ||
+                    validCartItems.length === 0
+                  }
+                  className="flex-1 h-12 text-sm rounded-xl bg-primary hover:bg-primary-hover text-primary-foreground font-bold shadow-sm cursor-pointer"
+                >
+                  {isPending ? (
+                    <span className="flex items-center justify-center gap-2">
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      {isBangla ? "সংরক্ষণ হচ্ছে..." : "Saving..."}
+                    </span>
+                  ) : (
+                    <span>
+                      {isBangla
+                        ? `বিক্রি সম্পন্ন · ${formatCurrency(effectiveGrandTotal)}`
+                        : `Complete Sale · ${formatCurrency(effectiveGrandTotal)}`}
+                    </span>
+                  )}
+                </Button>
+              </div>
+            </div>
           </>
         )}
       </div>
@@ -3127,8 +3172,9 @@ function NewSaleContent() {
                       </span>
                       <button
                         type="button"
+                        disabled={cartQty >= stock}
                         onClick={() => handleSelectProduct(prod)}
-                        className="h-7 w-7 rounded-lg hover:bg-white/15 flex items-center justify-center cursor-pointer"
+                        className="h-7 w-7 rounded-lg hover:bg-white/15 disabled:opacity-35 disabled:cursor-not-allowed flex items-center justify-center cursor-pointer"
                         aria-label="Increase quantity"
                       >
                         <Plus className="h-3.5 w-3.5" />

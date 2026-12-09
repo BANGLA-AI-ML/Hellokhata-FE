@@ -31,6 +31,7 @@ import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import Image from "next/image";
+import { isValidBangladeshiPhone } from "@/utils/phoneValidation";
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -52,7 +53,7 @@ export default function RegisterPage() {
   const registerUser = useRegisterUser();
 
   const handleRegister = () => {
-    if (!phone || !/^01[3-9]\d{8}$/.test(phone)) {
+    if (!phone || !isValidBangladeshiPhone(phone)) {
       toast.error("Invalid phone number", {
         description: "Please enter a valid Bangladeshi phone number",
       });

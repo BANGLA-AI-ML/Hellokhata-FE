@@ -798,7 +798,7 @@ export default function ExpensePageContent() {
                   ? `৳${toBnNum((expenseSummary?.today?.total ?? 0).toLocaleString())}.০০`
                   : `৳${(expenseSummary?.today?.total ?? 0).toLocaleString()}.00`}
               </p>
-              <p
+              {/* <p
                 className={cn(
                   "text-[10px] sm:text-[11px] font-semibold flex items-center gap-1",
                   (expenseSummary?.today?.change ?? 0) <= 0
@@ -814,7 +814,7 @@ export default function ExpensePageContent() {
                 <span>
                   {(expenseSummary?.today?.change ?? 0) >= 0 ? "↑" : "↓"}
                 </span>
-              </p>
+              </p> */}
             </div>
 
             {/* Sparkline Wave */}
@@ -863,7 +863,7 @@ export default function ExpensePageContent() {
                   ? `৳${toBnNum((expenseSummary?.thisMonth?.total ?? 0).toLocaleString())}.০০`
                   : `৳${(expenseSummary?.thisMonth?.total ?? 0).toLocaleString()}.00`}
               </p>
-              <p
+              {/* <p
                 className={cn(
                   "text-[10px] sm:text-[11px] font-semibold flex items-center gap-1",
                   (expenseSummary?.thisMonth?.change ?? 0) <= 0
@@ -879,7 +879,7 @@ export default function ExpensePageContent() {
                 <span>
                   {(expenseSummary?.thisMonth?.change ?? 0) >= 0 ? "↑" : "↓"}
                 </span>
-              </p>
+              </p> */}
             </div>
 
             {/* Sparkline Wave */}
@@ -1055,9 +1055,6 @@ export default function ExpensePageContent() {
               <div className="space-y-3">
                 {expenseCategories?.slice(0, 5).map((cat: any) => {
                   const Icon = getCategoryIcon(cat.icon || cat.name);
-                  const color = cat.color || "#14B8A6";
-                  const percentage = cat.percentage || 0;
-                  const amount = cat.amount || 0;
                   const nameBn = cat.nameBn || cat.name || "ব্যয়";
                   const nameEn = cat.name || "Expense";
                   return (
@@ -1066,7 +1063,7 @@ export default function ExpensePageContent() {
                       className="flex items-center justify-between gap-3 text-xs group"
                     >
                       {/* Left: Icon + Names */}
-                      <div className="flex items-center gap-2.5 w-28 shrink-0 min-w-0">
+                      <div className="flex items-center gap-2.5 flex-1 min-w-0">
                         <div
                           className={cn(
                             "p-1.5 rounded-lg border shrink-0 bg-indigo-500/15 text-indigo-400 border-indigo-500/20",
@@ -1081,50 +1078,24 @@ export default function ExpensePageContent() {
                         </div>
                       </div>
 
-                      {/* Center: Sleek Progress Bar */}
-                      <div className="flex-1 flex items-center gap-2">
-                        <div className="flex-1 h-1.5 bg-muted/40 rounded-full overflow-hidden">
-                          <div
-                            className="h-full rounded-full transition-all duration-500"
-                            style={{
-                              width: `${percentage}%`,
-                              backgroundColor: color,
-                            }}
-                          />
-                        </div>
-                        <span className="text-[11px] font-mono text-muted-foreground w-8 text-right shrink-0">
-                          {isBangla
-                            ? `${toBnNum(percentage)}%`
-                            : `${percentage}%`}
-                        </span>
-                      </div>
-
-                      {/* Right: Amount & Actions */}
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span className="font-mono font-bold text-foreground text-xs">
-                          {isBangla
-                            ? `৳${toBnNum((amount ?? 0).toLocaleString())}.০০`
-                            : `৳${(amount ?? 0).toLocaleString()}.00`}
-                        </span>
-
-                        <div className="flex items-center gap-0.5 opacity-60 group-hover:opacity-100 transition-opacity">
-                          <button
-                            type="button"
-                            onClick={() => handleOpenEditCategory(cat)}
-                            className="p-1 text-muted-foreground hover:text-foreground rounded transition-colors cursor-pointer"
-                            title={isBangla ? "সম্পাদনা" : "Edit"}
-                          >
-                            <Edit2 className="h-3 w-3" />
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => handlePromptDeleteCategory(cat)}
-                            className="p-1 text-muted-foreground hover:text-rose-400 rounded transition-colors cursor-pointer"
-                            title={isBangla ? "মুছে ফেলুন" : "Delete"}
-                          >
-                            <Trash2 className="h-3 w-3" />
-                          </button>
-                        </div>
+                      {/* Right: Actions */}
+                      <div className="flex items-center gap-0.5 opacity-60 group-hover:opacity-100 transition-opacity shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenEditCategory(cat)}
+                          className="p-1 text-muted-foreground hover:text-foreground rounded transition-colors cursor-pointer"
+                          title={isBangla ? "সম্পাদনা" : "Edit"}
+                        >
+                          <Edit2 className="h-3 w-3" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handlePromptDeleteCategory(cat)}
+                          className="p-1 text-muted-foreground hover:text-rose-400 rounded transition-colors cursor-pointer"
+                          title={isBangla ? "মুছে ফেলুন" : "Delete"}
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
                       </div>
                     </div>
                   );

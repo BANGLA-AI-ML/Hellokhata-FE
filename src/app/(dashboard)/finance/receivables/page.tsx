@@ -160,11 +160,6 @@ export default function FinanceReceivablesPage() {
     setIsCollectOpen(true);
   };
 
-  const handleOpenLedger = (id: string) => {
-    setSelectedCustId(id);
-    setIsLedgerOpen(true);
-  };
-
   const handleOpenReminder = (id: string) => {
     setSelectedCustId(id);
     setIsReminderOpen(true);
@@ -434,9 +429,11 @@ export default function FinanceReceivablesPage() {
               <table className="w-full text-left text-xs border-collapse">
                 <thead>
                   <tr className="bg-muted/40 border-b border-border/30 font-bold text-muted-foreground">
-                    <th className="p-3">{isBangla ? "গ্রাহক আইডি" : "ID"}</th>
                     <th className="p-3">
-                      {isBangla ? "ব্যবসার নাম" : "Customer Business"}
+                      {isBangla ? "পার্টির নাম" : "Party Name"}
+                    </th>
+                    <th className="p-3">
+                      {isBangla ? "পার্টির ধরন" : "Party Type"}
                     </th>
                     <th className="p-3">{isBangla ? "যোগাযোগ" : "Phone"}</th>
                     <th className="p-3">
@@ -492,20 +489,20 @@ export default function FinanceReceivablesPage() {
                       </td>
                     </tr>
                   ) : (
-                    filteredCustomers.map((cust: any) => {
+                    filteredCustomers.map((party: any) => {
                       const dueAmount =
-                        cust.currentBalance ?? cust.totalDue ?? 0;
+                        party.currentBalance ?? party.totalDue ?? 0;
                       const custStatus =
-                        cust.status ||
+                        party.status ||
                         (dueAmount > 150000
                           ? "critical"
                           : dueAmount > 80000
                             ? "warning"
                             : "normal");
                       const displayDate =
-                        cust.lastPaymentDate ||
-                        (cust.createdAt
-                          ? new Date(cust.createdAt).toLocaleDateString(
+                        party.lastPaymentDate ||
+                        (party.createdAt
+                          ? new Date(party.createdAt).toLocaleDateString(
                               isBangla ? "bn-BD" : "en-US",
                               {
                                 year: "numeric",
@@ -516,18 +513,17 @@ export default function FinanceReceivablesPage() {
                           : "—");
 
                       return (
-                        <tr key={cust.id} className="hover:bg-muted/5">
-                          <td
-                            className="p-3 font-mono text-muted-foreground text-[11px] truncate max-w-[120px]"
-                            title={cust.id}
-                          >
-                            {cust.id}
+                        <tr key={party.id} className="hover:bg-muted/5">
+                          <td className="p-3 font-bold text-foreground">
+                            {isBangla && party.nameBn
+                              ? party.nameBn
+                              : party.name}
                           </td>
                           <td className="p-3 font-bold text-foreground">
-                            {isBangla && cust.nameBn ? cust.nameBn : cust.name}
+                            {party.type}
                           </td>
                           <td className="p-3 font-mono text-muted-foreground">
-                            {cust.phone || "—"}
+                            {party.phone || "—"}
                           </td>
                           <td className="p-3 font-mono text-muted-foreground">
                             {displayDate}
@@ -561,7 +557,7 @@ export default function FinanceReceivablesPage() {
                               <Button
                                 size="sm"
                                 variant="outline"
-                                onClick={() => handleOpenCollect(cust.id)}
+                                onClick={() => handleOpenCollect(party.id)}
                                 disabled={dueAmount === 0}
                                 className="h-7 text-[10px] px-2 gap-1 border-emerald-500/20 hover:bg-emerald-500/10 text-emerald-600 dark:text-emerald-500"
                               >
@@ -572,17 +568,8 @@ export default function FinanceReceivablesPage() {
                               </Button>
                               <Button
                                 size="sm"
-                                variant="outline"
-                                onClick={() => handleOpenLedger(cust.id)}
-                                className="h-7 text-[10px] px-2 gap-1"
-                              >
-                                <FileText className="h-3 w-3" />
-                                <span>{isBangla ? "খতিয়ান" : "Ledger"}</span>
-                              </Button>
-                              <Button
-                                size="sm"
                                 variant="ghost"
-                                onClick={() => handleOpenReminder(cust.id)}
+                                onClick={() => handleOpenReminder(party.id)}
                                 disabled={dueAmount === 0}
                                 className="h-7 text-[10px] px-2 text-primary hover:bg-primary/10 gap-1"
                               >
@@ -667,13 +654,6 @@ export default function FinanceReceivablesPage() {
                             <span className="font-mono">
                               {cust.phone || "—"}
                             </span>
-                            <span className="text-muted-foreground/40">•</span>
-                            <span
-                              className="font-mono text-[10px] text-muted-foreground/80 truncate max-w-[110px]"
-                              title={cust.id}
-                            >
-                              {cust.id}
-                            </span>
                           </div>
                         </div>
                         <Badge
@@ -728,15 +708,6 @@ export default function FinanceReceivablesPage() {
                         >
                           <Coins className="h-3 w-3" />
                           <span>{isBangla ? "সংগ্রহ" : "Collect"}</span>
-                        </Button>
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={() => handleOpenLedger(cust.id)}
-                          className="h-7 text-[10px] px-2 gap-1"
-                        >
-                          <FileText className="h-3 w-3" />
-                          <span>{isBangla ? "খতিয়ান" : "Ledger"}</span>
                         </Button>
                         <Button
                           size="sm"

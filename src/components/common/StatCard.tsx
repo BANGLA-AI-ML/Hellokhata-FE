@@ -51,7 +51,7 @@ export function StatCard({
             {subtitle && (
               <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{subtitle}</p>
             )}
-            {trend && (
+            {/* {trend && (
               <div className="flex items-center gap-1 mt-2">
                 {trend.isPositive ? (
                   <TrendingUp className="h-4 w-4 text-emerald-500" />
@@ -73,7 +73,7 @@ export function StatCard({
                   vs last period
                 </span>
               </div>
-            )}
+            )} */}
           </div>
           {Icon && (
             <div
