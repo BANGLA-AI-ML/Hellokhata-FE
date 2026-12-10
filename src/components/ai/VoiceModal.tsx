@@ -1,7 +1,8 @@
 // Hello Khata OS - Voice AI Component
 // Voice-first experience with waveform animation and live transcription
 
-'use client';
+"use client";
+import { V2AssistantEntry } from "./V2AssistantEntry";
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -24,7 +25,7 @@ import {
   Sparkles,
   ArrowRight,
   AlertCircle,
-} from 'lucide-react';
+} from "lucide-react";
 
 interface VoiceModalProps {
   isOpen: boolean;
@@ -52,6 +53,11 @@ function stopMediaStream(stream: MediaStream | null) {
 }
 
 export function VoiceModal({ isOpen, onClose }: VoiceModalProps) {
+  if (process.env.NEXT_PUBLIC_AI_V2_ENABLED === "true")
+    return <V2AssistantEntry open={isOpen} onClose={onClose} />;
+  return <LegacyVoiceModal isOpen={isOpen} onClose={onClose} />;
+}
+function LegacyVoiceModal({ isOpen, onClose }: VoiceModalProps) {
   const { isBangla } = useAppTranslation();
   const [isListening, setIsListening] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -104,6 +110,7 @@ export function VoiceModal({ isOpen, onClose }: VoiceModalProps) {
     captureSessionRef.current = sessionId;
     captureActiveRef.current = true;
     setIsListening(true);
+
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
@@ -294,7 +301,7 @@ export function VoiceModal({ isOpen, onClose }: VoiceModalProps) {
                 <Mic className="h-4 w-4 text-primary" />
               </div>
               <span className="font-semibold text-foreground">
-                {isBangla ? 'ভয়েস AI' : 'Voice AI'}
+                {isBangla ? "ভয়েস AI" : "Voice AI"}
               </span>
             </div>
             <Button variant="ghost" size="icon-sm" onClick={handleClose}>
@@ -322,16 +329,16 @@ export function VoiceModal({ isOpen, onClose }: VoiceModalProps) {
                     />
                   </>
                 )}
-                
+
                 {/* Mic button */}
                 <motion.button
                   onClick={isListening ? stopListening : startListening}
                   disabled={isProcessing}
                   className={cn(
-                    'relative h-20 w-20 rounded-full flex items-center justify-center transition-colors',
-                    isListening 
-                      ? 'bg-primary text-primary-foreground' 
-                      : 'bg-muted hover:bg-muted/80 text-foreground'
+                    "relative h-20 w-20 rounded-full flex items-center justify-center transition-colors",
+                    isListening
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-muted hover:bg-muted/80 text-foreground",
                   )}
                   whileTap={{ scale: 0.95 }}
                 >
@@ -358,7 +365,7 @@ export function VoiceModal({ isOpen, onClose }: VoiceModalProps) {
                         duration: 0.5,
                         repeat: Infinity,
                         delay: i * 0.05,
-                        ease: 'easeInOut',
+                        ease: "easeInOut",
                       }}
                     />
                   ))}
@@ -391,7 +398,7 @@ export function VoiceModal({ isOpen, onClose }: VoiceModalProps) {
                 <AlertCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
                 <div>
                   <p className="text-sm text-destructive font-medium">
-                    {isBangla ? 'ত্রুটি' : 'Error'}
+                    {isBangla ? "ত্রুটি" : "Error"}
                   </p>
                   <p className="text-sm text-muted-foreground mt-1">
                     {error === 'not-allowed' 
@@ -423,9 +430,11 @@ export function VoiceModal({ isOpen, onClose }: VoiceModalProps) {
                 {/* Query */}
                 <div className="p-3 bg-muted/50 rounded-xl">
                   <p className="text-xs text-muted-foreground uppercase tracking-wider mb-1">
-                    {isBangla ? 'আপনার প্রশ্ন' : 'Your Query'}
+                    {isBangla ? "আপনার প্রশ্ন" : "Your Query"}
                   </p>
-                  <p className="text-sm font-medium text-foreground">{result.query}</p>
+                  <p className="text-sm font-medium text-foreground">
+                    {result.query}
+                  </p>
                 </div>
 
                 {/* Answer */}
@@ -441,7 +450,7 @@ export function VoiceModal({ isOpen, onClose }: VoiceModalProps) {
                       <button
                         onClick={handleCopy}
                         className="p-1.5 rounded-lg hover:bg-primary/10 transition-colors"
-                        title={isBangla ? 'কপি করুন' : 'Copy'}
+                        title={isBangla ? "কপি করুন" : "Copy"}
                       >
                         {copied ? (
                           <Check className="h-4 w-4 text-primary" />
@@ -452,7 +461,9 @@ export function VoiceModal({ isOpen, onClose }: VoiceModalProps) {
                       <button
                         onClick={handleReset}
                         className="p-1.5 rounded-lg hover:bg-primary/10 transition-colors"
-                        title={isBangla ? 'নতুন প্রশ্ন করুন' : 'Ask new question'}
+                        title={
+                          isBangla ? "নতুন প্রশ্ন করুন" : "Ask new question"
+                        }
                       >
                         <RefreshCw className="h-4 w-4 text-muted-foreground" />
                       </button>
@@ -470,7 +481,10 @@ export function VoiceModal({ isOpen, onClose }: VoiceModalProps) {
                       <thead className="bg-muted/50">
                         <tr>
                           {result.data.headers.map((header, i) => (
-                            <th key={i} className="px-3 py-2 text-left text-xs font-medium text-muted-foreground">
+                            <th
+                              key={i}
+                              className="px-3 py-2 text-left text-xs font-medium text-muted-foreground"
+                            >
                               {header}
                             </th>
                           ))}
@@ -517,9 +531,9 @@ export function VoiceButton({ onClick }: { onClick: () => void }) {
     <motion.button
       onClick={onClick}
       className={cn(
-        'relative h-10 w-10 rounded-xl flex items-center justify-center',
-        'bg-gradient-to-br from-primary to-primary/80 text-primary-foreground',
-        'hover:opacity-90 transition-opacity shadow-lg'
+        "relative h-10 w-10 rounded-xl flex items-center justify-center",
+        "bg-gradient-to-br from-primary to-primary/80 text-primary-foreground",
+        "hover:opacity-90 transition-opacity shadow-lg",
       )}
       whileHover={{ scale: 1.05 }}
       whileTap={{ scale: 0.95 }}

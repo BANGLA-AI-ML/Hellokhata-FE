@@ -1,6 +1,6 @@
 // Hello Khata - Root Layout
 // হ্যালো খাতা - রুট লেআউট
-
+// "use client";
 import type { Metadata, Viewport } from "next";
 import { Noto_Sans_Bengali, Inter } from "next/font/google";
 import "./globals.css";
@@ -56,7 +56,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="bn" className="dark" suppressHydrationWarning>
+    <html lang="bn" suppressHydrationWarning>
       <body
         className={`${notoSansBengali.variable} ${inter.variable} font-sans antialiased bg-background text-foreground`}
       >

@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { Download, Printer, Receipt, Loader2 } from "lucide-react";
+import { Download, Printer, Receipt, Loader2, Check } from "lucide-react";
 
 /**
  * Triggers the native browser print / save-as-PDF engine using an isolated iframe
@@ -112,8 +112,7 @@ export function useInvoiceActions(data?: InvoiceData) {
     if (!invoiceRef.current) return;
     setIsDownloading(true);
     try {
-      // Use real vector print-to-PDF with exact CSS and zero snapshot blur
-      printInvoiceReal(
+      await downloadInvoiceAsPdf(
         invoiceRef.current,
         data?.invoiceNumber || "Invoice",
         data?.paperSize || "A4",
@@ -165,11 +164,12 @@ export function InvoiceOffscreen({
       style={{
         position: "fixed",
         top: 0,
-        left: 0,
+        left: "-9999px",
         width: data.printerType === "thermal" ? "320px" : "600px",
         pointerEvents: "none",
-        opacity: 0,
-        zIndex: -100,
+        opacity: 1,
+        visibility: "visible",
+        zIndex: -9999,
         backgroundColor: "#ffffff",
       }}
     >
@@ -183,6 +183,8 @@ interface InvoicePreviewDialogProps {
   onOpenChange: (open: boolean) => void;
   data: InvoiceData;
   isBangla?: boolean;
+  onDone?: () => void;
+  doneText?: string;
 }
 
 /**
@@ -193,13 +195,17 @@ export function InvoicePreviewDialog({
   onOpenChange,
   data,
   isBangla = true,
+  onDone,
+  doneText,
 }: InvoicePreviewDialogProps) {
   const { invoiceRef, isDownloading, handleDownloadPdf, handlePrint } =
     useInvoiceActions(data);
 
+  if (!data) return null;
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto p-6 bg-background text-foreground">
+      <DialogContent className="max-w-3xl max-h-[95vh] overflow-y-auto p-6 bg-background text-foreground">
         <DialogHeader className="flex flex-row items-center justify-between pb-3 border-b border-border">
           <DialogTitle className="text-base font-bold flex items-center gap-2">
             <Receipt className="h-5 w-5 text-primary" />
@@ -211,24 +217,43 @@ export function InvoicePreviewDialog({
           <InvoiceTemplate ref={invoiceRef} data={data} isBangla={isBangla} />
         </div>
 
-        <div className="flex justify-end gap-2.5 pt-3 border-t border-border">
-          <Button
-            variant="outline"
-            onClick={handleDownloadPdf}
-            disabled={isDownloading}
-            className="gap-1.5 cursor-pointer"
-          >
-            {isDownloading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Download className="h-4 w-4" />
-            )}
-            {isBangla ? "PDF ডাউনলোড" : "Download PDF"}
-          </Button>
-          <Button onClick={handlePrint} className="gap-1.5 cursor-pointer">
-            <Printer className="h-4 w-4" />
-            {isBangla ? "প্রিন্ট করুন" : "Print"}
-          </Button>
+        <div className="flex flex-wrap items-center justify-between gap-2.5 pt-3 border-t border-border">
+          {onDone ? (
+            <Button
+              variant="default"
+              onClick={onDone}
+              className="gap-1.5 cursor-pointer"
+            >
+              <Check className="h-4 w-4" />
+              {doneText || (isBangla ? "বিক্রয় তালিকায় যান" : "Go to Sales")}
+            </Button>
+          ) : (
+            <div />
+          )}
+
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              onClick={handleDownloadPdf}
+              disabled={isDownloading}
+              className="gap-1.5 cursor-pointer"
+            >
+              {isDownloading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="h-4 w-4" />
+              )}
+              {isBangla ? "PDF ডাউনলোড" : "Download PDF"}
+            </Button>
+            <Button
+              onClick={handlePrint}
+              variant={onDone ? "outline" : "default"}
+              className="gap-1.5 cursor-pointer"
+            >
+              <Printer className="h-4 w-4" />
+              {isBangla ? "প্রিন্ট করুন" : "Print"}
+            </Button>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

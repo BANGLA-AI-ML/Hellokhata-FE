@@ -4,16 +4,25 @@ const nextConfig: NextConfig = {
   output: "standalone",
   /* config options here */
   typescript: {
-    ignoreBuildErrors: true,
+    ignoreBuildErrors: false,
   },
   reactStrictMode: false,
-  // Allow cross-origin requests from preview environment
-  allowedDevOrigins: [
-    '.space.z.ai',
-    'space.z.ai',
-    'localhost',
-    '.z.ai',
-  ],
+  images: {
+    remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'images.hellokhata.com',
+        port: '',
+        pathname: '/**',
+      },
+      {
+        protocol: 'https',
+        hostname: 'voiceerp.mapleitfirm.com',
+        port: '',
+        pathname: '/**',
+      },
+    ],
+  },
 };
 
 export default nextConfig;

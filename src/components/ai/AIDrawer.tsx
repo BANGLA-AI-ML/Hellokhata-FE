@@ -2,6 +2,7 @@
 // Dynamic data with real LLM chat and working actions
 
 'use client';
+import { V2AssistantEntry } from "./V2AssistantEntry";
 
 import { useState, useEffect, useRef, useSyncExternalStore, useCallback } from 'react';
 import { createPortal } from 'react-dom';
@@ -131,11 +132,11 @@ export function AILauncherButton() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'center',
-          background: 'linear-gradient(135deg, #4F5BFF, #6366F1)',
+          background: 'linear-gradient(135deg, #0E5B43, #052B20)',
           color: 'white',
-          border: '1px solid rgba(79, 91, 255, 0.3)',
+          border: '1px solid rgba(14, 91, 67, 0.3)',
           boxShadow: hover
-            ? '0 0 24px rgba(79, 91, 255, 0.5)'
+            ? '0 0 24px rgba(14, 91, 67, 0.5)'
             : '0 4px 12px rgba(0, 0, 0, 0.3)',
           cursor: 'pointer',
           outline: 'none',
@@ -150,7 +151,7 @@ export function AILauncherButton() {
             position: 'absolute',
             inset: 0,
             borderRadius: '12px',
-            background: 'rgba(79, 91, 255, 0.2)',
+            background: 'rgba(14, 91, 67, 0.2)',
             animation: 'aiButtonPulse 2s ease-out infinite',
             pointerEvents: 'none',
           }}
@@ -201,6 +202,12 @@ export function AILauncherButton() {
 
 // AI Drawer Component
 export function AIDrawer() {
+  const { aiDrawerCollapsed, toggleAiDrawer } = useUiStore();
+  if (process.env.NEXT_PUBLIC_AI_V2_ENABLED === "true")
+    return <V2AssistantEntry open={!aiDrawerCollapsed} onClose={toggleAiDrawer} />;
+  return <LegacyAIDrawer />;
+}
+function LegacyAIDrawer() {
   const { isBangla } = useAppTranslation();
   const { aiDrawerCollapsed: isCollapsed, toggleAiDrawer: onToggle } = useUiStore();
   const { business } = useSessionStore();

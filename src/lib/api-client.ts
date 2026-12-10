@@ -4,10 +4,11 @@
 import { useSessionStore } from '@/stores/sessionStore';
 import { useUiStore } from '@/stores/uiStore';
 import { useBranchStore } from '@/stores/branchStore';
+import { WEB_API_BASE_URL } from './api-url';
 import type { ApiResponse, ApiError } from '@/types';
 
-// Base URL from environment
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || '/api';
+// Base URL from shared environment configuration
+const BASE_URL = WEB_API_BASE_URL;
 
 
 // Request options type
