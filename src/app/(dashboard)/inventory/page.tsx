@@ -45,14 +45,13 @@ import { useAppTranslation } from "@/hooks/useAppTranslation";
 import { cn } from "@/lib/utils";
 // import type { Item } from '@/types';
 import { toast } from "sonner";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { BatchesModal } from "@/components/inventory/BatchesModal";
 import { useRouter } from "next/navigation";
 import {
   useBulkUploadItems,
   useDeleteItem,
   useExportItems,
-  useGetItems,
   useGetItemsStatus,
 } from "@/hooks/api/useItems";
 
@@ -66,7 +65,7 @@ import { useGetItemsCategories } from "@/hooks/api/useItemCategories";
 import { PageHeader, FallbackImage } from "@/components/common";
 import ImportItemsModal from "@/components/common/ImportItemsModal";
 import ExportItemsModal from "@/components/common/ExportItemsModal";
-import { bulkUploadItems } from "@/services/item.services";
+import { bulkUploadItems, getItems } from "@/services/item.services";
 
 export default function InventoryPage() {
   const { t, isBangla } = useAppTranslation();
@@ -84,12 +83,7 @@ export default function InventoryPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
 
-  // call api hooks
-  const {
-    data: products,
-    isLoading: itemsLoading,
-    refetch,
-  } = useGetItems({
+  const filters = {
     search: searchTerm || undefined,
     categoryId: categoryFilter !== "all" ? categoryFilter : undefined,
     lowStock: stockFilter === "low" ? true : false,
@@ -98,7 +92,18 @@ export default function InventoryPage() {
     sortBy: sortBy,
     page: currentPage,
     limit: pageSize,
+  };
+  // Keep list metadata here; summary counts describe the entire inventory.
+  const {
+    data: itemsResponse,
+    isLoading: itemsLoading,
+    refetch,
+  } = useQuery({
+    queryKey: ["items", filters],
+    queryFn: () => getItems(filters),
+    placeholderData: (previousData) => previousData,
   });
+  const products = itemsResponse?.data;
 
   const { data: categories } = useGetItemsCategories();
   const { data: statusData, isLoading: statusLoading } = useGetItemsStatus();
@@ -221,7 +226,7 @@ Aroma Beauty Soap 100g,SOAP-ARM-100G,8.90123E+11,Personal Care,pcs,45,60,52,200,
   const totalStock = statusData?.data?.totalStock ?? 0;
   const stockValue = statusData?.data?.stockValue ?? 0;
   const lowStockCount = statusData?.data?.lowStock ?? 0;
-  const totalPages = Math.ceil(totalItems / pageSize) || 1;
+  const totalPages = itemsResponse?.meta?.totalPages || 1;
 
   return (
     <>
@@ -364,12 +369,18 @@ Aroma Beauty Soap 100g,SOAP-ARM-100G,8.90123E+11,Personal Care,pcs,45,60,52,200,
                     : "Search by name, SKU or barcode..."
                 }
                 value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
+                onChange={(e) => {
+                  setSearchTerm(e.target.value);
+                  setCurrentPage(1);
+                }}
                 className="pl-10 h-10 rounded-xl bg-background/80 hover:bg-background border-border/60 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all text-xs sm:text-sm placeholder:text-muted-foreground/60"
               />
             </div>
             <div className="grid grid-cols-3 md:flex md:flex-row gap-1.5 sm:gap-2.5 md:gap-3">
-              <Select value={categoryFilter} onValueChange={setCategoryFilter}>
+              <Select value={categoryFilter} onValueChange={(value) => {
+                setCategoryFilter(value);
+                setCurrentPage(1);
+              }}>
                 <SelectTrigger className="w-full md:w-[180px] h-9 md:h-10 px-2 sm:px-3 rounded-xl bg-background/80 hover:bg-background border-border/60 focus:ring-2 focus:ring-primary/20 transition-all text-[11px] sm:text-xs md:text-sm truncate">
                   <SelectValue
                     placeholder={isBangla ? "ক্যাটাগরি" : "Category"}
@@ -386,7 +397,10 @@ Aroma Beauty Soap 100g,SOAP-ARM-100G,8.90123E+11,Personal Care,pcs,45,60,52,200,
                   ))}
                 </SelectContent>
               </Select>
-              <Select value={stockFilter} onValueChange={setStockFilter}>
+              <Select value={stockFilter} onValueChange={(value) => {
+                setStockFilter(value);
+                setCurrentPage(1);
+              }}>
                 <SelectTrigger className="w-full md:w-[150px] h-9 md:h-10 px-2 sm:px-3 rounded-xl bg-background/80 hover:bg-background border-border/60 focus:ring-2 focus:ring-primary/20 transition-all text-[11px] sm:text-xs md:text-sm truncate">
                   <SelectValue placeholder={isBangla ? "স্টক" : "Stock"} />
                 </SelectTrigger>
@@ -405,7 +419,10 @@ Aroma Beauty Soap 100g,SOAP-ARM-100G,8.90123E+11,Personal Care,pcs,45,60,52,200,
               </Select>
 
               {/* Sort */}
-              <Select value={sortBy} onValueChange={setSortBy}>
+              <Select value={sortBy} onValueChange={(value) => {
+                setSortBy(value);
+                setCurrentPage(1);
+              }}>
                 <SelectTrigger className="w-full md:w-[170px] h-9 md:h-10 px-2 sm:px-3 rounded-xl bg-background/80 hover:bg-background border-border/60 focus:ring-2 focus:ring-primary/20 transition-all text-[11px] sm:text-xs md:text-sm truncate">
                   <ArrowUpDown className="h-3 w-3 mr-1 text-muted-foreground shrink-0 hidden sm:inline-block" />
                   <SelectValue placeholder={isBangla ? "সাজান" : "Sort by"} />

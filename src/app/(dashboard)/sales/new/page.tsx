@@ -337,7 +337,7 @@ function NewSaleContent() {
       id: pm.id,
       name: pm.name || pm.bankName || pm.provider || "",
       balance: pm.currentBalance || pm.openingBalance || 0,
-      type: pm.type,
+      type: pm.type === "wallet" ? "mobile_banking" : pm.type,
     }));
   }, [paymentMethods]);
 
@@ -651,6 +651,9 @@ function NewSaleContent() {
           return {
             ...p,
             [field]: value,
+            ...(field === "method" && p.method !== value
+              ? { accountId: "" }
+              : {}),
           };
         }
         return p;
@@ -1297,6 +1300,14 @@ function NewSaleContent() {
     }
 
     const paymentList = payments.filter((p) => p.amount > 0);
+    if (paymentList.some((p) => p.method !== "cash" && !p.accountId)) {
+      toast.error(
+        isBangla
+          ? "ব্যাংক বা মোবাইল ব্যাংকিং অ্যাকাউন্ট নির্বাচন করুন"
+          : "Select an account for each bank or mobile banking payment",
+      );
+      return;
+    }
     const effectivePayments =
       paymentList.length > 0
         ? paymentList.map((p) => ({

@@ -83,7 +83,15 @@ export default function SalesPage() {
             titleBn="আজকের বিক্রি"
             value={todaysSales}
             prefix="৳"
-            trend={{ value: 12.5, isPositive: true }}
+            trend={
+              typeof salesSummary?.today?.change === "number" &&
+              salesSummary.today.change !== 0
+                ? {
+                    value: salesSummary.today.change,
+                    isPositive: salesSummary.today.change > 0,
+                  }
+                : undefined
+            }
             icon={<TrendingUp className="h-5 w-5" />}
             iconColor="emerald"
             isBangla={isBangla}
@@ -93,7 +101,15 @@ export default function SalesPage() {
             titleBn="এই মাসে"
             value={thisMonthsSales}
             prefix="৳"
-            trend={{ value: 8.2, isPositive: true }}
+            trend={
+              typeof salesSummary?.thisMonth?.change === "number" &&
+              salesSummary.thisMonth.change !== 0
+                ? {
+                    value: salesSummary.thisMonth.change,
+                    isPositive: salesSummary.thisMonth.change > 0,
+                  }
+                : undefined
+            }
             icon={<BarChart3 className="h-5 w-5" />}
             iconColor="indigo"
             isBangla={isBangla}
@@ -102,7 +118,6 @@ export default function SalesPage() {
             title="Invoices"
             titleBn="ইনভয়েস"
             value={invoices}
-            trend={{ value: 5, isPositive: true }}
             icon={<FileText className="h-5 w-5" />}
             iconColor="warning"
             isBangla={isBangla}

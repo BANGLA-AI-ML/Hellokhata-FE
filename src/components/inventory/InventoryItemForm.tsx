@@ -35,7 +35,7 @@ import { cn } from "@/lib/utils";
 import { useUiStore } from "@/stores/uiStore";
 import { PageHeader } from "@/components/common";
 import { useUploadImage } from "@/hooks/api/useUpload";
-import { ERP_API_ORIGIN } from "@/lib/api-url";
+import { WEB_API_ORIGIN } from "@/lib/api-url";
 import { useAppTranslation } from "@/hooks/useAppTranslation";
 import { AddCategoryModal } from "./AddCategoryModal";
 import { AddUnitModal } from "./AddUnitModal";
@@ -162,7 +162,7 @@ export function InventoryItemForm({
           (typeof res?.data === "string" ? res.data : "");
 
         if (uploadedUrl) {
-          setImageUrl(`${ERP_API_ORIGIN}${uploadedUrl}`);
+          setImageUrl(`${WEB_API_ORIGIN}${uploadedUrl}`);
           toast.success(res?.message || (isBangla ? "ছবি আপলোড হয়েছে" : "Image uploaded successfully"));
         } else {
           toast.error(res?.message || (isBangla ? "ছবির লিঙ্ক পাওয়া যায়নি" : "Failed to get uploaded image link"));
@@ -303,6 +303,10 @@ export function InventoryItemForm({
 
     if (!unitId.trim()) {
       newErrors.unitId = isBangla ? "পরিমাপ একক আবশ্যক" : "Unit Measure is required";
+    }
+
+    if (!categoryId.trim()) {
+      newErrors.categoryId = isBangla ? "ক্যাটাগরি আবশ্যক" : "Category is required";
     }
 
     if (costPrice === "") {
@@ -580,7 +584,7 @@ export function InventoryItemForm({
                   <div>
                     <div className="flex justify-between items-center mb-1">
                       <label className="text-xs font-medium text-foreground">
-                        {isBangla ? "ক্যাটাগরি" : "Category"}
+                        {isBangla ? "ক্যাটাগরি" : "Category"} *
                       </label>
                       <button
                         type="button"
@@ -602,6 +606,9 @@ export function InventoryItemForm({
                         </option>
                       ))}
                     </select>
+                    {errors.categoryId && (
+                      <p className="text-xs text-destructive mt-1">{errors.categoryId}</p>
+                    )}
                   </div>
 
                   <div>

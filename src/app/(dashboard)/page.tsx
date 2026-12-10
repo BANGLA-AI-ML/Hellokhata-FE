@@ -56,10 +56,7 @@ import { useBranchStore } from "@/stores/branchStore";
 import { cn } from "@/lib/utils";
 import { useDashboardStats } from "@/hooks/api/useDashboard";
 import { useGetWhatDroveSales } from "@/hooks/api/useReports";
-import {
-  useExpenseSummary,
-  useGetExpenseCategories,
-} from "@/hooks/api/useExpense";
+import { useExpenseSummary } from "@/hooks/api/useExpense";
 import { useGetItems } from "@/hooks/api/useItems";
 
 const STATIC_BRANCHES = [
@@ -331,52 +328,50 @@ export default function DashboardPage() {
     useGetWhatDroveSales({ driver: "categories" });
   const { data: whatDroveSales2, isLoading: isLoadingTopSelling } =
     useGetWhatDroveSales({ driver: "products" });
-  const {
-    data: expenseCategories = [],
-    isLoading: isLoadingExpenseCategories,
-  } = useGetExpenseCategories();
-  const { data: expenseSummary } = useExpenseSummary();
+  const { data: expenseSummary, isLoading: isLoadingExpenseSummary } =
+    useExpenseSummary();
   const { data: items = [], isLoading: isLoadingItems } = useGetItems();
   const { revenue, sales } = dashboardStats;
   const salesCategories: any[] = whatDroveSales1?.categories?.data || [];
   const topSelling: any[] = whatDroveSales2?.products?.data || [];
-  const toalExpense = expenseSummary?.alltime?.total || 0;
+  const totalExpense = expenseSummary?.allTime?.total ?? 0;
+  const monthlyExpense = Number(expenseSummary?.thisMonth?.total ?? 0);
 
   // Prepared Expense Breakdown Data
   const expenseBreakdown = useMemo(() => {
-    if (
-      !expenseCategories ||
-      !Array.isArray(expenseCategories) ||
-      expenseCategories.length === 0
-    ) {
-      return [];
+    const categories: {
+      id?: string;
+      name?: string;
+      nameBn?: string;
+      total: number;
+      color?: string;
+    }[] = expenseSummary?.topCategories ?? [];
+    if (monthlyExpense <= 0) return [];
+
+    const amounts = categories
+      .map((cat) => ({ ...cat, total: Number(cat.total) }))
+      .filter((cat) => cat.total > 0);
+    const otherTotal =
+      monthlyExpense - amounts.reduce((sum, cat) => sum + cat.total, 0);
+    if (otherTotal > 0) {
+      amounts.push({
+        id: "other",
+        name: "Other",
+        nameBn: "অন্যান্য",
+        total: otherTotal,
+      });
     }
-    const hasAmounts = expenseCategories.some(
-      (cat: any) => Number(cat.total ?? cat.amount ?? cat.value ?? 0) > 0,
-    );
-    const totalVal = Number(revenue?.totalExpenses || 0);
 
-    return expenseCategories.map((cat: any, index: number) => {
-      const rawVal = Number(cat.total ?? cat.amount ?? cat.value ?? 0);
-      const val = hasAmounts ? rawVal : 1;
-      const percentage =
-        hasAmounts && totalVal > 0
-          ? Math.round((rawVal / totalVal) * 100)
-          : Math.round(100 / expenseCategories.length);
-      const amountStr = hasAmounts && rawVal > 0 ? formatCurrency(rawVal) : "";
-
-      return {
-        id: cat.id || `exp-cat-${index}`,
-        name: cat.name || "Expense",
-        nameBn: cat.nameBn || cat.name || "ব্যয়",
-        value: val,
-        percentage,
-        amount: amountStr,
-        color: cat.color || CATEGORY_COLORS[index % CATEGORY_COLORS.length],
-        icon: cat.icon,
-      };
-    });
-  }, [expenseCategories, revenue?.totalExpenses, formatCurrency]);
+    return amounts.map((cat, index) => ({
+      id: cat.id || `exp-cat-${index}`,
+      name: cat.name || "Expense",
+      nameBn: cat.nameBn || cat.name || "ব্যয়",
+      value: cat.total,
+      percentage: Math.round((cat.total / monthlyExpense) * 100),
+      amount: formatCurrency(cat.total),
+      color: cat.color || CATEGORY_COLORS[index % CATEGORY_COLORS.length],
+    }));
+  }, [expenseSummary?.topCategories, monthlyExpense, formatCurrency]);
 
   // Prepared Category Data for Chart
   const categoryChartData = useMemo(() => {
@@ -686,7 +681,7 @@ export default function DashboardPage() {
 
           <div className="flex items-end justify-between gap-1 mt-2 sm:mt-3">
             <h3 className="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-foreground font-mono truncate leading-none">
-              {formatCurrency(toalExpense || 0)}
+              {formatCurrency(totalExpense || 0)}
             </h3>
             <MiniSparkline
               data={[70, 65, 55, 60, 50, 48, 42]}
@@ -1303,7 +1298,7 @@ export default function DashboardPage() {
 
             {/* Expense Donut Chart */}
             <div className="h-36 w-full relative flex items-center justify-center my-1">
-              {isLoadingExpenseCategories ? (
+              {isLoadingExpenseSummary ? (
                 <div className="w-full h-full flex items-center justify-center">
                   <div className="w-7 h-7 rounded-full border-2 border-rose-500 border-t-transparent animate-spin" />
                 </div>
@@ -1312,8 +1307,8 @@ export default function DashboardPage() {
                   <Receipt className="w-8 h-8 text-muted-foreground/30 mb-1" />
                   <p className="text-xs text-muted-foreground">
                     {isBangla
-                      ? "কোনো ব্যয়ের ক্যাটাগরি নেই"
-                      : "No expense categories"}
+                      ? "এই মাসে কোনো ব্যয় নেই"
+                      : "No expenses this month"}
                   </p>
                 </div>
               ) : (
@@ -1355,10 +1350,10 @@ export default function DashboardPage() {
                   {/* Center Text Overlay */}
                   <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
                     <span className="text-base font-bold text-foreground font-mono leading-tight">
-                      {formatCurrency(toalExpense || 0)}
+                      {formatCurrency(monthlyExpense)}
                     </span>
                     <span className="text-[9px] text-muted-foreground font-medium">
-                      {isBangla ? "মোট ব্যয়" : "Total Expense"}
+                      {isBangla ? "এই মাসের ব্যয়" : "This Month’s Expense"}
                     </span>
                   </div>
                 </>

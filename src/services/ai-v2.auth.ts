@@ -1,4 +1,4 @@
-import { ERP_API_ORIGIN } from "../lib/api-url";
+import { WEB_API_ORIGIN } from "../lib/api-url";
 
 let refreshInFlight: Promise<boolean> | undefined;
 
@@ -18,7 +18,7 @@ export async function fetchWithSessionRefresh(
   if (response.status !== 401 || init.signal?.aborted) return response;
 
   if (!refreshInFlight) {
-    refreshInFlight = fetcher(ERP_API_ORIGIN + "/api/auth/refresh", {
+    refreshInFlight = fetcher(WEB_API_ORIGIN + "/api/auth/refresh", {
       method: "POST",
       credentials: "include",
       redirect: "error",

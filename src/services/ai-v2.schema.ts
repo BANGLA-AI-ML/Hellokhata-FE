@@ -1,5 +1,5 @@
 import type { ToolSchema } from "../types/ai-integration/generic-tool.contract";
-import { ERP_API_BASE_URL } from "../lib/api-url";
+import { WEB_API_BASE_URL } from "../lib/api-url";
 import { useSessionStore } from "../stores/sessionStore";
 import { useBranchStore } from "../stores/branchStore";
 import { compileBrowserContract } from "./ai-v2.browser";
@@ -12,7 +12,7 @@ export async function getReviewSchema(
   const token = useSessionStore.getState().token,
     branch = useBranchStore.getState().currentBranchId;
   const response = await fetchWithSessionRefresh(
-    ERP_API_BASE_URL.replace(/\/$/, "") +
+    WEB_API_BASE_URL.replace(/\/$/, "") +
       "/ai/v2/tools/" +
       encodeURIComponent(name) +
       "/schema",

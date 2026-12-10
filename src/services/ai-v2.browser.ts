@@ -3,7 +3,7 @@ import Ajv from "ajv";
 import type { SchemaCompiler } from "../types/ai-integration/generic-tool.contract";
 import { useSessionStore } from "../stores/sessionStore";
 import { useBranchStore } from "../stores/branchStore";
-import { ERP_API_BASE_URL } from "../lib/api-url";
+import { WEB_API_BASE_URL } from "../lib/api-url";
 import { fetchWithSessionRefresh } from "./ai-v2.auth";
 
 const validator = new Ajv({
@@ -43,7 +43,7 @@ export async function transcribeRecordedAudio(
   body.append("file", new File([audio], "recording." + suffix, { type: mime }));
   body.append("language", "bn-BD");
   const response = await fetchWithSessionRefresh(
-    ERP_API_BASE_URL.replace(/\/$/, "") + "/ai/speech-to-text",
+    WEB_API_BASE_URL.replace(/\/$/, "") + "/ai/speech-to-text",
     {
       method: "POST",
       headers: {
