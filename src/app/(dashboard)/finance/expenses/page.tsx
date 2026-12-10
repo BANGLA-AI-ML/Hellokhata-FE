@@ -653,9 +653,9 @@ export default function ExpensePageContent() {
               : "Track, manage and analyze your business expenses"
           }
           showBack
-          actions={
+          /* actions={
             <div className="hidden md:flex items-center flex-wrap gap-2.5">
-              {/* Date Range Picker Dropdown */}
+              // Date Range Picker Dropdown
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button className="h-9 px-3.5 rounded-xl border border-border/80 bg-card/60 hover:bg-card text-xs font-medium text-muted-foreground hover:text-foreground flex items-center gap-2 transition-colors cursor-pointer shadow-2xs">
@@ -711,7 +711,7 @@ export default function ExpensePageContent() {
                 </DropdownMenuContent>
               </DropdownMenu>
 
-              {/* Export Report Button */}
+              // Export Report Button
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button className="h-9 px-3.5 rounded-xl border border-border/80 bg-card/60 hover:bg-card text-xs font-medium text-muted-foreground hover:text-foreground flex items-center gap-2 transition-colors cursor-pointer shadow-2xs">
@@ -760,7 +760,7 @@ export default function ExpensePageContent() {
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
-          }
+          } */
         />
 
         {/* =========================================================================

@@ -319,10 +319,11 @@ export default function DashboardPage() {
   const branches = STATIC_BRANCHES;
 
   // api data
-  const {
-    data: { totalExpense, totalProfit, totalRevenue, totalSales },
-    isLoading: isLoadingDashboardStats,
-  } = useDashboardStats();
+  const { data, isLoading: isLoadingDashboardStats } = useDashboardStats();
+  const totalExpense = data?.totalExpense || 0;
+  const totalProfit = data?.totalProfit || 0;
+  const totalRevenue = data?.totalRevenue || 0;
+  const totalSales = data?.totalSales || 0;
 
   const { data: whatDroveSales1, isLoading: isLoadingCategories } =
     useGetWhatDroveSales({ driver: "categories" });
