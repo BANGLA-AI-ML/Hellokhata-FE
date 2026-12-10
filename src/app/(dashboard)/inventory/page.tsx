@@ -670,7 +670,7 @@ const ItemRow = memo(function ItemRow({
 
   // Metadata Resolution
   const minStock = item.minStock ?? 10;
-  const unit = item.unit || "pcs";
+  const unit = item.unitSymbol || "";
 
   // Stock Status Calculation
   const getStockStatus = () => {

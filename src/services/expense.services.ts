@@ -68,3 +68,8 @@ export const getExpenseById = async (expenseId: string) => {
     return res.data;
 }
 
+
+export const getExpenseBreakDown = async () =>{
+    const res = await client.get('/api/expenses/breakdown');
+    return res.data;
+}

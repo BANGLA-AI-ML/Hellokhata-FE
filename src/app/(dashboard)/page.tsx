@@ -58,6 +58,7 @@ import { useDashboardStats } from "@/hooks/api/useDashboard";
 import { useGetWhatDroveSales } from "@/hooks/api/useReports";
 import {
   useExpenseSummary,
+  useGetExpenseBreakDown,
   useGetExpenseCategories,
 } from "@/hooks/api/useExpense";
 import { useGetItems } from "@/hooks/api/useItems";
@@ -314,69 +315,48 @@ export default function DashboardPage() {
   const router = useRouter();
   const { formatCurrency, formatNumber } = useCurrency();
   const { t, isBangla } = useAppTranslation();
-  const {
-    currentBranchId,
-    setCurrentBranch,
-    viewAllBranches,
-    setViewAllBranches,
-  } = useBranchStore();
+  const { currentBranchId } = useBranchStore();
   const branches = STATIC_BRANCHES;
 
   // api data
-  const {
-    data: dashboardStats = { inventory: 0, purchases: 0, revenue: 0, sales: 0 },
-    isLoading: isLoadingDashboardStats,
-  } = useDashboardStats();
+  const { data, isLoading: isLoadingDashboardStats } = useDashboardStats();
+  const totalExpense = data?.totalExpense || 0;
+  const totalProfit = data?.totalProfit || 0;
+  const totalRevenue = data?.totalRevenue || 0;
+  const totalSales = data?.totalSales || 0;
+
   const { data: whatDroveSales1, isLoading: isLoadingCategories } =
     useGetWhatDroveSales({ driver: "categories" });
   const { data: whatDroveSales2, isLoading: isLoadingTopSelling } =
     useGetWhatDroveSales({ driver: "products" });
-  const {
-    data: expenseCategories = [],
-    isLoading: isLoadingExpenseCategories,
-  } = useGetExpenseCategories();
+
   const { data: expenseSummary } = useExpenseSummary();
+
   const { data: items = [], isLoading: isLoadingItems } = useGetItems();
-  const { revenue, sales } = dashboardStats;
+  const { data: expenseData, isLoading: isLoadingExpenseBreakdown } =
+    useGetExpenseBreakDown();
+
+  const expenseBreakdown: any[] = Array.isArray(expenseData?.categories)
+    ? expenseData.categories
+    : [];
+
+  // const { revenue, sales } = dashboardStats;
   const salesCategories: any[] = whatDroveSales1?.categories?.data || [];
   const topSelling: any[] = whatDroveSales2?.products?.data || [];
-  const toalExpense = expenseSummary?.alltime?.total || 0;
 
-  // Prepared Expense Breakdown Data
-  const expenseBreakdown = useMemo(() => {
-    if (
-      !expenseCategories ||
-      !Array.isArray(expenseCategories) ||
-      expenseCategories.length === 0
-    ) {
-      return [];
-    }
-    const hasAmounts = expenseCategories.some(
-      (cat: any) => Number(cat.total ?? cat.amount ?? cat.value ?? 0) > 0,
+  const toalExpense =
+    expenseData?.total ??
+    expenseSummary?.allTime?.total ??
+    expenseSummary?.alltime?.total ??
+    expenseBreakdown.reduce(
+      (sum: number, item: any) => sum + (Number(item.amount) || 0),
+      0,
     );
-    const totalVal = Number(revenue?.totalExpenses || 0);
 
-    return expenseCategories.map((cat: any, index: number) => {
-      const rawVal = Number(cat.total ?? cat.amount ?? cat.value ?? 0);
-      const val = hasAmounts ? rawVal : 1;
-      const percentage =
-        hasAmounts && totalVal > 0
-          ? Math.round((rawVal / totalVal) * 100)
-          : Math.round(100 / expenseCategories.length);
-      const amountStr = hasAmounts && rawVal > 0 ? formatCurrency(rawVal) : "";
-
-      return {
-        id: cat.id || `exp-cat-${index}`,
-        name: cat.name || "Expense",
-        nameBn: cat.nameBn || cat.name || "ব্যয়",
-        value: val,
-        percentage,
-        amount: amountStr,
-        color: cat.color || CATEGORY_COLORS[index % CATEGORY_COLORS.length],
-        icon: cat.icon,
-      };
-    });
-  }, [expenseCategories, revenue?.totalExpenses, formatCurrency]);
+  const nonZeroExpenseBreakdown = useMemo(
+    () => expenseBreakdown.filter((item: any) => Number(item.amount) > 0),
+    [expenseBreakdown],
+  );
 
   // Prepared Category Data for Chart
   const categoryChartData = useMemo(() => {
@@ -477,26 +457,26 @@ export default function DashboardPage() {
       {
         key: "revenue",
         name: isBangla ? "মোট আয়" : "Revenue",
-        value: Number(revenue?.totalRevenue) || 0,
-        amount: formatCurrency(revenue?.totalRevenue || 0),
+        value: Number(totalProfit) || 0,
+        amount: formatCurrency(totalRevenue || 0),
         color: "#0FBF9F",
       },
       {
         key: "expense",
         name: isBangla ? "মোট ব্যয়" : "Expense",
-        value: Number(revenue?.totalExpenses) || 0,
-        amount: formatCurrency(revenue?.totalExpenses || 0),
+        value: Number(totalExpense) || 0,
+        amount: formatCurrency(totalExpense || 0),
         color: "#F43F5E",
       },
       {
         key: "profit",
         name: isBangla ? "নিট লাভ" : "Net Profit",
-        value: Number(revenue?.netProfit) || 0,
-        amount: formatCurrency(revenue?.netProfit || 0),
+        value: Number(totalProfit) || 0,
+        amount: formatCurrency(totalProfit || 0),
         color: "#14B8A6",
       },
     ];
-  }, [revenue, isBangla, formatCurrency]);
+  }, [totalRevenue, isBangla, formatCurrency]);
 
   // Open AI modal or trigger AI assistant (commented out)
   // const handleOpenAiAssistant = () => {
@@ -657,7 +637,7 @@ export default function DashboardPage() {
 
           <div className="flex items-end justify-between gap-1 mt-2 sm:mt-3">
             <h3 className="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-foreground font-mono truncate leading-none">
-              {formatCurrency(revenue?.totalRevenue || 0)}
+              {formatCurrency(totalRevenue)}
             </h3>
             <MiniSparkline
               data={[40, 52, 48, 65, 58, 80, 95]}
@@ -715,7 +695,7 @@ export default function DashboardPage() {
 
           <div className="flex items-end justify-between gap-1 mt-2 sm:mt-3">
             <h3 className="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-foreground font-mono truncate leading-none">
-              {formatCurrency(sales?.totalProfit || 0)}
+              {formatCurrency(totalProfit)}
             </h3>
             <MiniSparkline
               data={[30, 42, 38, 55, 62, 75, 88]}
@@ -744,7 +724,7 @@ export default function DashboardPage() {
 
           <div className="flex items-end justify-between gap-1 mt-2 sm:mt-3">
             <h3 className="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-foreground font-mono truncate leading-none">
-              {formatCurrency(sales?.totalSales)}
+              {formatCurrency(totalSales)}
             </h3>
             <MiniSparkline
               data={[45, 48, 55, 62, 58, 70, 85]}
@@ -838,10 +818,10 @@ export default function DashboardPage() {
               <span className="text-xl sm:text-2xl font-bold font-mono tracking-tight text-foreground">
                 {formatCurrency(
                   activePerformanceTab === "revenue"
-                    ? revenue?.totalRevenue || 0
+                    ? totalRevenue
                     : activePerformanceTab === "expense"
-                      ? revenue?.totalExpenses || 0
-                      : revenue?.netProfit || 0,
+                      ? totalExpense || 0
+                      : totalProfit || 0,
                 )}
               </span>
               <span className="text-xs font-medium text-muted-foreground">
@@ -1005,16 +985,16 @@ export default function DashboardPage() {
 
           {/* Chart Footer Link */}
           <div className="flex items-center justify-between pt-3 mt-2 border-t border-border/50 text-xs">
-            <span className="text-emerald-600 dark:text-emerald-400 font-medium inline-flex items-center gap-1 font-mono">
+            {/* <span className="text-emerald-600 dark:text-emerald-400 font-medium inline-flex items-center gap-1 font-mono">
               <TrendingUp className="w-3.5 h-3.5" />
               <span>
-                {revenue?.totalRevenue > 0
+                {totalRevenue > 0
                   ? `${(((revenue?.netProfit || 0) / revenue?.totalRevenue) * 100).toFixed(1)}% ${isBangla ? "মার্জিন" : "Net Margin"}`
                   : isBangla
                     ? "আর্থিক বিবরণী"
                     : "Financial Performance"}
               </span>
-            </span>
+            </span> */}
             <Link
               href="/reports/finance"
               className="text-muted-foreground hover:text-emerald-600 dark:hover:text-emerald-400 font-medium inline-flex items-center gap-1 transition-colors group"
@@ -1303,7 +1283,7 @@ export default function DashboardPage() {
 
             {/* Expense Donut Chart */}
             <div className="h-36 w-full relative flex items-center justify-center my-1">
-              {isLoadingExpenseCategories ? (
+              {isLoadingExpenseBreakdown ? (
                 <div className="w-full h-full flex items-center justify-center">
                   <div className="w-7 h-7 rounded-full border-2 border-rose-500 border-t-transparent animate-spin" />
                 </div>
@@ -1322,26 +1302,49 @@ export default function DashboardPage() {
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
                         <Pie
-                          data={expenseBreakdown}
+                          data={
+                            expenseBreakdown.some((e) => Number(e.amount) > 0)
+                              ? expenseBreakdown
+                              : [{ id: "empty", amount: 1, color: "#334155" }]
+                          }
                           cx="50%"
                           cy="50%"
                           innerRadius={48}
                           outerRadius={65}
-                          paddingAngle={expenseBreakdown.length > 1 ? 3 : 0}
-                          dataKey="value"
+                          paddingAngle={
+                            expenseBreakdown.filter((e) => Number(e.amount) > 0)
+                              .length > 1
+                              ? 3
+                              : 0
+                          }
+                          dataKey="amount"
                           stroke="none"
                         >
-                          {expenseBreakdown.map((entry) => (
-                            <Cell key={`exp-${entry.id}`} fill={entry.color} />
+                          {(expenseBreakdown.some((e) => Number(e.amount) > 0)
+                            ? expenseBreakdown
+                            : [{ id: "empty", color: "#334155" }]
+                          ).map((entry: any) => (
+                            <Cell
+                              key={`exp-${entry.id}`}
+                              fill={entry.color || "#6B7280"}
+                            />
                           ))}
                         </Pie>
                         <Tooltip
-                          formatter={(val: any, name: any, item: any) => [
-                            item.payload.amount
-                              ? `${item.payload.percentage}% (${item.payload.amount})`
-                              : `${item.payload.percentage}%`,
-                            isBangla ? item.payload.nameBn : item.payload.name,
-                          ]}
+                          formatter={(val: any, name: any, item: any) => {
+                            if (item?.payload?.id === "empty") {
+                              return [
+                                formatCurrency(0),
+                                isBangla ? "কোনো ব্যয় নেই" : "No Expenses",
+                              ];
+                            }
+                            return [
+                              `${formatCurrency(item.payload.amount ?? 0)} (${item.payload.percentage ?? 0}%)`,
+                              isBangla
+                                ? item.payload.nameBn || item.payload.name
+                                : item.payload.name,
+                            ];
+                          }}
                           contentStyle={{
                             backgroundColor: "var(--card)",
                             borderColor: "var(--border)",
@@ -1367,7 +1370,7 @@ export default function DashboardPage() {
 
             {/* Legend */}
             <div className="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-border/50 max-h-40 overflow-y-auto pr-1">
-              {expenseBreakdown.map((item) => (
+              {expenseBreakdown.map((item: any) => (
                 <div
                   key={item.id}
                   className="flex items-center justify-between text-[11px] p-1.5 rounded-lg bg-muted/30"
@@ -1379,13 +1382,15 @@ export default function DashboardPage() {
                     />
                     <span
                       className="text-muted-foreground truncate"
-                      title={isBangla ? item.nameBn : item.name}
+                      title={isBangla ? item.nameBn || item.name : item.name}
                     >
-                      {isBangla ? item.nameBn : item.name}
+                      {isBangla ? item.nameBn || item.name : item.name}
                     </span>
                   </div>
                   <span className="font-bold text-foreground font-mono shrink-0">
-                    {item.amount ? item.amount : `${item.percentage}%`}
+                    {Number(item.amount) > 0
+                      ? formatCurrency(item.amount)
+                      : `${item.percentage ?? 0}%`}
                   </span>
                 </div>
               ))}

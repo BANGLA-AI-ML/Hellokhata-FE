@@ -468,7 +468,7 @@ export default function SmsOverviewPage() {
         titleBn="এসএমএস ওভারভিউ"
         subtitle="View your SMS balance, sent, delivered, and unsuccessful SMS all in one location."
         subtitleBn="আপনার এসএমএস ব্যালেন্স, পাঠানো, ডেলিভারি এবং অসফল এসএমএস এক জায়গায় দেখুন।"
-        actions={
+        /* actions={
           <div className="flex items-center gap-2.5">
             {maskingStatus === "Pending" ? (
               <button
@@ -500,7 +500,7 @@ export default function SmsOverviewPage() {
               </Button>
             )}
           </div>
-        }
+        } */
       />
 
       {/* 3 ERP KPI Cards */}
@@ -508,7 +508,7 @@ export default function SmsOverviewPage() {
         <KPICard
           title="Available Balance"
           titleBn="বর্তমান ব্যালেন্স"
-          value={smsStats?.remainingSms}
+          value={smsStats?.remainingSms || 0}
           suffix="SMS"
           subtext="Ready to dispatch"
           subtextBn="পাঠানোর জন্য প্রস্তুত"
@@ -519,7 +519,7 @@ export default function SmsOverviewPage() {
         <KPICard
           title="Total Purchases"
           titleBn="মোট ক্রয়কৃত এসএমএস"
-          value={smsStats?.totalPurchasedSms}
+          value={smsStats?.totalPurchasedSms || 0}
           suffix="SMS"
           subtext="Lifetime SMS credits"
           subtextBn="সর্বমোট ক্রয়কৃত ক্রেডিট"
@@ -530,7 +530,7 @@ export default function SmsOverviewPage() {
         <KPICard
           title="Used SMS"
           titleBn="ব্যবহৃত এসএমএস"
-          value={smsStats?.totalUsedSms}
+          value={smsStats?.totalUsedSms || 0}
           suffix="SMS"
           subtext="Total sent messages"
           subtextBn="মোট পাঠানো মেসেজ"
@@ -773,7 +773,7 @@ export default function SmsOverviewPage() {
       </div>
 
       {/* Apply for Masking Modal */}
-      <Dialog open={maskingModalOpen} onOpenChange={setMaskingModalOpen}>
+      {/* <Dialog open={maskingModalOpen} onOpenChange={setMaskingModalOpen}>
         <DialogContent className="w-[95vw] sm:max-w-[480px] rounded-2xl bg-card dark:bg-[#131823] border-border dark:border-[#1e2738]">
           <DialogHeader>
             <DialogTitle>
@@ -848,7 +848,7 @@ export default function SmsOverviewPage() {
             </DialogFooter>
           </form>
         </DialogContent>
-      </Dialog>
+      </Dialog> */}
     </div>
   );
 }

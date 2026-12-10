@@ -27,6 +27,7 @@ import { cn } from "@/lib/utils";
 import {
   useBuySmsPack,
   useGetSmsPackages,
+  useGetSmsStats,
   useSmsPurchaseTransactions,
 } from "@/hooks/api/useSMS";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -61,25 +62,23 @@ interface SmsPurchaseTransaction {
   verifiedAt?: string | null;
 }
 
-const INITIAL_SMS_BALANCE = 380;
-
 export default function SmsPackagesPage() {
   const { isBangla } = useAppTranslation();
   const { formatDateTime: formatTransactionDate } = useDateFormat();
-  const [availableBalance, setAvailableBalance] =
-    useState<number>(INITIAL_SMS_BALANCE);
 
   // hooks
   const searchParams = useSearchParams();
   const router = useRouter();
 
   // custom api hooks
+  const { data: stats } = useGetSmsStats();
   const { data: packages } = useGetSmsPackages();
   const { mutate: buySmsPack, isPending } = useBuySmsPack();
   const {
     data: smsPurchaseTransactions = [],
     isLoading: isLoadingTransactions,
   } = useSmsPurchaseTransactions();
+  const availableBalance = stats?.remainingSms ?? 0;
   const [activeTab, setActiveTab] = useState<"standard" | "masking">(
     "standard",
   );
@@ -207,7 +206,7 @@ export default function SmsPackagesPage() {
 
             <div className="rounded-xl border border-primary/25 bg-primary/10 px-5 py-3 text-center shrink-0">
               <span className="text-lg font-extrabold text-primary dark:text-emerald-400">
-                {availableBalance.toLocaleString()}
+                {Number(availableBalance).toLocaleString()}
               </span>
               <span className="ml-1 text-xs font-semibold text-muted-foreground">
                 /SMS
