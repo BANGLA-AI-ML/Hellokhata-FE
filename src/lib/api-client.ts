@@ -4,13 +4,20 @@
 import { useSessionStore } from '@/stores/sessionStore';
 import { useUiStore } from '@/stores/uiStore';
 import { useBranchStore } from '@/stores/branchStore';
+import { WEB_API_BASE_URL } from './api-url';
 import type { ApiResponse, ApiError } from '@/types';
 
-// Base URL from environment
-const BASE_URL = process.env.NEXT_PUBLIC_API_URL || '/api';
+// Base URL from shared environment configuration
+const BASE_URL = WEB_API_BASE_URL;
 
 
 // Request options type
+class ApiClientError extends Error {
+  constructor(public readonly apiError: ApiError, public readonly status: number) {
+    super(apiError.message);
+    this.name = 'ApiClientError';
+  }
+}
 interface RequestOptions extends RequestInit {
   params?: Record<string, string | number | boolean | undefined>;
   // Override branch context for specific requests
@@ -52,8 +59,10 @@ async function apiRequest<T>(
   const branchId = overrideBranchId !== undefined ? overrideBranchId : branchState.currentBranchId;
 
   // Default headers
+  const isFormDataBody =
+    typeof FormData !== 'undefined' && fetchOptions.body instanceof FormData;
   const headers: HeadersInit = {
-    'Content-Type': 'application/json',
+    ...(isFormDataBody ? {} : { 'Content-Type': 'application/json' }),
     'Accept-Language': language,
     ...fetchOptions.headers,
   };
@@ -135,5 +144,18 @@ export const api = {
       method: 'POST',
       body: body ? JSON.stringify(body) : undefined,
       branchId,
+    }),
+
+  postForm: <T>(
+    endpoint: string,
+    body: FormData,
+    branchId?: string | null,
+    headers?: HeadersInit,
+  ) =>
+    apiRequest<T>(endpoint, {
+      method: 'POST',
+      body,
+      branchId,
+      headers,
     }),
 };

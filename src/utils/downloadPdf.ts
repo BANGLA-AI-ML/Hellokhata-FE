@@ -1,69 +1,213 @@
-import { toast } from "@/hooks/use-toast";
+import { toast } from "sonner";
 
+/**
+ * Downloads an invoice DOM element directly as a high-resolution PDF file.
+ * Uses html2canvas for canvas rasterization and jsPDF for vector container output.
+ * Fully compatible with thermal receipt rolls (continuous height) and normal A4/A5 sheets.
+ */
 export const downloadInvoiceAsPdf = async (
   element: HTMLElement,
   filename: string = "Invoice",
-  paperSize: "A4" | "A5" = "A4"
+  paperSize: "A4" | "A5" = "A4",
+  printerType: "normal" | "thermal" = "normal"
 ) => {
   if (typeof window === "undefined" || !element) return;
 
+  const safeFilename = (filename || "Invoice")
+    .replace(/[\\/*?:"<>|#]/g, "-")
+    .replace(/\s+/g, "_")
+    .trim() || "Invoice";
+
+  const toastId = toast.loading("ইনভয়েস PDF তৈরি হচ্ছে...", {
+    description: "অনুগ্রহ করে কিছুক্ষণ অপেক্ষা করুন।",
+  });
+
   try {
-    toast({
-      title: "Generating PDF...",
-      description: "Please wait a moment while your invoice PDF is created.",
-    });
+    // Dynamic imports to prevent SSR execution issues
+    const html2canvasModule = await import("html2canvas");
+    const html2canvas = html2canvasModule.default || html2canvasModule;
+    const jspdfModule = await import("jspdf");
+    const jsPDFConstructor =
+      jspdfModule.jsPDF ||
+      (typeof jspdfModule.default === "function"
+        ? jspdfModule.default
+        : (jspdfModule.default as any)?.jsPDF);
 
-    // Dynamic import to prevent SSR issues in Next.js
-    const html2pdfModule = await import("html2pdf.js");
-    const html2pdf = html2pdfModule.default || html2pdfModule;
+    if (!jsPDFConstructor) {
+      throw new Error("jsPDF লাইব্রেরি লোড করতে ব্যর্থ হয়েছে।");
+    }
 
-    const isThermal = element.classList.contains("thermal-receipt");
+    const isThermal =
+      printerType === "thermal" ||
+      element.classList.contains("thermal-receipt") ||
+      Boolean(element.querySelector(".thermal-receipt"));
 
-    const options = {
-      margin: isThermal ? [2, 2, 2, 2] : [8, 8, 8, 8],
-      filename: `${filename}.pdf`,
-      image: { type: "jpeg", quality: 0.98 },
-      html2canvas: {
-        scale: 2.5,
+    const prepareClone = (clonedDoc: Document) => {
+      // Ensure white background and crisp styling in cloned environment
+      const clonedEl = clonedDoc.querySelector(
+        isThermal ? ".thermal-receipt" : ".normal-invoice"
+      ) as HTMLElement | null;
+
+      if (clonedEl) {
+        clonedEl.style.backgroundColor = "#ffffff";
+        clonedEl.style.color = "#0f172a";
+        clonedEl.style.boxShadow = "none";
+        clonedEl.style.position = "static";
+        clonedEl.style.margin = "0 auto";
+        if (clonedEl.parentElement) {
+          clonedEl.parentElement.style.position = "static";
+          clonedEl.parentElement.style.left = "0";
+          clonedEl.parentElement.style.top = "0";
+          clonedEl.parentElement.style.opacity = "1";
+          clonedEl.parentElement.style.visibility = "visible";
+        }
+      }
+
+      // Handle images to prevent cross-origin canvas security tainting
+      clonedDoc.querySelectorAll("img").forEach((img) => {
+        try {
+          img.crossOrigin = "anonymous";
+          img.onerror = () => {
+            img.style.display = "none";
+          };
+          if (img.complete && img.naturalWidth === 0) {
+            img.style.display = "none";
+          }
+        } catch {
+          img.style.display = "none";
+        }
+      });
+
+      // Neutralize any inline style oklab/oklch values
+      clonedDoc.querySelectorAll<HTMLElement>("*").forEach((node) => {
+        if (node.style) {
+          if (node.style.color?.includes("okl")) node.style.color = "#0f172a";
+          if (node.style.backgroundColor?.includes("okl"))
+            node.style.backgroundColor = "#ffffff";
+          if (node.style.borderColor?.includes("okl"))
+            node.style.borderColor = "#e2e8f0";
+        }
+      });
+    };
+
+    // Render high-DPI canvas from DOM element
+    let canvas: HTMLCanvasElement;
+    try {
+      canvas = await html2canvas(element, {
+        scale: isThermal ? 3 : 2.5,
         useCORS: true,
+        allowTaint: false,
+        imageTimeout: 4000,
+        logging: false,
+        backgroundColor: "#ffffff",
+        onclone: prepareClone,
+      });
+    } catch (renderErr) {
+      console.warn("Primary html2canvas render failed, retrying clean clone...", renderErr);
+      canvas = await html2canvas(element, {
+        scale: 2,
+        useCORS: false,
+        allowTaint: false,
+        imageTimeout: 2000,
         logging: false,
         backgroundColor: "#ffffff",
         onclone: (clonedDoc: Document) => {
-          // Sanitize any computed or inline colors that use oklab/oklch
-          const allElements = clonedDoc.querySelectorAll("*");
-          allElements.forEach((node) => {
-            const el = node as HTMLElement;
-            if (el.style) {
-              if (el.style.color && el.style.color.includes("okl")) {
-                el.style.color = "#0f172a";
-              }
-              if (el.style.backgroundColor && el.style.backgroundColor.includes("okl")) {
-                el.style.backgroundColor = "#ffffff";
-              }
-              if (el.style.borderColor && el.style.borderColor.includes("okl")) {
-                el.style.borderColor = "#e2e8f0";
-              }
-            }
+          prepareClone(clonedDoc);
+          clonedDoc.querySelectorAll("img").forEach((img) => {
+            img.style.display = "none";
           });
         },
-      },
-      jsPDF: isThermal
-        ? { unit: "mm", format: [80, 200], orientation: "portrait" }
-        : { unit: "mm", format: paperSize.toLowerCase(), orientation: "portrait" },
-    };
+      });
+    }
 
-    await html2pdf().set(options).from(element).save();
+    if (!canvas || canvas.width === 0 || canvas.height === 0) {
+      throw new Error("ক্যানভাস রেন্ডার করতে ব্যর্থ হয়েছে।");
+    }
 
-    toast({
-      title: "PDF Downloaded",
-      description: `${filename}.pdf has been saved successfully.`,
+    let imgData: string;
+    try {
+      imgData = canvas.toDataURL("image/jpeg", 0.98);
+    } catch (taintErr) {
+      console.warn("Canvas export tainted, generating clean fallback without external images...", taintErr);
+      const cleanCanvas = await html2canvas(element, {
+        scale: isThermal ? 3 : 2,
+        useCORS: false,
+        allowTaint: false,
+        logging: false,
+        backgroundColor: "#ffffff",
+        onclone: (clonedDoc: Document) => {
+          prepareClone(clonedDoc);
+          clonedDoc.querySelectorAll("img").forEach((img) => {
+            img.style.display = "none";
+          });
+        },
+      });
+      imgData = cleanCanvas.toDataURL("image/jpeg", 0.98);
+    }
+
+    if (isThermal) {
+      // Continuous roll calculation: 80mm width with dynamic content height
+      const pdfWidth = 80;
+      const marginMm = 2;
+      const contentWidth = pdfWidth - marginMm * 2;
+      const contentHeight = (canvas.height * contentWidth) / canvas.width;
+      const pdfHeight = Math.max(60, contentHeight + marginMm * 2);
+
+      const pdf = new jsPDFConstructor({
+        orientation: "portrait",
+        unit: "mm",
+        format: [pdfWidth, pdfHeight],
+      });
+
+      pdf.addImage(imgData, "JPEG", marginMm, marginMm, contentWidth, contentHeight);
+      pdf.save(`${safeFilename}.pdf`);
+    } else {
+      // Standard A4 or A5 sheet calculation
+      const isA5 = (paperSize || "A4").toUpperCase() === "A5";
+      const pageWidth = isA5 ? 148 : 210;
+      const pageHeight = isA5 ? 210 : 297;
+      const marginMm = 8;
+      const printableWidth = pageWidth - marginMm * 2;
+      const printableHeight = pageHeight - marginMm * 2;
+      const totalImgHeight = (canvas.height * printableWidth) / canvas.width;
+
+      const pdf = new jsPDFConstructor({
+        orientation: "portrait",
+        unit: "mm",
+        format: isA5 ? "a5" : "a4",
+      });
+
+      if (totalImgHeight <= printableHeight) {
+        // Fits comfortably on 1 page
+        pdf.addImage(imgData, "JPEG", marginMm, marginMm, printableWidth, totalImgHeight);
+      } else {
+        // Multi-page handling for extensive item tables
+        let heightLeft = totalImgHeight;
+        let position = marginMm;
+
+        pdf.addImage(imgData, "JPEG", marginMm, position, printableWidth, totalImgHeight);
+        heightLeft -= printableHeight;
+
+        while (heightLeft > 0) {
+          position = position - printableHeight;
+          pdf.addPage();
+          pdf.addImage(imgData, "JPEG", marginMm, position, printableWidth, totalImgHeight);
+          heightLeft -= printableHeight;
+        }
+      }
+
+      pdf.save(`${safeFilename}.pdf`);
+    }
+
+    toast.success("PDF ডাউনলোড সম্পন্ন হয়েছে", {
+      id: toastId,
+      description: `${safeFilename}.pdf ফাইলটি আপনার ডিভাইসে সেভ করা হয়েছে।`,
     });
   } catch (error: any) {
     console.error("PDF Download Error:", error);
-    toast({
-      title: "PDF Download Failed",
-      description: error?.message || "Failed to generate invoice PDF.",
-      variant: "destructive",
+    toast.error("PDF ডাউনলোড ব্যর্থ হয়েছে", {
+      id: toastId,
+      description: error?.message || "ইনভয়েস PDF তৈরি করা যায়নি। অনুগ্রহ করে পুনরায় চেষ্টা করুন।",
     });
   }
 };

@@ -3,14 +3,9 @@
 
 "use client";
 
-import { useState} from "react";
-import {
-  Card,
-  Button,
-  KPICard,
-  EmptyState,
-} from "@/components/ui/premium";
-import { BackButton } from "@/components/common";
+import { useState } from "react";
+import { Card, Button, KPICard, EmptyState } from "@/components/ui/premium";
+import { PageHeader } from "@/components/common";
 import { PaginationHelper } from "@/components/shared/PaginationHelper";
 import { Input } from "@/components/ui/input";
 import {
@@ -25,12 +20,15 @@ import {
   Plus,
   Search,
   Calendar,
-  Eye,  
+  Eye,
   TrendingUp,
   FileText,
   BarChart3,
   RotateCcw,
+  User,
+  Receipt,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { useCurrency, useDateFormat } from "@/hooks/useAppTranslation";
 import { useAppTranslation } from "@/hooks/useAppTranslation";
 import Link from "next/link";
@@ -46,16 +44,18 @@ export default function SalesPage() {
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 10;
 
-
-  const { data: salesData, isLoading } = useGetSales({ search: searchTerm,limit:pageSize,page:currentPage });
+  const { data: salesData, isLoading } = useGetSales({
+    search: searchTerm,
+    limit: pageSize,
+    page: currentPage,
+  });
   const { data: salesSummary } = useGetSalesSummary();
- 
+
   const todaysSales = salesSummary?.today?.total ?? 0;
   const thisMonthsSales = salesSummary?.thisMonth?.total ?? 0;
   const invoices = salesSummary?.allTime?.count ?? 0;
   const allTimeSales = salesSummary?.allTime?.total ?? 0;
 
-  
   const sales = salesData?.data || [];
   const { formatDateTime } = useDateFormat();
   const router = useRouter();
@@ -63,26 +63,18 @@ export default function SalesPage() {
     <>
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <BackButton />
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-                <ShoppingCart className="h-6 w-6 text-primary" />
-                {t("sales.title")}
-              </h1>
-              <p className="text-sm text-muted-foreground mt-0.5 whitespace-nowrap">
-                {isBangla ? "সকল বিক্রির রেকর্ড" : "All sales records"}
-              </p>
-            </div>
-          </div>
+        <PageHeader
+          title={t("sales.title")}
+          subtitle={isBangla ? "সকল বিক্রির রেকর্ড" : "All sales records"}
+          showBack
+        >
           <Link href="/sales/new">
             <Button className="shrink-0">
               <Plus className="h-4 w-4 mr-2" />
               <span className="whitespace-nowrap">{t("sales.newSale")}</span>
             </Button>
           </Link>
-        </div>
+        </PageHeader>
 
         {/* KPI Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
@@ -91,7 +83,15 @@ export default function SalesPage() {
             titleBn="আজকের বিক্রি"
             value={todaysSales}
             prefix="৳"
-            trend={{ value: 12.5, isPositive: true }}
+            trend={
+              typeof salesSummary?.today?.change === "number" &&
+              salesSummary.today.change !== 0
+                ? {
+                    value: salesSummary.today.change,
+                    isPositive: salesSummary.today.change > 0,
+                  }
+                : undefined
+            }
             icon={<TrendingUp className="h-5 w-5" />}
             iconColor="emerald"
             isBangla={isBangla}
@@ -101,20 +101,27 @@ export default function SalesPage() {
             titleBn="এই মাসে"
             value={thisMonthsSales}
             prefix="৳"
-            trend={{ value: 8.2, isPositive: true }}
+            trend={
+              typeof salesSummary?.thisMonth?.change === "number" &&
+              salesSummary.thisMonth.change !== 0
+                ? {
+                    value: salesSummary.thisMonth.change,
+                    isPositive: salesSummary.thisMonth.change > 0,
+                  }
+                : undefined
+            }
             icon={<BarChart3 className="h-5 w-5" />}
             iconColor="indigo"
-            isBangla={isBangla} 
+            isBangla={isBangla}
           />
-            <KPICard
-              title="Invoices"
-              titleBn="ইনভয়েস"
-              value={invoices}
-              trend={{ value: 5, isPositive: true }}
-              icon={<FileText className="h-5 w-5" />}
-              iconColor="warning"
-              isBangla={isBangla}
-            /> 
+          <KPICard
+            title="Invoices"
+            titleBn="ইনভয়েস"
+            value={invoices}
+            icon={<FileText className="h-5 w-5" />}
+            iconColor="warning"
+            isBangla={isBangla}
+          />
           <KPICard
             title="Total Sales"
             titleBn="সর্বমোট বিক্রি"
@@ -128,8 +135,8 @@ export default function SalesPage() {
 
         {/* Filters */}
         <Card variant="elevated" padding="default">
-          <div className="flex flex-col md:flex-row gap-3">
-            <div className="relative flex-1">
+          <div className="flex flex-row items-center gap-2 md:gap-3">
+            <div className="relative flex-1 min-w-0">
               <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground shrink-0" />
               <Input
                 placeholder={
@@ -139,11 +146,11 @@ export default function SalesPage() {
                 }
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10"
+                className="pl-9 md:pl-10 h-10 text-xs sm:text-sm"
               />
             </div>
             <Select value={statusFilter} onValueChange={setStatusFilter}>
-              <SelectTrigger className="w-full md:w-[160px]">
+              <SelectTrigger className="w-[110px] sm:w-[130px] md:w-[160px] shrink-0 h-10 text-xs sm:text-sm">
                 <SelectValue placeholder={isBangla ? "স্ট্যাটাস" : "Status"} />
               </SelectTrigger>
               <SelectContent>
@@ -159,7 +166,10 @@ export default function SalesPage() {
                 </SelectItem>
               </SelectContent>
             </Select>
-            <Button variant="outline" className="gap-2 shrink-0">
+            <Button
+              variant="outline"
+              className="hidden md:flex gap-2 shrink-0 h-10"
+            >
               <Calendar className="h-4 w-4" />
               <span className="whitespace-nowrap">
                 {isBangla ? "তারিখ" : "Date"}
@@ -168,13 +178,13 @@ export default function SalesPage() {
           </div>
         </Card>
 
-        {/* Sales Table */}
-        <div className="rounded-xl border border-[#1e2738] bg-[#131823] shadow-xl overflow-hidden">
-          <div className="px-6 py-4 border-b border-[#1f283c] flex items-center justify-between">
-            <h2 className="text-base font-bold text-slate-100 tracking-tight">
+        {/* Sales Table / Cards */}
+        <div className="rounded-xl border border-border dark:border-[#1e2738] bg-card dark:bg-[#131823] shadow-sm dark:shadow-xl overflow-hidden">
+          <div className="px-4 md:px-6 py-4 border-b border-border dark:border-[#1f283c] flex items-center justify-between bg-card dark:bg-[#131823]">
+            <h2 className="text-base font-bold text-foreground dark:text-slate-100 tracking-tight">
               {t("sales.saleHistory")}
             </h2>
-            <span className="text-xs font-medium text-[#718296]">
+            <span className="text-xs font-medium text-muted-foreground dark:text-[#718296]">
               {salesData?.meta?.total} {isBangla ? "টি বিক্রি" : "sales total"}
             </span>
           </div>
@@ -202,164 +212,251 @@ export default function SalesPage() {
                 }
               />
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left border-collapse text-sm">
-                  <thead>
-                    <tr className="border-b border-b-[#1f283c] bg-[#131823] text-[#718296] text-[12px] font-semibold tracking-wide">
-                      <th className="px-4 py-3.5 whitespace-nowrap">
-                        {isBangla ? "ক্রম" : "SL."}
-                      </th>
-                      <th className="px-4 py-3.5 whitespace-nowrap">
-                        {isBangla ? "ইনভয়েস নং" : "Invoice No"}
-                      </th>
-                      <th className="px-4 py-3.5 whitespace-nowrap">
-                        {isBangla ? "কাস্টমার" : "Customer"}
-                      </th>
-                      <th className="px-4 py-3.5 whitespace-nowrap">
-                        {isBangla ? "তারিখ" : "Date"}
-                      </th>
-                      <th className="px-4 py-3.5 whitespace-nowrap">
-                        {isBangla ? "পণ্য" : "Items"}
-                      </th>
-                      <th className="px-4 py-3.5 whitespace-nowrap">
-                        {isBangla ? "পেমেন্ট পদ্ধতি" : "Payment Method"}
-                      </th>
-                      <th className="px-4 py-3.5 whitespace-nowrap">
-                        {isBangla ? "মোট" : "Total"}
-                      </th>
-                      <th className="px-4 py-3.5 whitespace-nowrap">
-                        {isBangla ? "পরিশোধিত" : "Paid"}
-                      </th>
-                      <th className="px-4 py-3.5 whitespace-nowrap">
-                        {isBangla ? "বাকি" : "Due"}
-                      </th>
-                      {/* <th className="px-4 py-3.5 whitespace-nowrap">
-                        {isBangla ? "স্ট্যাটাস" : "Status"}
-                      </th> */}
-                      <th className="px-4 py-3.5 text-right whitespace-nowrap">
-                        {isBangla ? "অ্যাকশন" : "Actions"}
-                      </th>
-                    </tr>
-                  </thead>
+              <>
+                {/* Desktop View: Full Table (md and up) */}
+                <div className="hidden md:block overflow-x-auto">
+                  <table className="w-full text-left border-collapse text-sm">
+                    <thead>
+                      <tr className="border-b border-border dark:border-b-[#1f283c] bg-muted/40 dark:bg-[#131823] text-muted-foreground dark:text-[#718296] text-[12px] font-semibold tracking-wide">
+                        <th className="px-4 py-3.5 whitespace-nowrap">
+                          {isBangla ? "ক্রম" : "SL."}
+                        </th>
+                        <th className="px-4 py-3.5 whitespace-nowrap">
+                          {isBangla ? "ইনভয়েস নং" : "Invoice No"}
+                        </th>
+                        <th className="px-4 py-3.5 whitespace-nowrap">
+                          {isBangla ? "কাস্টমার" : "Customer"}
+                        </th>
+                        <th className="px-4 py-3.5 whitespace-nowrap">
+                          {isBangla ? "তারিখ" : "Date"}
+                        </th>
+                        <th className="px-4 py-3.5 whitespace-nowrap">
+                          {isBangla ? "পণ্য" : "Items"}
+                        </th>
+                        <th className="px-4 py-3.5 whitespace-nowrap">
+                          {isBangla ? "পেমেন্ট পদ্ধতি" : "Payment Method"}
+                        </th>
+                        <th className="px-4 py-3.5 whitespace-nowrap">
+                          {isBangla ? "মোট" : "Total"}
+                        </th>
+                        <th className="px-4 py-3.5 whitespace-nowrap">
+                          {isBangla ? "পরিশোধিত" : "Paid"}
+                        </th>
+                        <th className="px-4 py-3.5 whitespace-nowrap">
+                          {isBangla ? "বাকি" : "Due"}
+                        </th>
+                        <th className="px-4 py-3.5 text-right whitespace-nowrap">
+                          {isBangla ? "অ্যাকশন" : "Actions"}
+                        </th>
+                      </tr>
+                    </thead>
 
-                  <tbody className="divide-y divide-[#1b2231] bg-[#131823]">
-                    {sales.map((sale, index) => {
-                      const statusConfig = {
-                        completed: {
-                          label: isBangla ? "সম্পন্ন" : "Completed",
-                          color:
-                            "text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
-                        },
-                        pending: {
-                          label: isBangla ? "অপেক্ষমান" : "Pending",
-                          color:
-                            "text-amber-400 bg-amber-500/10 border-amber-500/20",
-                        },
-                        cancelled: {
-                          label: isBangla ? "বাতিল" : "Cancelled",
-                          color:
-                            "text-rose-400 bg-rose-500/10 border-rose-500/20",
-                        },
-                        returned: {
-                          label: isBangla ? "রিটার্ন" : "Returned",
-                          color:
-                            "text-indigo-400 bg-indigo-500/10 border-indigo-500/20",
-                        },
-                      };
-                      const slNumber = String(
-                        (currentPage - 1) * pageSize + index + 1,
-                      ).padStart(2, "0");
+                    <tbody className="divide-y divide-border dark:divide-[#1b2231] bg-card dark:bg-[#131823]">
+                      {sales.map((sale, index) => {
+                        const slNumber = String(
+                          (currentPage - 1) * pageSize + index + 1,
+                        ).padStart(2, "0");
 
-                      return (
-                        <tr
-                          key={sale.id}
-                          className="hover:bg-[#1a2130]/80 transition-colors cursor-pointer"
-                          onClick={() => router.push(`/sales/${sale.id}`)}
-                        >
-                          <td className="px-4 py-4 text-[#718296] font-mono text-xs font-medium whitespace-nowrap">
-                            {slNumber}
-                          </td>
-                          <td className="px-4 py-4 text-[#718296] font-mono text-xs font-medium whitespace-nowrap">
-                            {sale.invoiceNo}
-                          </td>
-                          <td className="px-4 py-4 text-slate-100 font-semibold text-sm whitespace-nowrap">
-                            {sale.partyName ||
-                              (isBangla ? "ওয়াকিং কাস্টমার" : "Walking Customer")}
-                          </td>
-                          <td className="px-4 py-4 text-[#718296] text-xs whitespace-nowrap">
-                            {formatDateTime(sale.createdAt)}
-                          </td>
-                          <td className="px-4 py-4 text-slate-200 text-xs font-medium whitespace-nowrap">
-                            {sale.items?.length || 0}{" "}
-                            {isBangla ? "টি" : "item(s)"}
-                          </td>
-                          <td className="px-4 py-4 text-slate-300 text-xs capitalize whitespace-nowrap">
-                            {sale.paymentMethod || "—"}
-                          </td>
-                          <td className="px-4 py-4 font-bold text-slate-100 text-sm whitespace-nowrap">
-                            {formatCurrency(sale.total)}
-                          </td>
-                          <td className="px-4 py-4 font-bold text-emerald-400 text-sm whitespace-nowrap">
-                            {formatCurrency(sale.paidAmount)}
-                          </td>
-                          <td className="px-4 py-4 font-bold text-sm whitespace-nowrap">
-                            <span
-                              className={
-                                sale.dueAmount > 0
-                                   ? "text-rose-400"
-                                  : "text-[#718296]"
-                              }
-                            >
-                              {formatCurrency(sale.dueAmount)}
-                            </span>
-                          </td>
-                          {/* <td className="px-4 py-4 whitespace-nowrap">
-                            <span
-                              className={`inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-0.5 rounded-full border ${status.color}`}
-                            >
-                              <span className="h-1.5 w-1.5 rounded-full bg-current" />
-                              {status.label}
-                            </span>
-                          </td> */}
-                          <td
-                            className="px-4 py-4 text-right whitespace-nowrap"
-                            onClick={(e) => e.stopPropagation()}
+                        return (
+                          <tr
+                            key={sale.id}
+                            className="hover:bg-muted/50 dark:hover:bg-[#1a2130]/80 transition-colors cursor-pointer"
+                            onClick={() => router.push(`/sales/${sale.id}`)}
                           >
-                            <div className="flex items-center justify-end gap-1">
-                              <button
-                                type="button"
-                                title={isBangla ? "দেখুন" : "View"}
-                                className="p-1.5 rounded-md text-[#718296] hover:text-white hover:bg-[#202738] transition-colors"
-                                onClick={() => router.push(`/sales/${sale.id}`)}
-                              >
-                                <Eye className="h-4 w-4" />
-                              </button>
-                              <button
-                                type="button"
-                                title={isBangla ? "রিটার্ন" : "Return"}
-                                className="p-1.5 rounded-md text-[#718296] hover:text-white hover:bg-[#202738] transition-colors"
-                                onClick={() =>
-                                  router.push(
-                                    `/sales/returns/new?saleId=${sale.id}`,
-                                  )
+                            <td className="px-4 py-4 text-muted-foreground dark:text-[#718296] font-mono text-xs font-medium whitespace-nowrap">
+                              {slNumber}
+                            </td>
+                            <td className="px-4 py-4 text-foreground/80 dark:text-[#718296] font-mono text-xs font-medium whitespace-nowrap">
+                              {sale.invoiceNo}
+                            </td>
+                            <td className="px-4 py-4 text-foreground dark:text-slate-100 font-semibold text-sm whitespace-nowrap">
+                              {sale.partyName ||
+                                (isBangla
+                                  ? "ওয়াকিং কাস্টমার"
+                                  : "Walking Customer")}
+                            </td>
+                            <td className="px-4 py-4 text-muted-foreground dark:text-[#718296] text-xs whitespace-nowrap">
+                              {formatDateTime(sale.createdAt)}
+                            </td>
+                            <td className="px-4 py-4 text-foreground/80 dark:text-slate-200 text-xs font-medium whitespace-nowrap">
+                              {sale.items?.length || 0}{" "}
+                              {isBangla ? "টি" : "item(s)"}
+                            </td>
+                            <td className="px-4 py-4 text-muted-foreground dark:text-slate-300 text-xs capitalize whitespace-nowrap">
+                              {sale.paymentMethod || "—"}
+                            </td>
+                            <td className="px-4 py-4 font-bold text-foreground dark:text-slate-100 text-sm whitespace-nowrap">
+                              {formatCurrency(sale.total)}
+                            </td>
+                            <td className="px-4 py-4 font-bold text-emerald-600 dark:text-emerald-400 text-sm whitespace-nowrap">
+                              {formatCurrency(sale.paidAmount)}
+                            </td>
+                            <td className="px-4 py-4 font-bold text-sm whitespace-nowrap">
+                              <span
+                                className={
+                                  sale.dueAmount > 0
+                                    ? "text-rose-600 dark:text-rose-400"
+                                    : "text-muted-foreground dark:text-[#718296]"
                                 }
                               >
-                                <RotateCcw className="h-4 w-4" />
-                              </button>
-                            </div>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+                                {formatCurrency(sale.dueAmount)}
+                              </span>
+                            </td>
+                            <td
+                              className="px-4 py-4 text-right whitespace-nowrap"
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <div className="flex items-center justify-end gap-1">
+                                <button
+                                  type="button"
+                                  title={isBangla ? "দেখুন" : "View"}
+                                  className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted dark:text-[#718296] dark:hover:text-white dark:hover:bg-[#202738] transition-colors"
+                                  onClick={() =>
+                                    router.push(`/sales/${sale.id}`)
+                                  }
+                                >
+                                  <Eye className="h-4 w-4" />
+                                </button>
+                                <button
+                                  type="button"
+                                  title={isBangla ? "রিটার্ন" : "Return"}
+                                  className="p-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted dark:text-[#718296] dark:hover:text-white dark:hover:bg-[#202738] transition-colors"
+                                  onClick={() =>
+                                    router.push(
+                                      `/sales/returns/new?saleId=${sale.id}`,
+                                    )
+                                  }
+                                >
+                                  <RotateCcw className="h-4 w-4" />
+                                </button>
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+
+                {/* Mobile View: Sale Cards (md:hidden) */}
+                <div className="md:hidden p-3 space-y-3">
+                  {sales.map((sale) => (
+                    <div
+                      key={sale.id}
+                      onClick={() => router.push(`/sales/${sale.id}`)}
+                      className="bg-card dark:bg-[#161c28] border border-border/80 dark:border-[#1e2738] rounded-xl p-3.5 space-y-3 shadow-xs hover:border-primary/50 transition-all cursor-pointer active:scale-[0.99]"
+                    >
+                      {/* Top Header: Invoice No + Date + Actions */}
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <Receipt className="h-3.5 w-3.5 text-primary shrink-0" />
+                          <span className="font-mono text-xs font-bold text-primary truncate">
+                            {sale.invoiceNo}
+                          </span>
+                          <span className="text-muted-foreground/60 text-xs">
+                            •
+                          </span>
+                          <span className="text-[11px] text-muted-foreground whitespace-nowrap">
+                            {formatDateTime(sale.createdAt)}
+                          </span>
+                        </div>
+
+                        <div
+                          className="flex items-center gap-1 shrink-0"
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <button
+                            type="button"
+                            title={isBangla ? "দেখুন" : "View"}
+                            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted dark:hover:bg-[#202738] transition-colors"
+                            onClick={() => router.push(`/sales/${sale.id}`)}
+                          >
+                            <Eye className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            title={isBangla ? "রিটার্ন" : "Return"}
+                            className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted dark:hover:bg-[#202738] transition-colors"
+                            onClick={() =>
+                              router.push(
+                                `/sales/returns/new?saleId=${sale.id}`,
+                              )
+                            }
+                          >
+                            <RotateCcw className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Customer & Info Row */}
+                      <div className="flex items-center gap-2.5">
+                        <div className="h-8 w-8 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                          <User className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <p className="font-semibold text-foreground text-xs sm:text-sm truncate">
+                            {sale.partyName ||
+                              (isBangla
+                                ? "ওয়াকিং কাস্টমার"
+                                : "Walking Customer")}
+                          </p>
+                          <div className="flex items-center gap-2 text-[11px] text-muted-foreground mt-0.5">
+                            <span>
+                              {sale.items?.length || 0}{" "}
+                              {isBangla ? "টি পণ্য" : "item(s)"}
+                            </span>
+                            <span>•</span>
+                            <span className="capitalize">
+                              {sale.paymentMethod || "—"}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Financial Strip: Total / Paid / Due */}
+                      <div className="bg-muted/40 dark:bg-[#111620] rounded-lg p-2.5 grid grid-cols-3 gap-2 text-xs border border-border/40">
+                        <div>
+                          <span className="text-[10px] uppercase tracking-wider text-muted-foreground block">
+                            {isBangla ? "মোট" : "Total"}
+                          </span>
+                          <span className="font-bold text-foreground font-mono">
+                            {formatCurrency(sale.total)}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] uppercase tracking-wider text-muted-foreground block">
+                            {isBangla ? "পরিশোধ" : "Paid"}
+                          </span>
+                          <span className="font-bold text-emerald-600 dark:text-emerald-400 font-mono">
+                            {formatCurrency(sale.paidAmount)}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-[10px] uppercase tracking-wider text-muted-foreground block">
+                            {isBangla ? "বাকি" : "Due"}
+                          </span>
+                          <span
+                            className={cn(
+                              "font-bold font-mono",
+                              sale.dueAmount > 0
+                                ? "text-rose-600 dark:text-rose-400"
+                                : "text-muted-foreground dark:text-[#718296]",
+                            )}
+                          >
+                            {formatCurrency(sale.dueAmount)}
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
             )}
           </div>
 
           {/* Pagination Bar */}
-          {salesData?.meta?. totalPages> 1 && (
-            <div className="px-6 pb-4">
+          {salesData?.meta?.totalPages > 1 && (
+            <div className="px-4 md:px-6 py-4 border-t border-border/40">
               <PaginationHelper
                 currentPage={currentPage}
                 totalPages={salesData?.meta?.totalPages}

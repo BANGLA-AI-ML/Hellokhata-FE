@@ -36,6 +36,11 @@ import {
   BadgeDollarSign,
   UserCheck,
   FileSpreadsheet,
+  Crown,
+  MessageSquare,
+  Globe,
+  Send,
+  History,
 } from "lucide-react";
 
 export interface SubnavItem {
@@ -43,6 +48,7 @@ export interface SubnavItem {
   icon?: any;
   labelKey: string;
   labelBn: string;
+  disabled?: boolean;
 }
 
 export interface NavItem {
@@ -51,6 +57,7 @@ export interface NavItem {
   icon: any;
   page?: string;
   submenu?: SubnavItem[];
+  disabled?: boolean;
 }
 
 export const navGroups: NavItem[] = [
@@ -77,12 +84,12 @@ export const navGroups: NavItem[] = [
         labelKey: "Sales List",
         labelBn: "বিক্রয় তালিকা",
       },
-      {
-        page: "/sales/quotations",
-        icon: FileText,
-        labelKey: "Quotations",
-        labelBn: "কোটেশন",
-      },
+      // {
+      //   page: "/sales/quotations",
+      //   icon: FileText,
+      //   labelKey: "Quotations",
+      //   labelBn: "কোটেশন",
+      // },
       {
         page: "/sales/returns",
         icon: RotateCcw,
@@ -96,7 +103,7 @@ export const navGroups: NavItem[] = [
     labelBn: "ক্রয়",
     icon: Truck,
     submenu: [
-        {
+      {
         page: "/purchases/new",
         icon: Plus,
         labelKey: "New Purchase",
@@ -127,7 +134,7 @@ export const navGroups: NavItem[] = [
         labelKey: "New Party",
         labelBn: "নতুন পার্টি",
       },
-            {
+      {
         page: "/parties",
         icon: Users,
         labelKey: "Parties List",
@@ -176,18 +183,18 @@ export const navGroups: NavItem[] = [
         labelKey: "Warehouse",
         labelBn: "ওয়্যারহাউস",
       },
-      {
-        page: "/inventory/stock-adjustment",
-        icon: SlidersHorizontal,
-        labelKey: "Stock Adjustment",
-        labelBn: "স্টক সংশোধন",
-      },
-      {
-        page: "/inventory/stock-transfer",
-        icon: ArrowRightLeft,
-        labelKey: "Stock Transfer",
-        labelBn: "স্টক ট্রান্সফার",
-      },
+      // {
+      //   page: "/inventory/stock-adjustment",
+      //   icon: SlidersHorizontal,
+      //   labelKey: "Stock Adjustment",
+      //   labelBn: "স্টক সংশোধন",
+      // },
+      // {
+      //   page: "/inventory/stock-transfer",
+      //   icon: ArrowRightLeft,
+      //   labelKey: "Stock Transfer",
+      //   labelBn: "স্টক ট্রান্সফার",
+      // },
       // {
       //   page: "/inventory/promotions",
       //   icon: Sparkles,
@@ -197,21 +204,45 @@ export const navGroups: NavItem[] = [
     ],
   },
   {
-    labelKey: "Finance & Accounting",
-    labelBn: "অর্থায়ন ও হিসাববিজ্ঞান",
+    labelKey: "Finance",
+    labelBn: "অর্থায়ন",
     icon: Landmark,
     submenu: [
-      {
-        page: "/finance/overview",
-        icon: LayoutDashboard,
-        labelKey: "Overview",
-        labelBn: "সারসংক্ষেপ",
-      },
+      // {
+      //   page: "/finance/overview",
+      //   icon: LayoutDashboard,
+      //   labelKey: "Overview",
+      //   labelBn: "সারসংক্ষেপ",
+      // },
       {
         page: "/finance/transactions",
         icon: ArrowLeftRight,
         labelKey: "Transactions",
         labelBn: "লেনদেন",
+      },
+       {
+        page: "/finance/banks",
+        icon: Wallet,
+        labelKey: "Bank & Wallets",
+        labelBn: "ব্যাংক ও ওয়ালেট",
+      },
+       {
+        page: "/finance/receivables",
+        icon: Receipt,
+        labelKey: "Receivables",
+        labelBn: "প্রাপ্য হিসাব",
+      },
+      {
+        page: "/finance/payables",
+        icon: CreditCard,
+        labelKey: "Payables",
+        labelBn: "প্রদেয় হিসাব",
+      },
+      {
+        page: "/finance/deposits-withdrawals",
+        icon: ArrowUpRight,
+        labelKey: "Deposit / Withdrawal",
+        labelBn: "জমা / উত্তোলন",
       },
       {
         page: "/finance/income",
@@ -225,36 +256,15 @@ export const navGroups: NavItem[] = [
         labelKey: "Expenses",
         labelBn: "ব্যয়",
       },
-      {
-        page: "/finance/deposits-withdrawals",
-        icon: ArrowUpRight,
-        labelKey: "Deposit / Withdrawal",
-        labelBn: "জমা / উত্তোলন",
-      },
-      {
-        page: "/finance/receivables",
-        icon: Receipt,
-        labelKey: "Receivables",
-        labelBn: "প্রাপ্য হিসাব",
-      },
-      {
-        page: "/finance/payables",
-        icon: CreditCard,
-        labelKey: "Payables",
-        labelBn: "প্রদেয় হিসাব",
-      },
+      
+     
       // {
       //   page: "/finance/loans",
       //   icon: Coins,
       //   labelKey: "Loan",
       //   labelBn: "ঋণ",
       // },
-      {
-        page: "/finance/banks",
-        icon: Wallet,
-        labelKey: "Bank & Wallets",
-        labelBn: "ব্যাংক ও ওয়ালেট",
-      },
+     
       {
         page: "/finance/settings",
         icon: Settings,
@@ -317,12 +327,12 @@ export const navGroups: NavItem[] = [
     labelBn: "রিপোর্ট",
     icon: BarChart3,
     submenu: [
-      {
-        page: "/reports/dashboard",
-        icon: BarChart3,
-        labelKey: "Dashboard",
-        labelBn: "ড্যাশবোর্ড",
-      },
+      // {
+      //   page: "/reports/dashboard",
+      //   icon: BarChart3,
+      //   labelKey: "Dashboard",
+      //   labelBn: "ড্যাশবোর্ড",
+      // },
       {
         page: "/reports/sales",
         icon: ShoppingCart,
@@ -341,12 +351,12 @@ export const navGroups: NavItem[] = [
         labelKey: "Inventory",
         labelBn: "ইনভেন্টরি",
       },
-      {
-        page: "/reports/finance",
-        icon: BadgeDollarSign,
-        labelKey: "Finance",
-        labelBn: "ফাইনান্স",
-      },
+      // {
+      //   page: "/reports/finance",
+      //   icon: BadgeDollarSign,
+      //   labelKey: "Finance",
+      //   labelBn: "ফাইনান্স",
+      // },
       {
         page: "/reports/customers",
         icon: Users,
@@ -360,30 +370,117 @@ export const navGroups: NavItem[] = [
         labelBn: "সরবরাহকারী",
       },
       {
-        page: "/reports/branches",
-        icon: Building2,
-        labelKey: "Branches",
-        labelBn: "শাখা",
+        page: "/reports/income",
+        icon: TrendingUp,
+        labelKey: "Income Report",
+        labelBn: "আয় রিপোর্ট",
       },
       {
-        page: "/reports/employees",
-        icon: UserCheck,
-        labelKey: "Employees",
-        labelBn: "কর্মচারী",
+        page: "/reports/expense",
+        icon: TrendingDown,
+        labelKey: "Expense Report",
+        labelBn: "ব্যয় রিপোর্ট",
+      },
+      // {
+      //   page: "/reports/branches",
+      //   icon: Building2,
+      //   labelKey: "Branches",
+      //   labelBn: "শাখা",
+      // },
+      // {
+      //   page: "/reports/employees",
+      //   icon: UserCheck,
+      //   labelKey: "Employees",
+      //   labelBn: "কর্মচারী",
+      // },
+      // {
+      //   page: "/reports/ai",
+      //   icon: Sparkles,
+      //   labelKey: "AI Insights",
+      //   labelBn: "এআই ইনসাইটস",
+      // },
+      // {
+      //   page: "/reports/saved",
+      //   icon: FileSpreadsheet,
+      //   labelKey: "Saved Reports",
+      //   labelBn: "সংরক্ষিত রিপোর্ট",
+      // },
+    ],
+  },
+  {
+    labelKey: "SMS",
+    labelBn: "এসএমএস",
+    icon: MessageSquare,
+    submenu: [
+      {
+        page: "/sms",
+        icon: MessageSquare,
+        labelKey: "SMS Overview",
+        labelBn: "এসএমএস ওভারভিউ",
       },
       {
-        page: "/reports/ai",
-        icon: Sparkles,
-        labelKey: "AI Insights",
-        labelBn: "এআই ইনসাইটস",
+        page: "/sms/quick-send",
+        icon: Send,
+        labelKey: "Quick Send",
+        labelBn: "কুইক সেন্ড",
       },
       {
-        page: "/reports/saved",
-        icon: FileSpreadsheet,
-        labelKey: "Saved Reports",
-        labelBn: "সংরক্ষিত রিপোর্ট",
+        page: "/sms/group-send",
+        icon: Users,
+        labelKey: "Group Send",
+        labelBn: "গ্রুপ সেন্ড",
+      },
+      {
+        page: "/sms/sms-groups",
+        icon: UserSquare2,
+        labelKey: "SMS Groups",
+        labelBn: "এসএমএস গ্রুপ",
+      },
+      {
+        page: "/sms/due-reminder",
+        icon: Bell,
+        labelKey: "Due Reminder",
+        labelBn: "বকেয়া রিমাইন্ডার",
+      },
+      
+      {
+        page: "/sms/sms-history",
+        icon: History,
+        labelKey: "SMS History",
+        labelBn: "এসএমএস ইতিহাস",
+      },
+      {
+        page: "/sms/sms-packages",
+        icon: Package,
+        labelKey: "SMS Packages",
+        labelBn: "এসএমএস প্যাকেজ",
+      },
+      {
+        page: "/sms/sms-templates",
+        icon: FileText,
+        labelKey: "SMS Templates",
+        labelBn: "এসএমএস টেমপ্লেট",
       },
     ],
+  },
+  {
+    page: "https://chat.hellokhata.com/",
+    icon: Globe,
+    labelKey: "F-commerce",
+    labelBn: "এফ-কমার্স",
+  },
+  {
+    page: "/ecommerce",
+    icon: Globe,
+    labelKey: "E-commerce",
+    labelBn: "ই-কমার্স",
+    disabled: true,
+  },
+   {
+    page: "/settings",
+    icon: Settings,
+    labelKey: "Settings",
+    labelBn: "সেটিংস",
   },
 ];
 
@@ -396,9 +493,10 @@ export const bottomNavItems = [
     isPro: true,
   },
   {
-    page: "/settings",
-    icon: Settings,
-    labelKey: "Settings",
-    labelBn: "সেটিংস",
+    page: "/plans",
+    icon: Crown,
+    labelKey: "Upgrade Plans",
+    labelBn: "আপগ্রেড প্ল্যান",
+    isPro: true,
   },
 ];

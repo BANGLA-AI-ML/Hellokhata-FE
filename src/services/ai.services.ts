@@ -1,4 +1,4 @@
-import { api } from '@/lib/api-client';
+import client from '@/lib/axios';
 import {
   AI_CONTRACT_VERSION,
   type AiLanguage,
@@ -34,7 +34,7 @@ export async function submitAiTextRequest(
     },
   };
 
-  const response = await api.post<AiProposalResponse>('/ai/requests', request);
+  const response = await client.post<AiProposalResponse>('/ai/requests', request);
 
   if (!response.data) {
     throw new Error('The ERP backend returned an empty AI proposal response.');
@@ -43,8 +43,32 @@ export async function submitAiTextRequest(
   return response.data;
 }
 
+export async function transcribeAiAudioRequest(
+  audio: Blob,
+  language: AiLanguage,
+): Promise<string> {
+  const isOgg = audio.type.includes('ogg');
+  const mimeType = isOgg ? 'audio/ogg' : 'audio/webm';
+  const extension = isOgg ? 'ogg' : 'webm';
+  const formData = new FormData();
+  formData.append('file', new Blob([audio], { type: mimeType }), 'voice.' + extension);
+  formData.append('language', language);
+
+  const response = await api.postForm<{ transcript: string; language: string }>(
+    '/ai/v2/speech-to-text',
+    formData,
+    undefined,
+    { 'x-app-mode': 'BASIC_SHOP' },
+  );
+  const transcript = response.data?.transcript?.trim();
+  if (!transcript) {
+    throw new Error('The ERP V2 speech-to-text service returned an empty transcript.');
+  }
+  return transcript;
+}
+
 export async function createActionFromRequest(requestId: string) {
-  const response = await api.post<{ success: true; data: unknown }>(
+  const response = await client.post<{ success: true; data: unknown }>(
     `/ai/actions/from-request/${requestId}`,
   );
   return response.data;
@@ -54,7 +78,7 @@ export async function confirmAiAction(
   actionId: string,
   decisionNotes?: string,
 ) {
-  const response = await api.post<{ success: true; data: unknown }>(
+  const response = await client.post<{ success: true; data: unknown }>(
     `/ai/actions/${actionId}/confirm`,
     { decisionNotes },
   );
@@ -65,7 +89,7 @@ export async function rejectAiAction(
   actionId: string,
   decisionNotes?: string,
 ) {
-  const response = await api.post<{ success: true; data: unknown }>(
+  const response = await client.post<{ success: true; data: unknown }>(
     `/ai/actions/${actionId}/reject`,
     { decisionNotes },
   );

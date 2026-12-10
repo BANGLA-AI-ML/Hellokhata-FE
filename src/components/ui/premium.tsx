@@ -84,12 +84,12 @@ const cardVariants = cva(
   {
     variants: {
       variant: {
-        default: 'border border-[rgba(255,255,255,0.04)] rounded-xl bg-gradient-to-b from-[rgba(30,40,52,1)] to-[rgba(28,36,48,1)] shadow-premium-default',
-        elevated: 'border border-[rgba(255,255,255,0.04)] rounded-xl bg-gradient-to-b from-[rgba(35,46,60,1)] to-[rgba(33,43,56,1)] shadow-premium-elevated hover:shadow-premium-elevated-hover hover:-translate-y-0.5',
-        glass: 'bg-white/5 backdrop-blur-sm border border-white/10 rounded-xl',
+        default: 'border border-border dark:border-slate-800/90 rounded-2xl bg-card dark:bg-[#0d131f]/95 shadow-sm dark:shadow-xl dark:shadow-black/40 backdrop-blur-xl',
+        elevated: 'border border-border dark:border-slate-800/90 rounded-2xl bg-card dark:bg-[#0d131f]/95 shadow-md dark:shadow-2xl dark:shadow-black/50 backdrop-blur-xl hover:border-border dark:hover:border-slate-700/80 hover:-translate-y-0.5',
+        glass: 'bg-card/85 dark:bg-[#0d131f]/80 backdrop-blur-xl border border-border dark:border-slate-800/80 rounded-2xl shadow-sm dark:shadow-xl dark:shadow-black/40',
         ghost: 'bg-transparent',
-        outline: 'border border-border rounded-xl',
-        glow: 'border border-[rgba(255,255,255,0.04)] rounded-xl bg-gradient-to-b from-[rgba(30,40,52,1)] to-[rgba(28,36,48,1)] shadow-premium-glow',
+        outline: 'border border-border dark:border-slate-800 rounded-2xl bg-transparent',
+        glow: 'border border-border dark:border-slate-800/90 rounded-2xl bg-card dark:bg-[#0d131f]/95 shadow-md dark:shadow-2xl dark:shadow-indigo-500/10 backdrop-blur-xl',
       },
       padding: {
         none: 'p-0',
@@ -129,7 +129,7 @@ export const Card = forwardRef<HTMLDivElement, CardProps>(
       >
         {/* Premium inner gradient overlay */}
         <div 
-          className="absolute inset-0 pointer-events-none"
+          className="absolute inset-0 pointer-events-none hidden dark:block"
           style={{
             background: 'linear-gradient(180deg, rgba(255,255,255,0.02) 0%, transparent 40%)',
             borderRadius: 'inherit'
@@ -298,6 +298,7 @@ export interface KPICardProps {
   iconColor?: 'emerald' | 'indigo' | 'warning' | 'destructive';
   isBangla?: boolean;
   className?: string;
+  compactOnMobile?: boolean;
   onClick?: () => void;
 }
 
@@ -314,6 +315,7 @@ export function KPICard({
   iconColor = 'emerald',
   isBangla = false,
   className,
+  compactOnMobile = false,
   onClick,
 }: KPICardProps) {
   const [displayValue, setDisplayValue] = useState(0);
@@ -363,18 +365,19 @@ export function KPICard({
     <div
       className={cn(
         'relative overflow-hidden cursor-default group rounded-2xl border border-border/60 bg-gradient-to-b from-card/90 via-card/75 to-card/60 backdrop-blur-md p-4 sm:p-5 shadow-sm hover:shadow-md hover:border-border/90 hover:-translate-y-1 transition-all duration-200',
+        compactOnMobile && 'p-3',
         className
       )}
       onClick={onClick}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="space-y-1.5 min-w-0">
+      <div className={cn('flex items-start justify-between gap-3', compactOnMobile && 'gap-2')}>
+        <div className={cn('space-y-1.5 min-w-0', compactOnMobile && 'space-y-1')}>
           <p className="text-xs font-semibold text-muted-foreground/80 uppercase tracking-wider truncate">
             {isBangla && titleBn ? titleBn : title}
           </p>
-          <div className="flex items-baseline gap-1">
-            {prefix && <span className="text-lg font-semibold text-muted-foreground">{prefix}</span>}
-            <span className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight animate-count-up">
+          <div className="flex items-baseline gap-1 min-w-0">
+            {prefix && <span className={cn('text-lg font-semibold text-muted-foreground', compactOnMobile && 'text-sm sm:text-lg')}>{prefix}</span>}
+            <span className={cn('text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight animate-count-up', compactOnMobile && 'text-xl sm:text-3xl truncate')}>
               {typeof value === 'number' ? formatValue(displayValue) : value}
             </span>
             {suffix && <span className="text-base font-medium text-muted-foreground">{suffix}</span>}
@@ -384,7 +387,7 @@ export function KPICard({
               {isBangla && subtextBn ? subtextBn : subtext}
             </p>
           )}
-          {trend && (
+          {/* {trend && (
             <div className={cn(
               'flex items-center gap-1 text-xs font-medium pt-0.5',
               trend.isPositive ? 'text-emerald-400' : 'text-rose-400'
@@ -392,11 +395,12 @@ export function KPICard({
               <span>{trend.isPositive ? '↑' : '↓'}</span>
               <span>{new Intl.NumberFormat(isBangla ? 'bn-BD' : 'en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Math.abs(trend.value))}%</span>
             </div>
-          )}
+          )} */}
         </div>
         {icon && (
           <div className={cn(
             'h-10 w-10 sm:h-11 sm:w-11 rounded-xl flex items-center justify-center shrink-0 transition-all duration-200',
+            compactOnMobile && 'h-8 w-8',
             iconColorClasses[iconColor]
           )}>
             {icon}
@@ -407,100 +411,6 @@ export function KPICard({
   );
 }
 
-/* ============================================
-   CIRCULAR PROGRESS RING - PREMIUM GRADIENT
-   ============================================ */
-export interface CircularProgressProps {
-  value: number;
-  max?: number;
-  size?: number;
-  strokeWidth?: number;
-  grade?: 'A' | 'B' | 'C' | 'D' | 'F';
-  showGrade?: boolean;
-  label?: string;
-  sublabel?: string;
-  className?: string;
-}
-
-export function CircularProgress({
-  value,
-  max = 100,
-  size = 140,
-  strokeWidth = 10,
-  grade = 'A',
-  showGrade = true,
-  label,
-  sublabel,
-  className,
-}: CircularProgressProps) {
-  const radius = (size - strokeWidth) / 2;
-  const circumference = radius * 2 * Math.PI;
-  const offset = circumference - (value / max) * circumference;
-  
-  // Premium grade colors with glow
-  const gradeColors = {
-    A: { stroke: '#4F5BFF', text: 'text-primary', glow: 'rgba(79, 91, 255, 0.2)' },
-    B: { stroke: '#0FBF9F', text: 'text-emerald', glow: 'rgba(15, 191, 159, 0.2)' },
-    C: { stroke: '#E8A23A', text: 'text-warning', glow: 'rgba(232, 162, 58, 0.2)' },
-    D: { stroke: '#F97316', text: 'text-orange-500', glow: 'rgba(249, 115, 22, 0.2)' },
-    F: { stroke: '#C93C42', text: 'text-destructive', glow: 'rgba(201, 60, 66, 0.2)' },
-  };
-  
-  const colors = gradeColors[grade];
-  
-  return (
-    <div className={cn('relative inline-flex flex-col items-center', className)}>
-      <div className="relative" style={{ width: size, height: size }}>
-        <svg className="transform -rotate-90" width={size} height={size} style={{ filter: `drop-shadow(0 0 10px ${colors.glow})` }}>
-          {/* Gradient definition */}
-          <defs>
-            <linearGradient id="healthGradient" x1="0%" y1="0%" x2="100%" y2="100%">
-              <stop offset="0%" stopColor="#4F5BFF" />
-              <stop offset="100%" stopColor="#0FBF9F" />
-            </linearGradient>
-          </defs>
-          {/* Background circle */}
-          <circle
-            className="stroke-border-subtle"
-            strokeWidth={strokeWidth}
-            stroke="currentColor"
-            fill="transparent"
-            r={radius}
-            cx={size / 2}
-            cy={size / 2}
-          />
-          {/* Progress circle with glow */}
-          <circle
-            className="transition-all duration-800 ease-smooth"
-            stroke={colors.stroke}
-            strokeWidth={strokeWidth}
-            strokeDasharray={circumference}
-            strokeDashoffset={offset}
-            strokeLinecap="round"
-            fill="transparent"
-            r={radius}
-            cx={size / 2}
-            cy={size / 2}
-            style={{ filter: `drop-shadow(0 0 6px ${colors.glow})` }}
-          />
-        </svg>
-        {/* Center content */}
-        <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span className={cn('text-3xl font-bold', colors.text)}>{value}</span>
-          {showGrade && (
-            <span className={cn('text-sm font-semibold', colors.text)}>Grade {grade}</span>
-          )}
-        </div>
-      </div>
-      {label && (
-        <p className="mt-2 text-sm font-medium text-foreground">{label}</p>
-      )}
-      {sublabel && (
-        <p className="text-xs text-muted-foreground">{sublabel}</p>
-      )}
-    </div>
-  );
-}
 
 /* ============================================
    PROGRESS BAR - PREMIUM WITH SHINE
@@ -574,42 +484,6 @@ export function Progress({
         <span className="absolute right-2 top-1/2 -translate-y-1/2 text-xs font-medium text-foreground">
           {percentage.toFixed(0)}%
         </span>
-      )}
-    </div>
-  );
-}
-
-/* ============================================
-   AVATAR COMPONENT
-   ============================================ */
-export interface AvatarProps {
-  src?: string;
-  alt?: string;
-  fallback?: string;
-  size?: 'sm' | 'md' | 'lg' | 'xl';
-  className?: string;
-}
-
-export function Avatar({ src, alt, fallback, size = 'md', className }: AvatarProps) {
-  const sizeClasses = {
-    sm: 'h-8 w-8 text-xs',
-    md: 'h-10 w-10 text-sm',
-    lg: 'h-12 w-12 text-base',
-    xl: 'h-16 w-16 text-lg',
-  };
-  
-  const initials = fallback?.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
-  
-  return (
-    <div className={cn(
-      'relative rounded-full bg-gradient-to-br from-primary/20 to-emerald/20 flex items-center justify-center font-semibold',
-      sizeClasses[size],
-      className
-    )}>
-      {src ? (
-        <img src={src} alt={alt} className="h-full w-full rounded-full object-cover" />
-      ) : (
-        <span className="text-primary">{initials || '?'}</span>
       )}
     </div>
   );
@@ -697,129 +571,6 @@ export function EmptyState({
   );
 }
 
-/* ============================================
-   SPACING COMPONENT
-   ============================================ */
-export function Spacer({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' | 'xl' }) {
-  const sizeClasses = {
-    sm: 'h-2',
-    md: 'h-4',
-    lg: 'h-6',
-    xl: 'h-8',
-  };
-  return <div className={sizeClasses[size]} />;
-}
-
-/* ============================================
-   FEATURE GATE OVERLAY
-   ============================================ */
-export interface FeatureGateOverlayProps {
-  isLocked: boolean;
-  featureName: string;
-  featureNameBn?: string;
-  requiredPlan: string;
-  isBangla?: boolean;
-  onUpgrade?: () => void;
-  children: ReactNode;
-  className?: string;
-}
-
-export function FeatureGateOverlay({
-  isLocked,
-  featureName,
-  featureNameBn,
-  requiredPlan,
-  isBangla = false,
-  onUpgrade,
-  children,
-  className,
-}: FeatureGateOverlayProps) {
-  if (!isLocked) return <>{children}</>;
-  
-  return (
-    <div className={cn('relative', className)}>
-      {/* Blurred content */}
-      <div className="filter blur-sm pointer-events-none select-none opacity-60">
-        {children}
-      </div>
-      
-      {/* Overlay */}
-      <div className="absolute inset-0 flex items-center justify-center bg-background/80 backdrop-blur-sm rounded-xl">
-        <div className="text-center p-6 max-w-xs">
-          <div className="w-14 h-14 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-primary/20 to-emerald/20 flex items-center justify-center">
-            <svg className="w-7 h-7 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
-            </svg>
-          </div>
-          <h3 className="text-base font-semibold text-foreground mb-1">
-            {isBangla && featureNameBn ? featureNameBn : featureName}
-          </h3>
-          <p className="text-xs text-muted-foreground mb-4">
-            {isBangla 
-              ? `${requiredPlan} প্ল্যানে এই ফিচারটি পান` 
-              : `Available on ${requiredPlan} plan`}
-          </p>
-          <Button size="sm" onClick={onUpgrade} variant="premium">
-            {isBangla ? 'আপগ্রেড করুন' : 'Upgrade'}
-          </Button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-/* ============================================
-   GLASS NAVIGATION BAR (Mobile Bottom Nav)
-   ============================================ */
-export interface NavItemProps {
-  icon: ReactNode;
-  label: string;
-  labelBn?: string;
-  isActive?: boolean;
-  onClick?: () => void;
-}
-
-export interface GlassNavBarProps {
-  items: NavItemProps[];
-  isBangla?: boolean;
-  className?: string;
-}
-
-export function GlassNavBar({ items, isBangla = false, className }: GlassNavBarProps) {
-  return (
-    <nav className={cn(
-      'fixed bottom-0 left-0 right-0 z-50',
-      'bg-glass-bg backdrop-blur-xl',
-      'border-t border-glass-border',
-      'safe-area-inset-bottom',
-      className
-    )}>
-      <div className="flex items-center justify-around py-2">
-        {items.map((item, index) => (
-          <button
-            key={index}
-            onClick={item.onClick}
-            className={cn(
-              'flex flex-col items-center justify-center py-2 px-4 min-w-[64px]',
-              'transition-all duration-150',
-              item.isActive ? 'text-primary' : 'text-muted-foreground'
-            )}
-          >
-            <div className={cn(
-              'h-6 w-6 mb-1',
-              item.isActive && 'filter drop-shadow-[0_0_6px_rgba(79,91,255,0.3)]'
-            )}>
-              {item.icon}
-            </div>
-            <span className="text-[10px] font-medium">
-              {isBangla && item.labelBn ? item.labelBn : item.label}
-            </span>
-          </button>
-        ))}
-      </div>
-    </nav>
-  );
-}
 
 /* ============================================
    EXPORTS
