@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, Fragment } from "react";
+import { Suspense, Fragment, useState, useMemo, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
@@ -21,10 +21,13 @@ import {
   Receipt,
   CheckCircle2,
   Clock,
+  Eye,
+  Printer,
 } from "lucide-react";
 import { useCurrency } from "@/hooks/useAppTranslation";
 import { useAppTranslation } from "@/hooks/useAppTranslation";
-import { useUser } from "@/stores/sessionStore";
+import { useUser, useSessionStore } from "@/stores/sessionStore";
+import { useBranchStore } from "@/stores/branchStore";
 import Image from "next/image";
 import {
   Tooltip,
@@ -32,6 +35,20 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useGetPurchaseById } from "@/hooks/api/usePurchases";
+import { useGetBranches } from "@/hooks/api/useBranches";
+import {
+  useInvoiceActions,
+  InvoiceOffscreen,
+  InvoicePreviewDialog,
+} from "@/components/invoice/InvoiceActions";
+import {
+  buildInvoiceData,
+  extractUnitLabel,
+  getSavedInvoiceSettings,
+  resolveRealBusinessInfo,
+  SavedInvoiceSettings,
+} from "@/utils/buildInvoiceData";
+import { InvoiceItem } from "@/types/invoice";
 import { cn } from "@/lib/utils";
 
 const statusConfig: Record<
@@ -65,22 +82,30 @@ function PurchaseDetailsContent() {
   const { isBangla } = useAppTranslation();
   const { formatCurrency } = useCurrency();
   const user = useUser();
+  const sessionBusiness = useSessionStore((state) => state.business);
+  const { currentBranch } = useBranchStore();
+  const { data: branchesData } = useGetBranches();
+  const activeBranch = useMemo(() => {
+    const list = Array.isArray(branchesData) ? branchesData : [];
+    return (
+      list.find((b: any) => b.id === (currentBranch?.id || user?.branchId)) ||
+      list.find((b: any) => b.isMain) ||
+      list[0] ||
+      currentBranch
+    );
+  }, [branchesData, currentBranch, user?.branchId]);
+
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+  const [invoiceSettings, setInvoiceSettings] = useState<SavedInvoiceSettings>(
+    {},
+  );
+
+  useEffect(() => {
+    setInvoiceSettings(getSavedInvoiceSettings());
+  }, []);
 
   const { data: purchaseData, isLoading: isPurchaseLoading } =
     useGetPurchaseById(id);
-
-  if (isPurchaseLoading) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[400px] gap-3">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <p className="text-xs text-muted-foreground">
-          {isBangla
-            ? "ক্রয় বিবরণ লোড হচ্ছে..."
-            : "Loading purchase details..."}
-        </p>
-      </div>
-    );
-  }
 
   const txData =
     purchaseData?.data &&
@@ -88,7 +113,8 @@ function PurchaseDetailsContent() {
       ? purchaseData.data
       : purchaseData;
 
-  const invoiceNo = txData?.grnNo;
+  const invoiceNo =
+    txData?.grnNo || txData?.invoiceNo || (id ? `PUR-${id.slice(-6)}` : "—");
 
   const supplier = txData?.supplier || txData?.party;
   const supplierName =
@@ -113,12 +139,80 @@ function PurchaseDetailsContent() {
   const status = statusConfig[statusKey] || statusConfig.received;
   const items = txData?.items || [];
 
-  console.log("stats", status);
-  const handlePrint = () => {
-    if (typeof window !== "undefined") {
-      window.print();
-    }
-  };
+  const invoiceData = useMemo(() => {
+    const mappedItems: InvoiceItem[] = items.map(
+      (rawItem: any, idx: number) => ({
+        id: rawItem.id || idx,
+        name: rawItem.itemName || rawItem.item?.name || "Product",
+        qty: Number(rawItem.quantity ?? 1),
+        price: Number(rawItem.unitCost ?? rawItem.rate ?? 0),
+        unit: extractUnitLabel(rawItem.unit, rawItem.item?.unit),
+      }),
+    );
+
+    const additionalCharges =
+      Number(txData?.shippingCost || 0) +
+      Number(txData?.additionalCharges || 0);
+
+    return buildInvoiceData({
+      documentType: "purchase",
+      invoiceNumber: invoiceNo,
+      date: formattedDate,
+      party: {
+        name: supplierName,
+        phone: supplierPhone,
+        address: supplier?.address,
+      },
+      items: mappedItems,
+      subtotal: Number(txData?.subtotal || 0),
+      discount: Number(txData?.discount || 0),
+      tax: Number(txData?.tax || 0),
+      additionalCharges,
+      paidAmount: Number(txData?.paidAmount || 0),
+      dueAmount: Number(txData?.dueAmount || 0),
+      changeAmount: Number(txData?.changeReturned || 0),
+      notes: txData?.notes,
+      settings: invoiceSettings,
+      business: resolveRealBusinessInfo({
+        sessionBusiness,
+        sessionUser: user,
+        branch: activeBranch,
+        txBusiness: txData?.business,
+        txBranch: txData?.branch,
+        settings: invoiceSettings,
+        isBangla,
+      }),
+    });
+  }, [
+    items,
+    txData,
+    invoiceNo,
+    formattedDate,
+    supplierName,
+    supplierPhone,
+    supplier,
+    invoiceSettings,
+    sessionBusiness,
+    activeBranch,
+    user,
+    isBangla,
+  ]);
+
+  const { invoiceRef, isDownloading, handleDownloadPdf, handlePrint } =
+    useInvoiceActions(invoiceData, isBangla);
+
+  if (isPurchaseLoading) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-[400px] gap-3">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <p className="text-xs text-muted-foreground">
+          {isBangla
+            ? "ক্রয় বিবরণ লোড হচ্ছে..."
+            : "Loading purchase details..."}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4 md:space-y-6 pb-24 lg:pb-6">
@@ -750,11 +844,36 @@ function PurchaseDetailsContent() {
                 </Button>
                 <Button
                   type="button"
-                  onClick={handlePrint}
+                  onClick={handleDownloadPdf}
+                  disabled={isDownloading}
                   className="flex-1 h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-semibold flex items-center justify-center gap-1.5 cursor-pointer text-xs transition-colors"
                 >
-                  <Download className="h-4 w-4" />
+                  {isDownloading ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Download className="h-4 w-4" />
+                  )}
                   <span>{isBangla ? "ইনভয়েস" : "Invoice"}</span>
+                </Button>
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setIsPreviewOpen(true)}
+                  className="flex-1 h-10 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Eye className="h-3.5 w-3.5" />
+                  <span>{isBangla ? "প্রিভিউ" : "Preview"}</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handlePrint}
+                  className="flex-1 h-10 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                  <span>{isBangla ? "প্রিন্ট" : "Print"}</span>
                 </Button>
               </div>
               <Button
@@ -798,14 +917,45 @@ function PurchaseDetailsContent() {
           </Button>
           <Button
             type="button"
-            onClick={handlePrint}
+            variant="outline"
+            onClick={() => setIsPreviewOpen(true)}
+            className="h-10 px-3 text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+          >
+            <Eye className="h-4 w-4" />
+            <span className="hidden sm:inline">
+              {isBangla ? "প্রিভিউ" : "Preview"}
+            </span>
+          </Button>
+          <Button
+            type="button"
+            onClick={handleDownloadPdf}
+            disabled={isDownloading}
             className="flex-1 h-10 bg-primary hover:bg-primary/90 text-primary-foreground text-xs font-semibold flex items-center justify-center gap-1.5 cursor-pointer shadow-xs"
           >
-            <Download className="h-4 w-4" />
+            {isDownloading ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Download className="h-4 w-4" />
+            )}
             <span>{isBangla ? "ইনভয়েস" : "Invoice"}</span>
           </Button>
         </div>
       </div>
+
+      {/* Purchase Invoice Preview Dialog */}
+      <InvoicePreviewDialog
+        open={isPreviewOpen}
+        onOpenChange={setIsPreviewOpen}
+        data={invoiceData}
+        isBangla={isBangla}
+      />
+
+      {/* Offscreen Invoice Template for 1:1 PDF download & printing */}
+      <InvoiceOffscreen
+        invoiceRef={invoiceRef}
+        data={invoiceData}
+        isBangla={isBangla}
+      />
     </div>
   );
 }

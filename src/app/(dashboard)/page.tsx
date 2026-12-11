@@ -639,12 +639,12 @@ export default function DashboardPage() {
             <h3 className="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-foreground font-mono truncate leading-none">
               {formatCurrency(totalRevenue)}
             </h3>
-            <MiniSparkline
+            {/* <MiniSparkline
               data={[40, 52, 48, 65, 58, 80, 95]}
               color="#0FBF9F"
               gradientId="grad-revenue"
               className="w-10 h-4 sm:w-[84px] sm:h-[30px]"
-            />
+            /> */}
           </div>
         </div>
 
@@ -668,12 +668,12 @@ export default function DashboardPage() {
             <h3 className="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-foreground font-mono truncate leading-none">
               {formatCurrency(toalExpense || 0)}
             </h3>
-            <MiniSparkline
+            {/* <MiniSparkline
               data={[70, 65, 55, 60, 50, 48, 42]}
               color="#F43F5E"
               gradientId="grad-expense"
               className="w-10 h-4 sm:w-[84px] sm:h-[30px]"
-            />
+            /> */}
           </div>
         </div>
 
@@ -697,12 +697,12 @@ export default function DashboardPage() {
             <h3 className="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-foreground font-mono truncate leading-none">
               {formatCurrency(totalProfit)}
             </h3>
-            <MiniSparkline
+            {/* <MiniSparkline
               data={[30, 42, 38, 55, 62, 75, 88]}
               color="#14B8A6"
               gradientId="grad-profit"
               className="w-10 h-4 sm:w-[84px] sm:h-[30px]"
-            />
+            /> */}
           </div>
         </div>
 
@@ -726,12 +726,12 @@ export default function DashboardPage() {
             <h3 className="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-foreground font-mono truncate leading-none">
               {formatCurrency(totalSales)}
             </h3>
-            <MiniSparkline
+            {/* <MiniSparkline
               data={[45, 48, 55, 62, 58, 70, 85]}
               color="#3B82F6"
               gradientId="grad-orders"
               className="w-10 h-4 sm:w-[84px] sm:h-[30px]"
-            />
+            /> */}
           </div>
         </div>
       </div>
@@ -1388,9 +1388,7 @@ export default function DashboardPage() {
                     </span>
                   </div>
                   <span className="font-bold text-foreground font-mono shrink-0">
-                    {Number(item.amount) > 0
-                      ? formatCurrency(item.amount)
-                      : `${item.percentage ?? 0}%`}
+                    {formatCurrency(item.amount)}
                   </span>
                 </div>
               ))}

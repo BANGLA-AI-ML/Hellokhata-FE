@@ -423,7 +423,7 @@ export default function SmsPackagesPage() {
 
       {/* Purchase Confirmation Modal */}
       <Dialog
-        open={!!selectedPkg}
+        open={!!selectedPkg || !!isPending}
         onOpenChange={(open) => {
           if (!open) setSelectedPkg(null);
         }}
@@ -472,6 +472,7 @@ export default function SmsPackagesPage() {
               className="rounded-xl cursor-pointer"
               onClick={handleConfirmPurchase}
             >
+              {isPending && "..Continuing"}
               {isBangla ? `৳${selectedPkg?.price ?? 0} চালিয়ে যান` : `Continue`}
             </Button>
           </DialogFooter>

@@ -200,12 +200,12 @@ function SalesReturnContent() {
           itemName: it.itemName || it.item?.name || "",
           sku: it.item?.sku || it.sku || "—",
           batchNo: it.batchNo || "",
-          quantity: it.quantity || 1,
+          quantity: 1,
           maxQuantity: it.quantity || 1,
           unitPrice: it.unitPrice || 0,
-          returnType: "refund",
-          reason: "defective",
-          total: (it.quantity || 1) * (it.unitPrice || 0),
+          returnType: "",
+          reason: "",
+          total: it.unitPrice || 0,
           searchQuery: "",
           showSuggestions: false,
           imageUrl: it.item?.imageUrl || it.imageUrl || "",
@@ -333,9 +333,23 @@ function SalesReturnContent() {
 
   // Submit Sales Return Form
   const handleSubmit = async () => {
-    const validItems = selectedItems.filter(
-      (i) => i.isSelected && i.itemId !== "" && i.quantity > 0,
+    const checkedItems = selectedItems.filter(
+      (i) => i.isSelected && i.itemId !== "",
     );
+    if (
+      checkedItems.some(
+        (i) => Number(i.quantity) <= 0 || Number(i.unitPrice) < 0,
+      )
+    ) {
+      toast.error(
+        isBangla
+          ? "ফেরত পরিমাণ ০-এর বেশি এবং মূল্য ঋণাত্মক হতে পারবে না"
+          : "Return quantity must be greater than 0 and price cannot be negative",
+      );
+      return;
+    }
+
+    const validItems = checkedItems.filter((i) => i.quantity > 0);
     if (validItems.length === 0) {
       toast.error(
         isBangla
@@ -345,13 +359,31 @@ function SalesReturnContent() {
       return;
     }
 
+    if (validItems.some((item) => !item.returnType)) {
+      toast.error(
+        isBangla
+          ? "অনুগ্রহ করে প্রতিটি নির্বাচিত পণ্যের ফেরতের ধরন নির্বাচন করুন"
+          : "Please select a return type for all selected items",
+      );
+      return;
+    }
+
+    if (validItems.some((item) => !item.reason)) {
+      toast.error(
+        isBangla
+          ? "অনুগ্রহ করে প্রতিটি নির্বাচিত পণ্যের ফেরতের কারণ নির্বাচন করুন"
+          : "Please select a return reason for all selected items",
+      );
+      return;
+    }
+
     const payload = {
       saleId: selectedSaleId || undefined,
       items: validItems.map((item) => ({
         saleItemId: item.itemId,
         quantity: item.quantity,
-        returnType: item.returnType || "refund",
-        reason: item.reason || overallReason || undefined,
+        returnType: item.returnType,
+        reason: item.reason,
       })),
       reason: overallReason || undefined,
       notes: notes || undefined,
@@ -1002,13 +1034,17 @@ function SalesReturnContent() {
                           onClick={(e) => e.stopPropagation()}
                         >
                           <Select
-                            value={item.returnType || "refund"}
+                            value={item.returnType}
                             onValueChange={(val) =>
                               handleItemReturnTypeChange(item.id, val)
                             }
                           >
                             <SelectTrigger className="h-8 text-[11px] bg-background/50 w-28 border-input">
-                              <SelectValue />
+                              <SelectValue
+                                placeholder={
+                                  isBangla ? "ধরন নির্বাচন" : "Select Type"
+                                }
+                              />
                             </SelectTrigger>
                             <SelectContent>
                               <SelectItem value="refund" className="text-xs">
@@ -1033,13 +1069,17 @@ function SalesReturnContent() {
                           onClick={(e) => e.stopPropagation()}
                         >
                           <Select
-                            value={item.reason || "defective"}
+                            value={item.reason}
                             onValueChange={(val) =>
                               handleItemReasonChange(item.id, val)
                             }
                           >
                             <SelectTrigger className="h-8 text-[11px] bg-background/50 w-28 border-input">
-                              <SelectValue />
+                              <SelectValue
+                                placeholder={
+                                  isBangla ? "কারণ নির্বাচন" : "Select Reason"
+                                }
+                              />
                             </SelectTrigger>
                             <SelectContent>
                               <SelectItem value="defective" className="text-xs">
@@ -1207,13 +1247,17 @@ function SalesReturnContent() {
                       onClick={(e) => e.stopPropagation()}
                     >
                       <Select
-                        value={item.returnType || "refund"}
+                        value={item.returnType}
                         onValueChange={(val) =>
                           handleItemReturnTypeChange(item.id, val)
                         }
                       >
                         <SelectTrigger className="h-8 text-[11px] bg-background/50 w-full border-input">
-                          <SelectValue />
+                          <SelectValue
+                            placeholder={
+                              isBangla ? "ধরন নির্বাচন" : "Select Type"
+                            }
+                          />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="refund" className="text-xs">
@@ -1232,13 +1276,17 @@ function SalesReturnContent() {
                       </Select>
 
                       <Select
-                        value={item.reason || "defective"}
+                        value={item.reason}
                         onValueChange={(val) =>
                           handleItemReasonChange(item.id, val)
                         }
                       >
                         <SelectTrigger className="h-8 text-[11px] bg-background/50 w-full border-input">
-                          <SelectValue />
+                          <SelectValue
+                            placeholder={
+                              isBangla ? "কারণ নির্বাচন" : "Select Reason"
+                            }
+                          />
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="defective" className="text-xs">
