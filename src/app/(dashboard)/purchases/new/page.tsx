@@ -413,22 +413,22 @@ function NewPurchaseContent() {
           let total = item.total;
 
           if (field === "quantity") {
-            qty = parseFloat(value) || 0;
+            qty = Math.max(0, parseFloat(value) || 0);
             const baseTotal = qty * cost;
             taxAmt = Math.max(0, baseTotal) * (taxPct / 100);
             total = parseFloat((baseTotal + taxAmt).toFixed(2));
           } else if (field === "unitCost") {
-            cost = parseFloat(value) || 0;
+            cost = Math.max(0, parseFloat(value) || 0);
             const baseTotal = qty * cost;
             taxAmt = Math.max(0, baseTotal) * (taxPct / 100);
             total = parseFloat((baseTotal + taxAmt).toFixed(2));
           } else if (field === "taxPercent") {
-            taxPct = parseFloat(value) || 0;
+            taxPct = Math.max(0, parseFloat(value) || 0);
             const baseTotal = qty * cost;
             taxAmt = Math.max(0, baseTotal) * (taxPct / 100);
             total = parseFloat((baseTotal + taxAmt).toFixed(2));
           } else if (field === "total") {
-            const newTotal = parseFloat(value) || 0;
+            const newTotal = Math.max(0, parseFloat(value) || 0);
             total = newTotal;
             const baseTotal = taxPct > 0 ? newTotal / (1 + taxPct / 100) : newTotal;
             taxAmt = newTotal - baseTotal;

@@ -39,7 +39,6 @@ import { cn } from "@/lib/utils";
 import { BranchSwitcher, BackButton, ThemeToggle } from "@/components/common";
 import { useGetMyFeatures } from "@/hooks/api/useFeaturesPlan";
 import Link from "next/link";
-import AIChatWidget from "../AIWidget";
 import { useLogout } from "@/hooks/api/useUser";
 
 interface HeaderProps {
@@ -524,8 +523,6 @@ export function Header({ onOpenCommandPalette, onOpenVoice }: HeaderProps) {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
-
-        {/* <AIChatWidget></AIChatWidget> */}
       </div>
     </header>
   );

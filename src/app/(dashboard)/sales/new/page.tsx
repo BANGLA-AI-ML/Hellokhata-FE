@@ -85,6 +85,8 @@ import {
 import { InvoicePreviewDialog } from "@/components/invoice/InvoiceActions";
 import { InvoiceData, InvoiceItem } from "@/types/invoice";
 import { amountToWords } from "@/utils/numberToWords";
+import { useGetBranches } from "@/hooks/api/useBranches";
+import { resolveRealBusinessInfo } from "@/utils/buildInvoiceData";
 
 interface PaymentRow {
   id: string;
@@ -206,6 +208,16 @@ function NewSaleContent() {
   const sessionBusiness = useSessionStore((state) => state.business);
   const sessionUser = useSessionStore((state) => state.user);
   const currentBranch = useBranchStore((state) => state.currentBranch);
+  const { data: branchesData } = useGetBranches();
+  const activeBranch = useMemo(() => {
+    const list = Array.isArray(branchesData) ? branchesData : [];
+    return (
+      list.find((b: any) => b.id === (currentBranch?.id || sessionUser?.branchId)) ||
+      list.find((b: any) => b.isMain) ||
+      list[0] ||
+      currentBranch
+    );
+  }, [branchesData, currentBranch, sessionUser?.branchId]);
 
   // API Data
   const [phoneSearchQuery, setPhoneSearchQuery] = useState("");
@@ -688,10 +700,12 @@ function NewSaleContent() {
     if (maxQuantity <= 0) return;
 
     const existingRow = selectedItems.find(
-      (item) =>
-        item.itemId === product.id && (item.batchNo || "") === batchNo,
+      (item) => item.itemId === product.id && (item.batchNo || "") === batchNo,
     );
-    if (existingRow && existingRow.quantity >= (existingRow.maxQuantity ?? maxQuantity)) {
+    if (
+      existingRow &&
+      existingRow.quantity >= (existingRow.maxQuantity ?? maxQuantity)
+    ) {
       return;
     }
 
@@ -958,7 +972,7 @@ function NewSaleContent() {
 
   // Handle Quantity Change
   const handleQuantityChange = (id: string, val: string) => {
-    const rawQty = parseFloat(val) || 0;
+    const rawQty = Math.max(0, parseFloat(val) || 0);
     const targetItem = selectedItems.find((i) => i.id === id);
     const maxQty = targetItem?.maxQuantity;
     const qty =
@@ -1054,7 +1068,7 @@ function NewSaleContent() {
     rateVal: string,
     flatDiscountVal?: string,
   ) => {
-    const rate = parseFloat(rateVal) || 0;
+    const rate = Math.max(0, parseFloat(rateVal) || 0);
     setSelectedItems((prev) =>
       prev.map((item) => {
         if (item.id === id) {
@@ -1138,8 +1152,7 @@ function NewSaleContent() {
     if (maxQuantity <= 0) return;
 
     const existingRow = selectedItems.find(
-      (item) =>
-        item.itemId === product.id && (item.batchNo || "") === batchNo,
+      (item) => item.itemId === product.id && (item.batchNo || "") === batchNo,
     );
     if (
       (existingRow &&
@@ -1253,6 +1266,19 @@ function NewSaleContent() {
       return;
     }
 
+    // Reject negative or zero quantities and negative prices
+    const invalidQtyOrPrice = validItems.find(
+      (item) => Number(item.quantity) <= 0 || Number(item.unitPrice) < 0,
+    );
+    if (invalidQtyOrPrice) {
+      toast.error(
+        isBangla
+          ? `"${invalidQtyOrPrice.itemName}" এর পরিমাণ ০-এর বেশি এবং মূল্য ঋণাত্মক হতে পারবে না`
+          : `Price cannot be negative and quantity must be greater than 0 for "${invalidQtyOrPrice.itemName}"`,
+      );
+      return;
+    }
+
     // Validate that unit price is not less than cost price
     const itemWithInvalidPrice = validItems.find((item) => {
       const product = items.find((p: any) => p.id === item.itemId);
@@ -1342,21 +1368,15 @@ function NewSaleContent() {
             ? `INV-${createdSale.id.slice(-6)}`
             : `INV-${Date.now().toString().slice(-6)}`);
 
-        const business = {
-          name:
-            invoiceSettings?.businessName ||
-            sessionBusiness?.name ||
-            currentBranch?.name ||
-            "",
-          address:
-            invoiceSettings?.businessAddress || currentBranch?.address || "",
-          phone:
-            invoiceSettings?.businessPhone ||
-            currentBranch?.phone ||
-            sessionUser?.phone ||
-            "",
-          logoUrl: invoiceSettings?.logoUrl ?? sessionBusiness?.logo ?? null,
-        };
+        const business = resolveRealBusinessInfo({
+          sessionBusiness,
+          sessionUser,
+          branch: activeBranch,
+          txBusiness: createdSale?.business,
+          txBranch: createdSale?.branch,
+          settings: invoiceSettings,
+          isBangla,
+        });
 
         const customer = {
           name: selectedParty?.name || defaultCustomerName,
@@ -1366,13 +1386,20 @@ function NewSaleContent() {
           address: selectedParty?.address || undefined,
         };
 
-        const invoiceItems: InvoiceItem[] = validItems.map((item, idx) => ({
-          id: item.itemId || item.id || idx,
-          name: item.itemName,
-          qty: item.quantity,
-          price: item.unitPrice,
-          unit: "pc",
-        }));
+        const invoiceItems: InvoiceItem[] = validItems.map((item, idx) => {
+          const matchedProd = items.find((p: any) => p.id === item.itemId);
+          const unitStr =
+            matchedProd?.unit?.symbol ||
+            matchedProd?.unit?.name ||
+            (typeof matchedProd?.unit === "string" ? matchedProd.unit : "");
+          return {
+            id: item.itemId || item.id || idx,
+            name: item.itemName,
+            qty: item.quantity,
+            price: item.unitPrice,
+            unit: unitStr,
+          };
+        });
 
         const finalPaid = Number(
           createdSale?.paidAmount ?? createdSale?.paid ?? totalPaid,
@@ -1520,7 +1547,12 @@ function NewSaleContent() {
                           <span>SKU: {product.sku || "-"}</span>
                           <span>•</span>
                           <span>
-                            Stock: {product.currentStock} {product.unit || ""}
+                            Stock: {product.currentStock}{" "}
+                            {product?.unit?.symbol ||
+                              product?.unit?.name ||
+                              (typeof product?.unit === "string"
+                                ? product.unit
+                                : "")}
                           </span>
                           {Number(
                             product.taxRate ??
@@ -2422,7 +2454,10 @@ function NewSaleContent() {
                         type="number"
                         min="0"
                         value={mobileDiscountValue}
-                        onChange={(e) => setMobileDiscountValue(e.target.value)}
+                        onChange={(e) => {
+                          if (parseFloat(e.target.value) < 0) return;
+                          setMobileDiscountValue(e.target.value);
+                        }}
                         placeholder={isBangla ? "পরিমাণ" : "Amount"}
                         className="h-8 text-xs bg-card border-input"
                       />
@@ -2494,7 +2529,10 @@ function NewSaleContent() {
                         type="number"
                         min="0"
                         value={additionalCharge}
-                        onChange={(e) => setAdditionalCharge(e.target.value)}
+                        onChange={(e) => {
+                          if (parseFloat(e.target.value) < 0) return;
+                          setAdditionalCharge(e.target.value);
+                        }}
                         placeholder={
                           isBangla
                             ? "ডেলিভারি / শিপিং চার্জ"
@@ -2964,9 +3002,12 @@ function NewSaleContent() {
                 );
                 const isOutOfStock = stock <= 0;
                 const isLowStock = stock > 0 && stock <= 10;
-                const unitLabel = prod.unit || (isBangla ? "পিস" : "pc");
+                const unitLabel =
+                  prod?.unit?.symbol ||
+                  prod?.unit?.name ||
+                  (typeof prod?.unit === "string" ? prod.unit : "");
                 const imgSrc =
-                  prod.imageUrl || prod.image || prod.thumbnail || null;
+                  prod?.imageUrl || prod.image || prod.thumbnail || null;
 
                 return (
                   <div
@@ -2988,7 +3029,7 @@ function NewSaleContent() {
                       isOutOfStock && "opacity-75",
                     )}
                   >
-                    {/* Top Product Image Area */}
+                    {/* Top Product Image Area */}  ``
                     <div
                       className={cn(
                         "relative h-28 w-full flex items-center justify-center overflow-hidden border-b border-border/60",
@@ -3109,7 +3150,10 @@ function NewSaleContent() {
               const stock = Number(
                 prod.currentStock ?? prod.stock ?? prod.quantity ?? 0,
               );
-              const unitLabel = prod.unit || (isBangla ? "পিস" : "pc");
+              const unitLabel =
+                prod?.unit?.symbol ||
+                prod?.unit?.name ||
+                (typeof prod?.unit === "string" ? prod.unit : "");
 
               return (
                 <div
@@ -3508,6 +3552,15 @@ function NewSaleContent() {
                       : (editingItemForPrice.costPrice ?? 0),
                   );
                   const newPrice = parseFloat(tempNewPrice) || 0;
+                  const newDiscount = parseFloat(tempNewItemDiscount) || 0;
+                  if (newPrice < 0 || newDiscount < 0) {
+                    toast.error(
+                      isBangla
+                        ? "মূল্য বা ছাড় ঋণাত্মক হতে পারবে না"
+                        : "Price or discount cannot be negative",
+                    );
+                    return;
+                  }
                   if (costPrice > 0 && costPrice > newPrice) {
                     toast.error(
                       isBangla

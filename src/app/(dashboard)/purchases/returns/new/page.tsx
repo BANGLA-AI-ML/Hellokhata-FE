@@ -108,6 +108,7 @@ interface ReturnItemRow {
   taxPercent?: number;
   unit: string;
   returnType:
+    | ""
     | "refund"
     | "replacement"
     | "exchange"
@@ -195,7 +196,7 @@ function NewPurchaseReturnContent() {
       sku: item?.sku || item?.item?.sku || "—",
       batchNo: item?.batchNo || item?.batchNumber || item?.batch?.batchNo || "",
       batchId: item?.batchId || item?.batchNo || item?.batch?.id || undefined,
-      quantity: item?.remainingQuantity ?? item?.quantity ?? 1,
+      quantity: 1,
       maxQuantity: item?.quantity ?? item?.remainingQuantity ?? 1,
       remainingQuantity: item?.remainingQuantity ?? item?.quantity ?? 1,
       unitCost: item?.unitCost ?? item?.rate ?? 0,
@@ -206,11 +207,9 @@ function NewPurchaseReturnContent() {
           : typeof item?.item?.unit === "object"
             ? item?.item?.unit?.symbol || item?.item?.unit?.name || "pcs"
             : item?.unit || item?.item?.unit || "pcs",
-      returnType: "refund",
-      reason: "damaged",
-      total:
-        (item?.remainingQuantity ?? item?.quantity ?? 1) *
-        (item?.unitCost ?? item?.rate ?? 0),
+      returnType: "",
+      reason: "",
+      total: item?.unitCost ?? item?.rate ?? 0,
       searchQuery: "",
       showSuggestions: false,
       imageUrl: item?.imageUrl || item?.item?.imageUrl || "",
@@ -426,12 +425,23 @@ function NewPurchaseReturnContent() {
     status: typeof returnStatus,
     andThen: "redirect" | "clear" | "print",
   ) => {
-    const itemsToReturn = purchasedItems.filter(
-      (i) =>
-        i.isSelected &&
-        (i.itemId !== "" || i.itemName !== "") &&
-        i.quantity > 0,
+    const checkedItems = purchasedItems.filter(
+      (i) => i.isSelected && (i.itemId !== "" || i.itemName !== ""),
     );
+    if (
+      checkedItems.some(
+        (i) => Number(i.quantity) <= 0 || Number(i.unitCost) < 0,
+      )
+    ) {
+      toast.error(
+        isBangla
+          ? "ফেরত পরিমাণ ০-এর বেশি এবং মূল্য ঋণাত্মক হতে পারবে না"
+          : "Return quantity must be greater than 0 and price cannot be negative",
+      );
+      return;
+    }
+
+    const itemsToReturn = checkedItems.filter((i) => i.quantity > 0);
 
     const supplierId =
       selectedSupplierId ||
@@ -455,6 +465,24 @@ function NewPurchaseReturnContent() {
       return;
     }
 
+    if (itemsToReturn.some((item) => !item?.returnType)) {
+      toast.error(
+        isBangla
+          ? "অনুগ্রহ করে প্রতিটি নির্বাচিত পণ্যের ফেরতের ধরন নির্বাচন করুন"
+          : "Please select a return type for all selected items",
+      );
+      return;
+    }
+
+    if (itemsToReturn.some((item) => !item?.reason)) {
+      toast.error(
+        isBangla
+          ? "অনুগ্রহ করে প্রতিটি নির্বাচিত পণ্যের ফেরতের কারণ নির্বাচন করুন"
+          : "Please select a return reason for all selected items",
+      );
+      return;
+    }
+
     const payload = {
       purchaseId: purchaseId || undefined,
       supplierId: supplierId,
@@ -465,8 +493,8 @@ function NewPurchaseReturnContent() {
         itemName: item?.itemName,
         batchId: item?.batchId || item?.batchNo || undefined,
         quantity: Number(item?.quantity) || 0,
-        returnType: item?.returnType || "refund",
-        reason: item?.reason || "damaged",
+        returnType: item?.returnType,
+        reason: item?.reason,
       })),
       refundMethod:
         (splitMode
@@ -1441,7 +1469,11 @@ function NewPurchaseReturnContent() {
                               }
                             >
                               <SelectTrigger className="h-8 text-[11px] bg-background w-28 border-input">
-                                <SelectValue />
+                                <SelectValue
+                                  placeholder={
+                                    isBangla ? "ধরন নির্বাচন" : "Select Type"
+                                  }
+                                />
                               </SelectTrigger>
                               <SelectContent>
                                 {returnTypes.map((t) => (
@@ -1644,7 +1676,11 @@ function NewPurchaseReturnContent() {
                           }
                         >
                           <SelectTrigger className="h-8 text-[10px] bg-background border-input w-full">
-                            <SelectValue />
+                            <SelectValue
+                              placeholder={
+                                isBangla ? "ধরন নির্বাচন" : "Select Type"
+                              }
+                            />
                           </SelectTrigger>
                           <SelectContent>
                             {returnTypes.map((t) => (
@@ -1813,7 +1849,9 @@ function NewPurchaseReturnContent() {
                       type="number"
                       value={additionalCharges || ""}
                       onChange={(e) =>
-                        setAdditionalCharges(parseFloat(e.target.value) || 0)
+                        setAdditionalCharges(
+                          Math.max(0, parseFloat(e.target.value) || 0),
+                        )
                       }
                       placeholder="0"
                       className="h-8 text-right pl-6 bg-background text-xs text-foreground font-semibold border-input"
@@ -1926,7 +1964,9 @@ function NewPurchaseReturnContent() {
                       type="number"
                       value={additionalCharges || ""}
                       onChange={(e) =>
-                        setAdditionalCharges(parseFloat(e.target.value) || 0)
+                        setAdditionalCharges(
+                          Math.max(0, parseFloat(e.target.value) || 0),
+                        )
                       }
                       placeholder="0"
                       className="h-8 text-right pl-6 bg-background text-xs text-foreground font-semibold border-input"

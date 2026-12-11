@@ -32,8 +32,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { useAppTranslation } from "@/hooks/useAppTranslation";
-import { toast } from "sonner";
+import { useAppTranslation, useDateFormat } from "@/hooks/useAppTranslation";
 import { cn } from "@/lib/utils";
 import { useGetSmsStats } from "@/hooks/api/useSMS";
 
@@ -41,280 +40,30 @@ interface MonthlySmsStat {
   month: string;
   quickSend: number;
   dueReminder: number;
-  emiReminder: number;
   groupSend: number;
 }
 
-const MOCK_SMS_OVERVIEW = {
-  availableBalance: 380,
-  totalPurchases: 500,
-  usedSms: 120,
-  maskingStatus: "None" as "None" | "Pending" | "Approved",
-  maskingSenderId: "",
-};
+const EMPTY_MONTHLY_STATS: MonthlySmsStat[] = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+].map((month) => ({
+  month,
+  quickSend: 0,
+  dueReminder: 0,
+  groupSend: 0,
+}));
 
-const MOCK_STATS_BY_YEAR: Record<number, MonthlySmsStat[]> = {
-  2026: [
-    {
-      month: "Jan",
-      quickSend: 18,
-      dueReminder: 12,
-      emiReminder: 4,
-      groupSend: 25,
-    },
-    {
-      month: "Feb",
-      quickSend: 24,
-      dueReminder: 19,
-      emiReminder: 6,
-      groupSend: 30,
-    },
-    {
-      month: "Mar",
-      quickSend: 32,
-      dueReminder: 22,
-      emiReminder: 8,
-      groupSend: 45,
-    },
-    {
-      month: "Apr",
-      quickSend: 28,
-      dueReminder: 26,
-      emiReminder: 10,
-      groupSend: 38,
-    },
-    {
-      month: "May",
-      quickSend: 40,
-      dueReminder: 31,
-      emiReminder: 12,
-      groupSend: 52,
-    },
-    {
-      month: "Jun",
-      quickSend: 35,
-      dueReminder: 28,
-      emiReminder: 9,
-      groupSend: 48,
-    },
-    {
-      month: "Jul",
-      quickSend: 46,
-      dueReminder: 34,
-      emiReminder: 14,
-      groupSend: 64,
-    },
-    {
-      month: "Aug",
-      quickSend: 42,
-      dueReminder: 30,
-      emiReminder: 11,
-      groupSend: 58,
-    },
-    {
-      month: "Sep",
-      quickSend: 54,
-      dueReminder: 39,
-      emiReminder: 15,
-      groupSend: 72,
-    },
-    {
-      month: "Oct",
-      quickSend: 62,
-      dueReminder: 44,
-      emiReminder: 18,
-      groupSend: 85,
-    },
-    {
-      month: "Nov",
-      quickSend: 74,
-      dueReminder: 52,
-      emiReminder: 20,
-      groupSend: 96,
-    },
-    {
-      month: "Dec",
-      quickSend: 38,
-      dueReminder: 29,
-      emiReminder: 12,
-      groupSend: 55,
-    },
-  ],
-  2025: [
-    {
-      month: "Jan",
-      quickSend: 12,
-      dueReminder: 9,
-      emiReminder: 3,
-      groupSend: 16,
-    },
-    {
-      month: "Feb",
-      quickSend: 17,
-      dueReminder: 14,
-      emiReminder: 4,
-      groupSend: 20,
-    },
-    {
-      month: "Mar",
-      quickSend: 22,
-      dueReminder: 16,
-      emiReminder: 5,
-      groupSend: 29,
-    },
-    {
-      month: "Apr",
-      quickSend: 20,
-      dueReminder: 19,
-      emiReminder: 6,
-      groupSend: 25,
-    },
-    {
-      month: "May",
-      quickSend: 28,
-      dueReminder: 23,
-      emiReminder: 7,
-      groupSend: 34,
-    },
-    {
-      month: "Jun",
-      quickSend: 25,
-      dueReminder: 21,
-      emiReminder: 5,
-      groupSend: 31,
-    },
-    {
-      month: "Jul",
-      quickSend: 32,
-      dueReminder: 25,
-      emiReminder: 8,
-      groupSend: 42,
-    },
-    {
-      month: "Aug",
-      quickSend: 29,
-      dueReminder: 22,
-      emiReminder: 7,
-      groupSend: 38,
-    },
-    {
-      month: "Sep",
-      quickSend: 38,
-      dueReminder: 29,
-      emiReminder: 9,
-      groupSend: 47,
-    },
-    {
-      month: "Oct",
-      quickSend: 43,
-      dueReminder: 33,
-      emiReminder: 11,
-      groupSend: 55,
-    },
-    {
-      month: "Nov",
-      quickSend: 52,
-      dueReminder: 39,
-      emiReminder: 12,
-      groupSend: 62,
-    },
-    {
-      month: "Dec",
-      quickSend: 27,
-      dueReminder: 22,
-      emiReminder: 7,
-      groupSend: 36,
-    },
-  ],
-  2024: [
-    {
-      month: "Jan",
-      quickSend: 8,
-      dueReminder: 6,
-      emiReminder: 2,
-      groupSend: 10,
-    },
-    {
-      month: "Feb",
-      quickSend: 11,
-      dueReminder: 9,
-      emiReminder: 2,
-      groupSend: 12,
-    },
-    {
-      month: "Mar",
-      quickSend: 14,
-      dueReminder: 11,
-      emiReminder: 3,
-      groupSend: 18,
-    },
-    {
-      month: "Apr",
-      quickSend: 13,
-      dueReminder: 13,
-      emiReminder: 4,
-      groupSend: 15,
-    },
-    {
-      month: "May",
-      quickSend: 18,
-      dueReminder: 15,
-      emiReminder: 5,
-      groupSend: 21,
-    },
-    {
-      month: "Jun",
-      quickSend: 16,
-      dueReminder: 14,
-      emiReminder: 4,
-      groupSend: 19,
-    },
-    {
-      month: "Jul",
-      quickSend: 21,
-      dueReminder: 17,
-      emiReminder: 6,
-      groupSend: 26,
-    },
-    {
-      month: "Aug",
-      quickSend: 19,
-      dueReminder: 15,
-      emiReminder: 4,
-      groupSend: 23,
-    },
-    {
-      month: "Sep",
-      quickSend: 24,
-      dueReminder: 19,
-      emiReminder: 6,
-      groupSend: 29,
-    },
-    {
-      month: "Oct",
-      quickSend: 28,
-      dueReminder: 22,
-      emiReminder: 7,
-      groupSend: 34,
-    },
-    {
-      month: "Nov",
-      quickSend: 33,
-      dueReminder: 26,
-      emiReminder: 8,
-      groupSend: 38,
-    },
-    {
-      month: "Dec",
-      quickSend: 17,
-      dueReminder: 14,
-      emiReminder: 5,
-      groupSend: 22,
-    },
-  ],
-};
-
-type SeriesKey = "quickSend" | "dueReminder" | "emiReminder" | "groupSend";
+type SeriesKey = "quickSend" | "dueReminder" | "groupSend";
 
 const SERIES_CONFIG: {
   key: SeriesKey;
@@ -338,13 +87,6 @@ const SERIES_CONFIG: {
     strokeColor: "var(--chart-2)",
   },
   {
-    key: "emiReminder",
-    label: "EMI Reminder",
-    labelBn: "ইএমআই রিমাইন্ডার",
-    dotClass: "border-amber-500 bg-amber-500/20",
-    strokeColor: "var(--chart-3)",
-  },
-  {
     key: "groupSend",
     label: "Group Send",
     labelBn: "গ্রুপ সেন্ড",
@@ -357,35 +99,30 @@ const AVAILABLE_YEARS = [2026, 2025, 2024];
 
 export default function SmsOverviewPage() {
   const { isBangla } = useAppTranslation();
+  const { formatDate } = useDateFormat();
 
-  const [overview] = useState(MOCK_SMS_OVERVIEW);
-  const [maskingStatus, setMaskingStatus] = useState(
-    MOCK_SMS_OVERVIEW.maskingStatus,
-  );
-  const [maskingSenderId, setMaskingSenderId] = useState(
-    MOCK_SMS_OVERVIEW.maskingSenderId,
-  );
   const [selectedYear, setSelectedYear] = useState<number>(2026);
-
-  const [maskingModalOpen, setMaskingModalOpen] = useState(false);
-  const [maskingForm, setMaskingForm] = useState({
-    senderId: "",
-    companyRegNo: "",
-  });
 
   const [visibleSeries, setVisibleSeries] = useState<
     Record<SeriesKey, boolean>
   >({
     quickSend: true,
     dueReminder: true,
-    emiReminder: true,
     groupSend: true,
   });
 
-  const { data: smsStats, isLoading: isLoadingStats } = useGetSmsStats();
-  console.log(smsStats);
-  const stats: MonthlySmsStat[] =
-    MOCK_STATS_BY_YEAR[selectedYear] || MOCK_STATS_BY_YEAR[2026];
+  const { data: smsStats } = useGetSmsStats();
+  const remainingSms = Number(smsStats?.remainingSms ?? 0);
+  const totalUsedSms = Number(smsStats?.totalUsedSms ?? 0);
+  const totalPurchasedSms = Number(smsStats?.totalPurchasedSms ?? 0);
+  const isActive = Boolean(smsStats?.active);
+  const isExpired = Boolean(smsStats?.isExpired);
+  const activePackageName = smsStats?.activePackageName || null;
+  const senderId = smsStats?.senderId || null;
+  const senderType = smsStats?.senderType || null;
+  const packageExpiresAt = smsStats?.packageExpiresAt || null;
+
+  const stats: MonthlySmsStat[] = EMPTY_MONTHLY_STATS;
 
   const toggleSeries = (key: SeriesKey) => {
     setVisibleSeries((prev) => ({ ...prev, [key]: !prev[key] }));
@@ -395,11 +132,8 @@ export default function SmsOverviewPage() {
   const radius = 72;
   const circumference = 2 * Math.PI * radius;
   const remainingRatio =
-    overview.totalPurchases > 0
-      ? Math.min(
-          Math.max(overview.availableBalance / overview.totalPurchases, 0),
-          1,
-        )
+    totalPurchasedSms > 0
+      ? Math.min(Math.max(remainingSms / totalPurchasedSms, 0), 1)
       : 0;
   const strokeDashoffset = circumference * (1 - remainingRatio);
 
@@ -410,7 +144,6 @@ export default function SmsOverviewPage() {
     ...stats.flatMap((s) => [
       s.quickSend,
       s.dueReminder,
-      s.emiReminder,
       s.groupSend,
     ]),
   );
@@ -431,34 +164,6 @@ export default function SmsOverviewPage() {
         return `${x},${y}`;
       })
       .join(" ");
-
-  const handleMaskingSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleaned = maskingForm.senderId.trim().replace(/[^a-zA-Z0-9 ]/g, "");
-    if (cleaned.length < 3 || cleaned.length > 11) {
-      toast.error(
-        isBangla
-          ? "সেন্ডার আইডি ৩ থেকে ১১ অক্ষরের মধ্যে হতে হবে"
-          : "Sender ID must be between 3 and 11 alphanumeric characters.",
-      );
-      return;
-    }
-
-    const payload = {
-      senderId: cleaned.toUpperCase(),
-      companyRegNo: maskingForm.companyRegNo.trim(),
-    };
-    console.log("Masking Request Submitted:", payload);
-
-    setMaskingSenderId(payload.senderId);
-    setMaskingStatus("Pending");
-    setMaskingModalOpen(false);
-    toast.success(
-      isBangla
-        ? "মাস্কিং আবেদন সফলভাবে জমা হয়েছে"
-        : `Masking request for "${payload.senderId}" submitted for review.`,
-    );
-  };
 
   return (
     <div className="space-y-6 pb-8">
@@ -692,13 +397,37 @@ export default function SmsOverviewPage() {
         {/* Package Donut Card */}
         <div className="flex flex-col justify-between rounded-2xl border border-border dark:border-[#1e2738] bg-card dark:bg-[#131823] p-5 sm:p-6 shadow-sm dark:shadow-xl lg:col-span-4">
           <div>
-            <div className="flex items-center gap-3 border-b border-border dark:border-[#1f283c] pb-4">
-              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 border border-primary/20 text-primary dark:text-emerald-400">
-                <Box className="h-4 w-4" strokeWidth={2.2} />
+            <div className="flex items-center justify-between gap-3 border-b border-border dark:border-[#1f283c] pb-4">
+              <div className="flex items-center gap-3">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 border border-primary/20 text-primary dark:text-emerald-400">
+                  <Box className="h-4 w-4" strokeWidth={2.2} />
+                </div>
+                <h2 className="text-base font-bold text-foreground tracking-tight">
+                  {isBangla ? "প্যাকেজ" : "Package"}
+                </h2>
               </div>
-              <h2 className="text-base font-bold text-foreground tracking-tight">
-                {isBangla ? "প্যাকেজ" : "Package"}
-              </h2>
+              <span
+                className={cn(
+                  "inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold",
+                  isActive && !isExpired
+                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
+                    : isExpired
+                      ? "border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400"
+                      : "border-border bg-muted/60 text-muted-foreground",
+                )}
+              >
+                {isActive && !isExpired
+                  ? isBangla
+                    ? "সক্রিয়"
+                    : "Active"
+                  : isExpired
+                    ? isBangla
+                      ? "মেয়াদোত্তীর্ণ"
+                      : "Expired"
+                    : isBangla
+                      ? "নিষ্ক্রিয়"
+                      : "Inactive"}
+              </span>
             </div>
 
             <div className="my-7 flex items-center justify-center">
@@ -712,21 +441,23 @@ export default function SmsOverviewPage() {
                     className="stroke-muted dark:stroke-[#1e2738]"
                     strokeWidth="22"
                   />
-                  <circle
-                    cx="90"
-                    cy="90"
-                    r={radius}
-                    fill="transparent"
-                    className="stroke-primary dark:stroke-emerald-500 transition-all duration-500"
-                    strokeWidth="22"
-                    strokeDasharray={circumference}
-                    strokeDashoffset={strokeDashoffset}
-                    strokeLinecap="round"
-                  />
+                  {remainingRatio > 0 && (
+                    <circle
+                      cx="90"
+                      cy="90"
+                      r={radius}
+                      fill="transparent"
+                      className="stroke-primary dark:stroke-emerald-500 transition-all duration-500"
+                      strokeWidth="22"
+                      strokeDasharray={circumference}
+                      strokeDashoffset={strokeDashoffset}
+                      strokeLinecap="round"
+                    />
+                  )}
                 </svg>
                 <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
                   <span className="text-2xl font-extrabold text-foreground">
-                    {overview.totalPurchases.toLocaleString()}
+                    {totalPurchasedSms.toLocaleString()}
                   </span>
                   <span className="mt-1 text-xs text-muted-foreground">
                     {isBangla ? "মোট ক্রয়" : "Total Purchases"}
@@ -740,7 +471,7 @@ export default function SmsOverviewPage() {
             <div className="grid grid-cols-2 gap-3">
               <div className="rounded-xl border border-border/70 dark:border-[#1f283c] bg-background/60 dark:bg-[#0d131f]/80 px-4 py-3">
                 <p className="text-base font-bold text-emerald-600 dark:text-emerald-400">
-                  {overview.availableBalance.toLocaleString()}
+                  {remainingSms.toLocaleString()}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {isBangla ? "অবশিষ্ট এসএমএস" : "Remaining SMS"}
@@ -749,11 +480,40 @@ export default function SmsOverviewPage() {
 
               <div className="rounded-xl border border-border/70 dark:border-[#1f283c] bg-background/60 dark:bg-[#0d131f]/80 px-4 py-3">
                 <p className="text-base font-bold text-amber-600 dark:text-amber-400">
-                  {overview.usedSms.toLocaleString()}
+                  {totalUsedSms.toLocaleString()}
                 </p>
                 <p className="mt-1 text-xs text-muted-foreground">
                   {isBangla ? "মোট ব্যবহৃত এসএমএস" : "Total Used SMS"}
                 </p>
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-border/70 dark:border-[#1f283c] bg-background/60 dark:bg-[#0d131f]/80 px-4 py-3 space-y-2 text-xs">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">
+                  {isBangla ? "সক্রিয় প্যাকেজ" : "Active Package"}
+                </span>
+                <span className="font-semibold text-foreground truncate">
+                  {activePackageName || (isBangla ? "নেই" : "None")}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">
+                  {isBangla ? "সেন্ডার আইডি" : "Sender ID"}
+                </span>
+                <span className="font-semibold text-foreground font-mono truncate">
+                  {senderId
+                    ? `${senderId}${senderType ? ` (${senderType})` : ""}`
+                    : "—"}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-muted-foreground">
+                  {isBangla ? "মেয়াদ শেষ" : "Expires At"}
+                </span>
+                <span className="font-semibold text-foreground">
+                  {packageExpiresAt ? formatDate(packageExpiresAt) : "—"}
+                </span>
               </div>
             </div>
 

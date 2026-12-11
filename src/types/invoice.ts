@@ -2,6 +2,7 @@ export interface BusinessInfo {
   name: string;
   address: string;
   phone: string;
+  email?: string;
   logoUrl?: string | null;
 }
 
@@ -20,6 +21,7 @@ export interface InvoiceItem {
 }
 
 export interface InvoiceData {
+  documentType?: "sale" | "purchase";
   invoiceNumber: string;
   date: string;
   status?: "PAID" | "DUE" | "PARTIAL";
