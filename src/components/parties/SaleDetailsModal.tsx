@@ -29,6 +29,25 @@ import {
 } from "@/hooks/useAppTranslation";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { extractUnitLabel } from "@/utils/buildInvoiceData";
+
+const formatPaymentMode = (txData: any): string => {
+  const pm = txData?.paymentMethod ?? txData?.payments ?? txData?.mode;
+  if (Array.isArray(pm)) {
+    const labels = pm
+      .map((p: any) =>
+        typeof p === "string"
+          ? p
+          : p?.paymentType || p?.method || p?.type || p?.name || "",
+      )
+      .filter(Boolean);
+    return labels.length > 0 ? Array.from(new Set(labels)).join(", ") : "Cash";
+  }
+  if (pm && typeof pm === "object") {
+    return pm.paymentType || pm.method || pm.type || pm.name || "Cash";
+  }
+  return pm ? String(pm) : "Cash";
+};
 
 interface SaleDetailsModalProps {
   isOpen: boolean;
@@ -68,14 +87,15 @@ export function SaleDetailsModal({
     const items = txData?.items || [];
 
     const partyName =
-      txData?.partyName ||
+      txData?.customerName ||
       party?.name ||
-      (isBangla ? "ক্যাশ কাস্টমার" : "Cash Customer");
+      txData?.partyName ||
+      (isBangla ? "খুচরা গ্রাহক" : "Retail Customer");
     const invoiceNo = txData?.invoiceNo || saleId || "—";
     const invoiceDate = txData?.createdAt || txData?.date
       ? formatDate(txData.createdAt || txData.date, "long")
       : "—";
-    const paymentMode = txData?.paymentMethod || txData?.mode || "Cash";
+    const paymentMode = formatPaymentMode(txData);
 
     const balanceVal = party?.currentBalance ?? 0;
     const balanceText = isBangla
@@ -172,27 +192,30 @@ export function SaleDetailsModal({
                 </TableRow>
               ) : (
                 items.map((item: any, idx: number) => {
-                  const price = item.unitPrice || 0;
-                  const qty = item.quantity || 0;
+                  const price = Number(item.unitPrice ?? item.rate ?? 0);
+                  const qty = Number(item.quantity ?? 0);
+                  const unit = extractUnitLabel(item?.unit, item?.item?.unit);
+                  const lineTotal = Number(item.total ?? qty * price);
                   return (
                     <TableRow
-                      key={idx}
+                      key={item.id || idx}
                       className="hover:bg-muted/10 border-b border-border/50 transition-colors"
                     >
                       <TableCell className="text-center py-3.5 px-4 text-muted-foreground font-mono">
                         {idx + 1}
                       </TableCell>
                       <TableCell className="font-semibold py-3.5 px-4 text-foreground">
-                        {item.itemName || item.name || "—"}
+                        {item.itemName || item.item?.name || item.name || "—"}
                       </TableCell>
                       <TableCell className="text-right py-3.5 px-3 font-mono font-medium">
-                        {qty} {item.unit || ""}
+                        {qty}
+                        {unit ? ` ${unit}` : ""}
                       </TableCell>
                       <TableCell className="text-right py-3.5 px-3 font-mono text-muted-foreground">
                         {formatCurrency(price)}
                       </TableCell>
                       <TableCell className="text-right py-3.5 px-4 font-bold text-foreground font-mono">
-                        {formatCurrency(qty * price)}
+                        {formatCurrency(lineTotal)}
                       </TableCell>
                     </TableRow>
                   );
@@ -274,7 +297,7 @@ export function SaleDetailsModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={(v) => !v && onClose()}>
-      <DialogContent className="w-[95%] max-w-lg md:max-w-3xl rounded-3xl p-6 overflow-hidden max-h-[90vh] flex flex-col justify-between border border-border bg-card shadow-2xl">
+      <DialogContent className="w-[95vw] sm:max-w-[720px] rounded-3xl p-6 overflow-hidden max-h-[90vh] flex flex-col justify-between border border-border bg-card shadow-2xl">
         <div className="flex flex-col flex-1 min-h-0">
           <DialogHeader className="flex flex-row items-center justify-between pb-4 border-b border-border">
             <DialogTitle className="text-lg font-bold text-foreground">
