@@ -108,7 +108,7 @@ export function resolveRealBusinessInfo({
 }
 
 interface BuildInvoiceParams {
-  documentType: "sale" | "purchase";
+  documentType: "sale" | "purchase" | "sale_return" | "purchase_return";
   invoiceNumber: string;
   date: string;
   party?: {

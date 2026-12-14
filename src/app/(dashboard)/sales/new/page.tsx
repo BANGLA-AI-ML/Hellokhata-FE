@@ -4,7 +4,7 @@ import { useState, useMemo, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { format } from "date-fns";
 import { Button } from "@/components/ui/button";
-import { PageHeader, FallbackImage } from "@/components/common";
+import { FallbackImage } from "@/components/common";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -144,6 +144,13 @@ function getProductMonogram(name?: string): string {
   return Array.from(trimmed)[0].toUpperCase();
 }
 
+function toLocalizedDigits(value: string | number, isBangla: boolean): string {
+  const str = String(value ?? "");
+  if (!isBangla) return str;
+  const bnDigits = ["০", "১", "২", "৩", "৪", "৫", "৬", "৭", "৮", "৯"];
+  return str.replace(/\d/g, (d) => bnDigits[Number(d)]);
+}
+
 function getMonogramTint(seed?: string): string {
   const str = seed || "default";
   let hash = 0;
@@ -212,7 +219,9 @@ function NewSaleContent() {
   const activeBranch = useMemo(() => {
     const list = Array.isArray(branchesData) ? branchesData : [];
     return (
-      list.find((b: any) => b.id === (currentBranch?.id || sessionUser?.branchId)) ||
+      list.find(
+        (b: any) => b.id === (currentBranch?.id || sessionUser?.branchId),
+      ) ||
       list.find((b: any) => b.isMain) ||
       list[0] ||
       currentBranch
@@ -344,18 +353,30 @@ function NewSaleContent() {
     return match || null;
   };
 
+  const activePaymentMethods = useMemo(() => {
+    const list = Array.isArray(paymentMethods) ? paymentMethods : [];
+    return list.filter((pm: any) => {
+      if (pm?.isActive === false) return false;
+      if (pm?.status && String(pm.status).toLowerCase() !== "active") {
+        return false;
+      }
+      return true;
+    });
+  }, [paymentMethods]);
+
   const accounts = useMemo(() => {
-    return paymentMethods.map((pm: any) => ({
+    return activePaymentMethods.map((pm: any) => ({
       id: pm.id,
       name: pm.name || pm.bankName || pm.provider || "",
       balance: pm.currentBalance || pm.openingBalance || 0,
-      type: pm.type,
+      type: pm.type === "wallet" ? "mobile_banking" : pm.type,
     }));
-  }, [paymentMethods]);
+  }, [activePaymentMethods]);
 
   const [notes, setNotes] = useState("");
 
   // Payment states
+  const [isDueMode, setIsDueMode] = useState(false);
   const [payments, setPayments] = useState<PaymentRow[]>([
     {
       id: "pay-initial",
@@ -467,12 +488,12 @@ function NewSaleContent() {
     const val = parseFloat(mobileDiscountValue) || 0;
     if (val <= 0) return 0;
     if (mobileDiscountType === "fixed") {
-      return Math.min(rawSubtotal, val);
+      return Math.min(subtotalAfterDiscount, val);
     } else {
       const pct = Math.min(100, Math.max(0, val));
-      return parseFloat(((rawSubtotal * pct) / 100).toFixed(2));
+      return parseFloat(((subtotalAfterDiscount * pct) / 100).toFixed(2));
     }
-  }, [mobileDiscountType, mobileDiscountValue, rawSubtotal]);
+  }, [mobileDiscountType, mobileDiscountValue, subtotalAfterDiscount]);
 
   const mobilePayableTotal = useMemo(() => {
     return Math.max(
@@ -1313,6 +1334,24 @@ function NewSaleContent() {
     );
     const effectiveTotal = effectiveGrandTotal;
 
+    if (rawSubtotal > 0 && (effectiveDiscount >= rawSubtotal || effectiveTotal <= 0)) {
+      toast.error(
+        isBangla
+          ? "ছাড় মোট বিলের সমান বা বেশি হতে পারবে না (সর্বমোট ০ হতে পারবে না)"
+          : "Discount cannot equal or exceed the bill subtotal (Grand total must be > 0)",
+      );
+      return;
+    }
+
+    if (payments.some((p) => Number(p.amount) < 0) || totalPaid < 0) {
+      toast.error(
+        isBangla
+          ? "পরিশোধিত পরিমাণ ঋণাত্মক হতে পারে না"
+          : "Paid amount cannot be negative",
+      );
+      return;
+    }
+
     if (totalPaid > effectiveTotal && payments.some((p) => p.amount > 0)) {
       toast.error(
         isBangla
@@ -1901,11 +1940,7 @@ function NewSaleContent() {
       parseFloat((effectiveGrandTotal - otherPaymentsTotal).toFixed(2)),
     );
 
-    const isDueSelected =
-      !splitMode &&
-      activePayment &&
-      (activePayment.amount || 0) === 0 &&
-      effectiveGrandTotal > 0;
+    const isDueSelected = !splitMode && isDueMode;
 
     const combinedDiscount = parseFloat(
       (totalDiscount + mobileDiscountAmount).toFixed(2),
@@ -1915,20 +1950,24 @@ function NewSaleContent() {
 
     const getHeldBillTotal = (record: HeldSaleRecord) => {
       const itemsSub = record.payload.items.reduce(
-        (sum, it) => sum + it.quantity * it.unitPrice,
+        (sum, it) => sum + Number(it.quantity || 0) * Number(it.unitPrice || 0),
         0,
+      );
+      const savedDiscount = Math.max(
+        0,
+        Math.min(itemsSub, Number(record.payload.discount) || 0),
       );
       return Math.max(
         0,
         itemsSub -
-          (record.payload.discount || 0) +
-          (record.payload.tax || 0) +
-          (record.payload.additionalCharges || 0),
+          savedDiscount +
+          (Number(record.payload.tax) || 0) +
+          (Number(record.payload.additionalCharges) || 0),
       );
     };
 
     const getHeldBillItemQty = (record: HeldSaleRecord) =>
-      record.payload.items.reduce((sum, it) => sum + it.quantity, 0);
+      record.payload.items.reduce((sum, it) => sum + Number(it.quantity || 0), 0);
 
     const handleHoldCurrentBill = () => {
       if (validCartItems.length === 0) {
@@ -1941,11 +1980,18 @@ function NewSaleContent() {
       }
 
       const paymentList = payments.filter((p) => p.amount > 0);
+      const safeDiscount = Math.max(
+        0,
+        Math.min(rawSubtotal, combinedDiscount),
+      );
       const holdPayload: HeldSalePayload = {
         customerPhone: selectedParty?.phone || phoneSearchQuery || undefined,
         customerName: selectedParty?.name || defaultCustomerName,
-        discount: combinedDiscount,
-        tax: parseFloat(totalTax.toFixed(2)),
+        discount: safeDiscount,
+        discountType: mobileDiscountType,
+        discountValue: mobileDiscountValue,
+        tax: combinedTax,
+        vatConfig,
         additionalCharges: additionalChargeVal,
         notes: notes.trim() || undefined,
         items: validCartItems.map((item) => ({
@@ -1977,7 +2023,11 @@ function NewSaleContent() {
       setPhoneSearchQuery("");
       setNotes("");
       setAdditionalCharge("0");
+      setShowAdditionalChargeInput(false);
+      setMobileDiscountType("fixed");
       setMobileDiscountValue("");
+      setShowDiscountInput(false);
+      setIsDueMode(false);
       setVatConfig({ type: "flat", value: 0 });
       setPayments([
         {
@@ -2002,6 +2052,15 @@ function NewSaleContent() {
       const { payload } = record;
       const restoredItems: BillingItemRow[] = payload.items.map((it, idx) => {
         const catalogMatch = items.find((p: any) => p.id === it.itemId);
+        const maxQty =
+          catalogMatch !== undefined
+            ? Number(
+                catalogMatch.currentStock ??
+                  catalogMatch.stock ??
+                  catalogMatch.quantity ??
+                  it.quantity,
+              )
+            : undefined;
         const lineTotal = calculateRowTotal(it.quantity, it.unitPrice, 0);
         return {
           id: `resumed-${record.id}-${idx}-${Date.now()}`,
@@ -2011,6 +2070,7 @@ function NewSaleContent() {
           quantity: it.quantity,
           unitPrice: it.unitPrice,
           costPrice: catalogMatch?.costPrice || 0,
+          maxQuantity: maxQty,
           taxRate: 0,
           taxAmount: 0,
           discountPercent: 0,
@@ -2042,10 +2102,44 @@ function NewSaleContent() {
       }
 
       setNotes(payload.notes || "");
-      setAdditionalCharge(String(payload.additionalCharges || 0));
-      setMobileDiscountType("fixed");
-      setMobileDiscountValue(payload.discount ? String(payload.discount) : "");
+      const restoredAdditional = Number(payload.additionalCharges || 0);
+      setAdditionalCharge(String(restoredAdditional));
+      setShowAdditionalChargeInput(restoredAdditional > 0);
 
+      const restoredSub = restoredItems.reduce(
+        (sum, it) => sum + it.quantity * it.unitPrice,
+        0,
+      );
+      const savedDiscountNum = Number(payload.discount) || 0;
+      const validDiscount =
+        savedDiscountNum > 0 && savedDiscountNum < restoredSub
+          ? savedDiscountNum
+          : 0;
+
+      if (
+        payload.discountType === "percent" &&
+        payload.discountValue &&
+        parseFloat(payload.discountValue) > 0 &&
+        parseFloat(payload.discountValue) < 100
+      ) {
+        setMobileDiscountType("percent");
+        setMobileDiscountValue(payload.discountValue);
+        setShowDiscountInput(true);
+      } else {
+        setMobileDiscountType("fixed");
+        setMobileDiscountValue(validDiscount > 0 ? String(validDiscount) : "");
+        setShowDiscountInput(validDiscount > 0);
+      }
+
+      if (payload.vatConfig) {
+        setVatConfig(payload.vatConfig);
+      } else if (Number(payload.tax) > 0) {
+        setVatConfig({ type: "flat", value: Number(payload.tax) });
+      } else {
+        setVatConfig({ type: "flat", value: 0 });
+      }
+
+      setIsDueMode(false);
       if (payload.paymentMethods && payload.paymentMethods.length > 0) {
         setPayments(
           payload.paymentMethods.map((pm, idx) => ({
@@ -2190,7 +2284,7 @@ function NewSaleContent() {
                           </h4>
                           <p className="text-xs text-foreground/65 mt-0.5 truncate">
                             {isBangla
-                              ? `বিল ${formatNumber(record.billNumber, true)} · ${formatNumber(totalQty, true)}টি পণ্য · ${formatNumber(record.heldAt, true)} · ${record.cashierName}`
+                              ? `বিল ${toLocalizedDigits(record.billNumber, true)} · ${formatNumber(totalQty, true)}টি পণ্য · ${toLocalizedDigits(record.heldAt, true)} · ${record.cashierName}`
                               : `Bill ${record.billNumber} · ${totalQty} items · ${record.heldAt} · ${record.cashierName}`}
                           </p>
                         </div>
@@ -2576,14 +2670,14 @@ function NewSaleContent() {
                 validCartItems.length === 0 && "border-t border-border",
               )}
             >
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-foreground/80">
                   {isBangla ? "পেমেন্ট মাধ্যম" : "Payment Method"}
                 </span>
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg border border-border bg-muted/60 dark:bg-muted/30">
                   <Label
                     htmlFor={isSheet ? "split-mode-sheet" : "split-mode-pos"}
-                    className="text-xs font-medium text-foreground/75 cursor-pointer"
+                    className="text-xs font-semibold text-foreground cursor-pointer select-none"
                   >
                     {isBangla ? "একাধিক" : "Split"}
                   </Label>
@@ -2591,11 +2685,12 @@ function NewSaleContent() {
                     id={isSheet ? "split-mode-sheet" : "split-mode-pos"}
                     checked={splitMode}
                     onCheckedChange={toggleSplitMode}
+                    className="cursor-pointer data-[state=unchecked]:bg-slate-300 dark:data-[state=unchecked]:bg-slate-700 data-[state=checked]:bg-primary border border-slate-400/50 dark:border-slate-600"
                   />
                 </div>
               </div>
 
-              {/* Compact Payment Pills (Matching Reference Image with HelloKhata Primary) */}
+              {/* Payment Method Pills (Show all by default) */}
               <div className="grid grid-cols-4 gap-2">
                 {METHODS.map((m) => {
                   const active = splitMode
@@ -2619,13 +2714,32 @@ function NewSaleContent() {
                       type="button"
                       onClick={() => {
                         setPaymentWarning(null);
+                        setIsDueMode(false);
+                        const firstMatch = accounts.find(
+                          (a: any) => a.type === m.id,
+                        );
                         if (splitMode) {
                           setActiveSplitMethod(m.id);
+                          const splitRow = payments.find(
+                            (p) => p.method === m.id,
+                          );
+                          if (splitRow && !splitRow.accountId && firstMatch) {
+                            handlePaymentFieldChange(
+                              splitRow.id,
+                              "accountId",
+                              firstMatch.id,
+                            );
+                          }
                         } else if (activePayment) {
                           handlePaymentFieldChange(
                             activePayment.id,
                             "method",
                             m.id,
+                          );
+                          handlePaymentFieldChange(
+                            activePayment.id,
+                            "accountId",
+                            firstMatch?.id || "",
                           );
                           if (
                             (activePayment.amount || 0) === 0 &&
@@ -2656,6 +2770,7 @@ function NewSaleContent() {
                   type="button"
                   onClick={() => {
                     setPaymentWarning(null);
+                    setIsDueMode(true);
                     if (splitMode) {
                       setSplitMode(false);
                     }
@@ -2682,53 +2797,99 @@ function NewSaleContent() {
                 </button>
               </div>
 
-              {/* Account & TXN Fields for Bank / Mobile Banking */}
-              {activePayment && activePayment.method !== "cash" && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  <Select
-                    value={activePayment.accountId}
-                    onValueChange={(val) =>
-                      handlePaymentFieldChange(
-                        activePayment.id,
-                        "accountId",
-                        val,
-                      )
-                    }
-                  >
-                    <SelectTrigger className="h-9 text-xs bg-background border-input rounded-xl">
-                      <SelectValue
-                        placeholder={
-                          isBangla ? "অ্যাকাউন্ট নির্বাচন" : "Select Account"
-                        }
-                      />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {accounts
-                        .filter((a: any) => a.type === activePayment.method)
-                        .map((acc: any) => (
-                          <SelectItem key={acc.id} value={acc.id}>
-                            {acc.name}
-                          </SelectItem>
-                        ))}
-                    </SelectContent>
-                  </Select>
+              {/* Account & TXN Fields for Bank / Mobile Banking (or Add Payment Method CTA if none active) */}
+              {activePayment &&
+                activePayment.method !== "cash" &&
+                (() => {
+                  const matchingAccounts = accounts.filter(
+                    (a: any) => a.type === activePayment.method,
+                  );
+                  if (matchingAccounts.length === 0) {
+                    const isBank = activePayment.method === "bank";
+                    return (
+                      <div className="w-full rounded-xl border border-dashed border-border bg-muted/40 p-3 flex flex-col items-center justify-center text-center gap-2">
+                        <p className="text-xs text-muted-foreground">
+                          {isBank
+                            ? isBangla
+                              ? "কোনো ব্যাংক অ্যাকাউন্ট পাওয়া যায়নি"
+                              : "No bank account found"
+                            : isBangla
+                              ? "কোনো মোবাইল ব্যাংকিং অ্যাকাউন্ট পাওয়া যায়নি"
+                              : "No mobile banking account found"}
+                        </p>
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="sm"
+                          onClick={() => router.push("/finance/banks")}
+                          className="h-8 px-3 rounded-lg border-primary/50 bg-primary/5 hover:bg-primary/10 text-primary text-xs font-semibold cursor-pointer gap-1.5"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          <span>
+                            {isBank
+                              ? isBangla
+                                ? "ব্যাংক যোগ করুন"
+                                : "Add Bank"
+                              : isBangla
+                                ? "মোবাইল ব্যাংকিং যোগ করুন"
+                                : "Add Mobile Banking"}
+                          </span>
+                        </Button>
+                      </div>
+                    );
+                  }
 
-                  <Input
-                    value={activePayment.transactionId || ""}
-                    onChange={(e) =>
-                      handlePaymentFieldChange(
-                        activePayment.id,
-                        "transactionId",
-                        e.target.value,
-                      )
-                    }
-                    placeholder={
-                      isBangla ? "ট্রানজেকশন আইডি" : "TXN ID (optional)"
-                    }
-                    className="h-9 text-xs bg-background border-input rounded-xl"
-                  />
-                </div>
-              )}
+                  const selectedAccountId = matchingAccounts.some(
+                    (a: any) => a.id === activePayment.accountId,
+                  )
+                    ? activePayment.accountId
+                    : matchingAccounts[0]?.id || "";
+
+                  return (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                      <Select
+                        value={selectedAccountId}
+                        onValueChange={(val) =>
+                          handlePaymentFieldChange(
+                            activePayment.id,
+                            "accountId",
+                            val,
+                          )
+                        }
+                      >
+                        <SelectTrigger className="h-9 text-xs bg-background border-input rounded-xl">
+                          <SelectValue
+                            placeholder={
+                              isBangla ? "অ্যাকাউন্ট নির্বাচন" : "Select Account"
+                            }
+                          />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {matchingAccounts.map((acc: any) => (
+                            <SelectItem key={acc.id} value={acc.id}>
+                              {acc.name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+
+                      <Input
+                        value={activePayment.transactionId || ""}
+                        onChange={(e) =>
+                          handlePaymentFieldChange(
+                            activePayment.id,
+                            "transactionId",
+                            e.target.value,
+                          )
+                        }
+                        placeholder={
+                          isBangla ? "ট্রানজেকশন আইডি" : "TXN ID (optional)"
+                        }
+                        className="h-9 text-xs bg-background border-input rounded-xl"
+                      />
+                    </div>
+                  );
+                })()}
 
               {/* Received Row (Exact match: পেলাম | ঠিক টাকা | ৳১,০০০ | ৳২,০০০) */}
               {activePayment && (
@@ -2795,13 +2956,27 @@ function NewSaleContent() {
                       max={maxAllowedForActive}
                       step="any"
                       value={activePayment.amount || ""}
-                      onChange={(e) =>
+                      onKeyDown={(e) => {
+                        if (e.key === "-" || e.key === "e" || e.key === "E") {
+                          e.preventDefault();
+                        }
+                      }}
+                      onChange={(e) => {
+                        const raw = e.target.value;
+                        if (raw.includes("-")) {
+                          setPaymentWarning(
+                            isBangla
+                              ? "পরিশোধের পরিমাণ ঋণাত্মক হতে পারে না"
+                              : "Paid amount cannot be negative",
+                          );
+                          return;
+                        }
                         handlePaymentFieldChange(
                           activePayment.id,
                           "amount",
-                          parseFloat(e.target.value) || 0,
-                        )
-                      }
+                          Math.max(0, parseFloat(raw) || 0),
+                        );
+                      }}
                       placeholder={isBangla ? "পরিশোধিত পরিমাণ" : "Paid amount"}
                       className="bg-transparent text-foreground text-sm font-mono font-bold outline-none w-full"
                     />
@@ -3029,18 +3204,28 @@ function NewSaleContent() {
                       isOutOfStock && "opacity-75",
                     )}
                   >
-                    {/* Top Product Image Area */}  ``
+                    {/* Top Product Image Area */}
                     <div
                       className={cn(
                         "relative h-28 w-full flex items-center justify-center overflow-hidden border-b border-border/60",
                         getMonogramTint(prod.id || prod.name),
                       )}
                     >
-                      <FallbackImage
-                        src={imgSrc}
-                        alt={prod.name}
-                        className="h-full w-full object-cover rounded-none group-hover:scale-105 transition-transform duration-200"
-                      />
+                      <span className="text-3xl font-extrabold select-none">
+                        {getProductMonogram(
+                          isBangla ? prod.nameBn || prod.name : prod.name,
+                        )}
+                      </span>
+                      {imgSrc && (
+                        <img
+                          src={imgSrc}
+                          alt={prod.name}
+                          onError={(e) => {
+                            e.currentTarget.style.display = "none";
+                          }}
+                          className="absolute inset-0 h-full w-full object-cover rounded-none group-hover:scale-105 transition-transform duration-200"
+                        />
+                      )}
 
                       {/* Active Cart Quantity Badge */}
                       {cartQty > 0 && (
@@ -3168,17 +3353,25 @@ function NewSaleContent() {
                   {/* Square Product Image */}
                   <div
                     className={cn(
-                      "h-12 w-12 rounded-xl flex items-center justify-center shrink-0 overflow-hidden border border-border/60",
+                      "relative h-12 w-12 rounded-xl flex items-center justify-center shrink-0 overflow-hidden border border-border/60",
                       getMonogramTint(prod.id || prod.name),
                     )}
                   >
-                    <FallbackImage
-                      src={
-                        prod.imageUrl || prod.image || prod.thumbnail || null
-                      }
-                      alt={prod.name}
-                      className="h-12 w-12 object-cover rounded-xl"
-                    />
+                    <span className="text-lg font-extrabold select-none">
+                      {getProductMonogram(
+                        isBangla ? prod.nameBn || prod.name : prod.name,
+                      )}
+                    </span>
+                    {(prod.imageUrl || prod.image || prod.thumbnail) && (
+                      <img
+                        src={prod.imageUrl || prod.image || prod.thumbnail}
+                        alt={prod.name}
+                        onError={(e) => {
+                          e.currentTarget.style.display = "none";
+                        }}
+                        className="absolute inset-0 h-12 w-12 object-cover rounded-xl"
+                      />
+                    )}
                   </div>
 
                   {/* Product Info */}

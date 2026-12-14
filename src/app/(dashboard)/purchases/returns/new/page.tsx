@@ -45,13 +45,22 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { useCurrency, useAppTranslation } from "@/hooks/useAppTranslation";
-import { useUser } from "@/stores/sessionStore";
+import { useUser, useSessionStore } from "@/stores/sessionStore";
+import { useBranchStore } from "@/stores/branchStore";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useReturnPurchase } from "@/hooks/api/useReturns";
 import { useGetPurchases, useGetPurchaseById } from "@/hooks/api/usePurchases";
 import { useGetPaymentMethods } from "@/hooks/api/usePaymentMethod";
+import { useGetBranches } from "@/hooks/api/useBranches";
 import { useParty } from "@/hooks/api/useParties";
+import { InvoicePreviewDialog } from "@/components/invoice/InvoiceActions";
+import { InvoiceData } from "@/types/invoice";
+import {
+  buildInvoiceData,
+  extractUnitLabel,
+  resolveRealBusinessInfo,
+} from "@/utils/buildInvoiceData";
 
 interface PaymentRow {
   id: string;
@@ -140,6 +149,20 @@ function NewPurchaseReturnContent() {
   const { mutate: returnPurchase, isPending: isSubmitting } =
     useReturnPurchase();
   const user = useUser();
+  const sessionBusiness = useSessionStore((state) => state.business);
+  const currentBranch = useBranchStore((state) => state.currentBranch);
+  const { data: branchesData } = useGetBranches();
+  const activeBranch = useMemo(() => {
+    const list = Array.isArray(branchesData) ? branchesData : [];
+    return (
+      list.find((b: any) => b.id === (currentBranch?.id || user?.branchId)) ||
+      list.find((b: any) => b.isMain) ||
+      list[0] ||
+      currentBranch
+    );
+  }, [branchesData, currentBranch, user?.branchId]);
+  const [createdInvoiceData, setCreatedInvoiceData] = useState<InvoiceData | null>(null);
+  const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(false);
 
   // Selected Purchase & Supplier state
   const [selectedSupplierId, setSelectedSupplierId] =
@@ -508,22 +531,63 @@ function NewPurchaseReturnContent() {
     };
 
     returnPurchase(payload, {
-      onSuccess: () => {
+      onSuccess: (res: any) => {
         toast.success(
           isBangla
             ? "ক্রয় ফেরত সফলভাবে সম্পন্ন হয়েছে"
             : "Purchase return saved successfully",
         );
-        if (andThen === "clear") {
-          setPurchasedItems([]);
-          setNotes("");
-          setReferenceNo("");
-        } else if (andThen === "print") {
-          window.print();
-          router.push("/purchases/returns");
-        } else {
-          router.push("/purchases/returns");
-        }
+
+        const created = res?.data || res;
+        const retNo =
+          created?.returnNo ||
+          created?.returnNumber ||
+          returnNo ||
+          (created?.id
+            ? `PRET-${String(created.id).slice(-6)}`
+            : `PRET-${Date.now().toString().slice(-6)}`);
+
+        const supplierObj = singleSupplierData?.data || purchase?.supplier;
+        const paid = Number(created?.refundAmount ?? totalPaid ?? grandTotal);
+        const dueAmt = Math.max(0, grandTotal - paid);
+
+        const invData = buildInvoiceData({
+          documentType: "purchase_return",
+          invoiceNumber: retNo,
+          date: format(returnDate, "dd MMM yyyy"),
+          party: {
+            name:
+              supplierObj?.name ||
+              purchase?.supplierName ||
+              (isBangla ? "সাধারণ সরবরাহকারী" : "General Supplier"),
+            phone: supplierObj?.phone || purchase?.supplierPhone,
+            address: supplierObj?.address,
+          },
+          items: itemsToReturn.map((item, idx) => ({
+            id: item.itemId || item.id || idx,
+            name: item.itemName,
+            qty: Number(item.quantity) || 0,
+            price: Number(item.unitCost) || 0,
+            unit: extractUnitLabel(item.unit),
+          })),
+          subtotal,
+          tax: taxAmount || 0,
+          additionalCharges: (shippingAdjustment || 0) + (additionalCharges || 0),
+          paidAmount: paid,
+          dueAmount: dueAmt,
+          notes: notes || undefined,
+          business: resolveRealBusinessInfo({
+            sessionBusiness,
+            sessionUser: user,
+            branch: activeBranch,
+            txBusiness: created?.business || purchase?.business,
+            txBranch: created?.branch || purchase?.branch,
+            isBangla,
+          }),
+        });
+
+        setCreatedInvoiceData(invData);
+        setIsInvoiceModalOpen(true);
       },
       onError: (err: any) => {
         toast.error(
@@ -2139,6 +2203,25 @@ function NewPurchaseReturnContent() {
             </Button>
           </div>
         </div>
+      )}
+      {/* Invoice Preview Modal shown after creating a purchase return */}
+      {createdInvoiceData && (
+        <InvoicePreviewDialog
+          open={isInvoiceModalOpen}
+          onOpenChange={(open) => {
+            setIsInvoiceModalOpen(open);
+            if (!open) {
+              router.push("/purchases/returns");
+            }
+          }}
+          data={createdInvoiceData}
+          isBangla={isBangla}
+          onDone={() => {
+            setIsInvoiceModalOpen(false);
+            router.push("/purchases/returns");
+          }}
+          doneText={isBangla ? "ক্রয় ফেরত তালিকায় যান" : "Go to Purchase Returns"}
+        />
       )}
     </div>
   );

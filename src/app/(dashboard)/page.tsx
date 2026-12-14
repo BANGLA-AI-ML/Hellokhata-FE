@@ -330,7 +330,8 @@ export default function DashboardPage() {
   const { data: whatDroveSales2, isLoading: isLoadingTopSelling } =
     useGetWhatDroveSales({ driver: "products" });
 
-  const { data: expenseSummary } = useExpenseSummary();
+  const { data: expenseSummary, isLoading: isLoadingExpenseSummary } =
+    useExpenseSummary();
 
   const { data: items = [], isLoading: isLoadingItems } = useGetItems();
   const { data: expenseData, isLoading: isLoadingExpenseBreakdown } =
@@ -636,9 +637,13 @@ export default function DashboardPage() {
           </div>
 
           <div className="flex items-end justify-between gap-1 mt-2 sm:mt-3">
-            <h3 className="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-foreground font-mono truncate leading-none">
-              {formatCurrency(totalRevenue)}
-            </h3>
+            {isLoadingDashboardStats ? (
+              <div className="h-6 sm:h-7 w-24 sm:w-28 rounded-lg bg-muted animate-pulse" />
+            ) : (
+              <h3 className="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-foreground font-mono truncate leading-none">
+                {formatCurrency(totalRevenue)}
+              </h3>
+            )}
             {/* <MiniSparkline
               data={[40, 52, 48, 65, 58, 80, 95]}
               color="#0FBF9F"
@@ -665,9 +670,13 @@ export default function DashboardPage() {
           </div>
 
           <div className="flex items-end justify-between gap-1 mt-2 sm:mt-3">
-            <h3 className="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-foreground font-mono truncate leading-none">
-              {formatCurrency(toalExpense || 0)}
-            </h3>
+            {isLoadingExpenseBreakdown || isLoadingExpenseSummary ? (
+              <div className="h-6 sm:h-7 w-24 sm:w-28 rounded-lg bg-muted animate-pulse" />
+            ) : (
+              <h3 className="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-foreground font-mono truncate leading-none">
+                {formatCurrency(toalExpense || 0)}
+              </h3>
+            )}
             {/* <MiniSparkline
               data={[70, 65, 55, 60, 50, 48, 42]}
               color="#F43F5E"
@@ -694,9 +703,13 @@ export default function DashboardPage() {
           </div>
 
           <div className="flex items-end justify-between gap-1 mt-2 sm:mt-3">
-            <h3 className="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-foreground font-mono truncate leading-none">
-              {formatCurrency(totalProfit)}
-            </h3>
+            {isLoadingDashboardStats ? (
+              <div className="h-6 sm:h-7 w-24 sm:w-28 rounded-lg bg-muted animate-pulse" />
+            ) : (
+              <h3 className="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-foreground font-mono truncate leading-none">
+                {formatCurrency(totalProfit)}
+              </h3>
+            )}
             {/* <MiniSparkline
               data={[30, 42, 38, 55, 62, 75, 88]}
               color="#14B8A6"
@@ -723,9 +736,13 @@ export default function DashboardPage() {
           </div>
 
           <div className="flex items-end justify-between gap-1 mt-2 sm:mt-3">
-            <h3 className="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-foreground font-mono truncate leading-none">
-              {formatCurrency(totalSales)}
-            </h3>
+            {isLoadingDashboardStats ? (
+              <div className="h-6 sm:h-7 w-24 sm:w-28 rounded-lg bg-muted animate-pulse" />
+            ) : (
+              <h3 className="text-base sm:text-xl lg:text-2xl font-bold tracking-tight text-foreground font-mono truncate leading-none">
+                {formatNumber(totalSales)}
+              </h3>
+            )}
             {/* <MiniSparkline
               data={[45, 48, 55, 62, 58, 70, 85]}
               color="#3B82F6"
@@ -815,15 +832,19 @@ export default function DashboardPage() {
 
             {/* Active Metric Summary */}
             <div className="flex items-baseline gap-2 mb-2">
-              <span className="text-xl sm:text-2xl font-bold font-mono tracking-tight text-foreground">
-                {formatCurrency(
-                  activePerformanceTab === "revenue"
-                    ? totalRevenue
-                    : activePerformanceTab === "expense"
-                      ? totalExpense || 0
-                      : totalProfit || 0,
-                )}
-              </span>
+              {isLoadingDashboardStats ? (
+                <div className="h-7 w-28 rounded-lg bg-muted animate-pulse" />
+              ) : (
+                <span className="text-xl sm:text-2xl font-bold font-mono tracking-tight text-foreground">
+                  {formatCurrency(
+                    activePerformanceTab === "revenue"
+                      ? totalRevenue
+                      : activePerformanceTab === "expense"
+                        ? totalExpense || 0
+                        : totalProfit || 0,
+                  )}
+                </span>
+              )}
               <span className="text-xs font-medium text-muted-foreground">
                 {activePerformanceTab === "revenue"
                   ? isBangla
@@ -842,8 +863,17 @@ export default function DashboardPage() {
             {/* Performance Chart Area */}
             <div className="h-56 w-full relative pt-1">
               {isLoadingDashboardStats ? (
-                <div className="w-full h-full flex items-center justify-center">
-                  <div className="w-7 h-7 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+                <div className="w-full h-full flex flex-col justify-end gap-2 px-4 pb-2 pt-6 animate-pulse">
+                  <div className="flex-1 flex items-end justify-around gap-6 border-b border-border/60 pb-2">
+                    <div className="w-12 h-[78%] rounded-t-lg bg-muted" />
+                    <div className="w-12 h-[48%] rounded-t-lg bg-muted" />
+                    <div className="w-12 h-[62%] rounded-t-lg bg-muted" />
+                  </div>
+                  <div className="flex items-center justify-around gap-6">
+                    <div className="w-12 h-3 rounded bg-muted/80" />
+                    <div className="w-12 h-3 rounded bg-muted/80" />
+                    <div className="w-12 h-3 rounded bg-muted/80" />
+                  </div>
                 </div>
               ) : (
                 mounted && (
@@ -1019,8 +1049,11 @@ export default function DashboardPage() {
             {/* Donut Chart with Center Text */}
             <div className="h-44 w-full relative flex items-center justify-center my-1">
               {isLoadingCategories ? (
-                <div className="w-full h-full flex items-center justify-center">
-                  <div className="w-7 h-7 rounded-full border-2 border-primary border-t-transparent animate-spin" />
+                <div className="w-full h-full flex items-center justify-center animate-pulse">
+                  <div className="w-36 h-36 rounded-full border-[18px] border-muted flex flex-col items-center justify-center gap-1.5">
+                    <div className="w-14 h-4 rounded bg-muted" />
+                    <div className="w-10 h-2.5 rounded bg-muted/70" />
+                  </div>
                 </div>
               ) : categoryChartData.length === 0 ? (
                 <div className="w-full h-full flex flex-col items-center justify-center text-center p-3">
@@ -1080,7 +1113,25 @@ export default function DashboardPage() {
 
             {/* Category Breakdown Legend */}
             <div className="space-y-2 mt-3 pt-3 border-t border-border/50 max-h-48 overflow-y-auto pr-1">
-              {categoryChartData.length === 0 ? (
+              {isLoadingCategories ? (
+                <div className="space-y-2.5 animate-pulse">
+                  {[1, 2, 3, 4].map((i) => (
+                    <div
+                      key={i}
+                      className="flex items-center justify-between gap-2"
+                    >
+                      <div className="flex items-center gap-2">
+                        <div className="w-2.5 h-2.5 rounded-full bg-muted shrink-0" />
+                        <div className="h-3 w-24 rounded bg-muted" />
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <div className="h-3 w-12 rounded bg-muted/70" />
+                        <div className="h-3 w-10 rounded bg-muted" />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : categoryChartData.length === 0 ? (
                 <p className="text-xs text-muted-foreground text-center py-2">
                   {isBangla
                     ? "কোনো ক্যাটাগরি পাওয়া যায়নি"
@@ -1130,7 +1181,6 @@ export default function DashboardPage() {
                 {isBangla ? "কুইক রিপোর্টস" : "Quick Reports"}
               </h2>
             </div>
-
             <div className="space-y-1.5">
               {quickReports.map((report) => {
                 const IconComp = report.icon;
@@ -1284,8 +1334,11 @@ export default function DashboardPage() {
             {/* Expense Donut Chart */}
             <div className="h-36 w-full relative flex items-center justify-center my-1">
               {isLoadingExpenseBreakdown ? (
-                <div className="w-full h-full flex items-center justify-center">
-                  <div className="w-7 h-7 rounded-full border-2 border-rose-500 border-t-transparent animate-spin" />
+                <div className="w-full h-full flex items-center justify-center animate-pulse">
+                  <div className="w-32 h-32 rounded-full border-[16px] border-muted flex flex-col items-center justify-center gap-1.5">
+                    <div className="w-12 h-4 rounded bg-muted" />
+                    <div className="w-9 h-2 rounded bg-muted/70" />
+                  </div>
                 </div>
               ) : expenseBreakdown.length === 0 ? (
                 <div className="w-full h-full flex flex-col items-center justify-center text-center p-3">
@@ -1370,28 +1423,43 @@ export default function DashboardPage() {
 
             {/* Legend */}
             <div className="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-border/50 max-h-40 overflow-y-auto pr-1">
-              {expenseBreakdown.map((item: any) => (
-                <div
-                  key={item.id}
-                  className="flex items-center justify-between text-[11px] p-1.5 rounded-lg bg-muted/30"
-                >
-                  <div className="flex items-center gap-1.5 min-w-0 pr-1">
-                    <span
-                      className="w-2 h-2 rounded-full shrink-0"
-                      style={{ backgroundColor: item.color }}
-                    />
-                    <span
-                      className="text-muted-foreground truncate"
-                      title={isBangla ? item.nameBn || item.name : item.name}
+              {isLoadingExpenseBreakdown
+                ? [1, 2, 3, 4, 5, 6].map((i) => (
+                    <div
+                      key={i}
+                      className="flex items-center justify-between gap-2 p-1.5 rounded-lg bg-muted/30 animate-pulse"
                     >
-                      {isBangla ? item.nameBn || item.name : item.name}
-                    </span>
-                  </div>
-                  <span className="font-bold text-foreground font-mono shrink-0">
-                    {formatCurrency(item.amount)}
-                  </span>
-                </div>
-              ))}
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <div className="w-2 h-2 rounded-full bg-muted shrink-0" />
+                        <div className="h-3 w-14 rounded bg-muted" />
+                      </div>
+                      <div className="h-3 w-8 rounded bg-muted shrink-0" />
+                    </div>
+                  ))
+                : expenseBreakdown.map((item: any) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center justify-between text-[11px] p-1.5 rounded-lg bg-muted/30"
+                    >
+                      <div className="flex items-center gap-1.5 min-w-0 pr-1">
+                        <span
+                          className="w-2 h-2 rounded-full shrink-0"
+                          style={{ backgroundColor: item.color }}
+                        />
+                        <span
+                          className="text-muted-foreground truncate"
+                          title={
+                            isBangla ? item.nameBn || item.name : item.name
+                          }
+                        >
+                          {isBangla ? item.nameBn || item.name : item.name}
+                        </span>
+                      </div>
+                      <span className="font-bold text-foreground font-mono shrink-0">
+                        {formatCurrency(item.amount)}
+                      </span>
+                    </div>
+                  ))}
             </div>
           </div>
         </div>

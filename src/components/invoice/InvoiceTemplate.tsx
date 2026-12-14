@@ -39,7 +39,10 @@ export const InvoiceTemplate = forwardRef<HTMLDivElement, InvoiceTemplateProps>(
     } = data;
 
     const isThermal = printerType === "thermal";
-    const isPurchase = documentType === "purchase";
+    const isPurchase =
+      documentType === "purchase" || documentType === "purchase_return";
+    const isReturn =
+      documentType === "sale_return" || documentType === "purchase_return";
     const netTotal = Math.max(0, subtotal - discount + tax + (additionalCharges || 0));
 
     const statusConfig = {
@@ -104,13 +107,17 @@ export const InvoiceTemplate = forwardRef<HTMLDivElement, InvoiceTemplateProps>(
           <div className="space-y-0.5 text-[10.5px]">
             <div className="flex justify-between">
               <span className="text-[#64748b]">
-                {isPurchase
+                {isReturn
                   ? isBangla
-                    ? "ক্রয় নং:"
-                    : "GRN/INV:"
-                  : isBangla
-                    ? "ইনভয়েস:"
-                    : "INV:"}
+                    ? "রিটার্ন নং:"
+                    : "RET:"
+                  : isPurchase
+                    ? isBangla
+                      ? "ক্রয় নং:"
+                      : "GRN/INV:"
+                    : isBangla
+                      ? "ইনভয়েস:"
+                      : "INV:"}
               </span>
               <span className="font-semibold text-[#0f172a]">{invoiceNumber}</span>
             </div>
@@ -366,23 +373,35 @@ export const InvoiceTemplate = forwardRef<HTMLDivElement, InvoiceTemplateProps>(
 
           <div className="space-y-0.5 text-right">
             <h3 className="font-semibold text-[#1e293b] text-[11px] leading-tight">
-              {isPurchase
+              {documentType === "purchase_return"
                 ? isBangla
-                  ? "ক্রয় ইনভয়েস তথ্য"
-                  : "Purchase Invoice"
-                : isBangla
-                  ? "ইনভয়েস তথ্য"
-                  : "Invoice Info"}
+                  ? "ক্রয় ফেরত তথ্য"
+                  : "Purchase Return"
+                : documentType === "sale_return"
+                  ? isBangla
+                    ? "বিক্রয় ফেরত তথ্য"
+                    : "Sales Return"
+                  : isPurchase
+                    ? isBangla
+                      ? "ক্রয় ইনভয়েস তথ্য"
+                      : "Purchase Invoice"
+                    : isBangla
+                      ? "ইনভয়েস তথ্য"
+                      : "Invoice Info"}
             </h3>
             <p className="text-[#475569] font-mono text-[10px] leading-tight">
               <span className="text-[#94a3b8] font-sans">
-                {isPurchase
+                {isReturn
                   ? isBangla
-                    ? "ক্রয় নম্বর:"
-                    : "GRN / Invoice No:"
-                  : isBangla
-                    ? "ইনভয়েস নম্বর:"
-                    : "Invoice No:"}
+                    ? "রিটার্ন নম্বর:"
+                    : "Return No:"
+                  : isPurchase
+                    ? isBangla
+                      ? "ক্রয় নম্বর:"
+                      : "GRN / Invoice No:"
+                    : isBangla
+                      ? "ইনভয়েস নম্বর:"
+                      : "Invoice No:"}
               </span>{" "}
               {invoiceNumber}
             </p>
