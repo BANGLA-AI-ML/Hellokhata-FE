@@ -56,6 +56,15 @@ import { useParties, useParty } from "@/hooks/api/useParties";
 import { useGetBatches } from "@/hooks/api/useBatches";
 import { useReturnSale } from "@/hooks/api/useReturns";
 import { useGetSales, useGetSaleById } from "@/hooks/api/useSales";
+import { useGetBranches } from "@/hooks/api/useBranches";
+import { useSessionStore } from "@/stores/sessionStore";
+import { useBranchStore } from "@/stores/branchStore";
+import { InvoicePreviewDialog } from "@/components/invoice/InvoiceActions";
+import { InvoiceData } from "@/types/invoice";
+import {
+  buildInvoiceData,
+  resolveRealBusinessInfo,
+} from "@/utils/buildInvoiceData";
 
 interface ReturnItemRow {
   id: string;
@@ -114,6 +123,21 @@ function SalesReturnContent() {
   const { isBangla } = useAppTranslation();
   const { formatCurrency } = useCurrency();
   const { mutate, isPending } = useReturnSale();
+  const sessionBusiness = useSessionStore((state) => state.business);
+  const sessionUser = useSessionStore((state) => state.user);
+  const currentBranch = useBranchStore((state) => state.currentBranch);
+  const { data: branchesData } = useGetBranches();
+  const activeBranch = useMemo(() => {
+    const list = Array.isArray(branchesData) ? branchesData : [];
+    return (
+      list.find((b: any) => b.id === (currentBranch?.id || sessionUser?.branchId)) ||
+      list.find((b: any) => b.isMain) ||
+      list[0] ||
+      currentBranch
+    );
+  }, [branchesData, currentBranch, sessionUser?.branchId]);
+  const [createdInvoiceData, setCreatedInvoiceData] = useState<InvoiceData | null>(null);
+  const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(false);
 
   // Selected Sale & Party state
   const [selectedPartyId, setSelectedPartyId] = useState<string>(partyIdParam);
@@ -393,13 +417,56 @@ function SalesReturnContent() {
     };
 
     mutate(payload, {
-      onSuccess: () => {
+      onSuccess: (res: any) => {
         toast.success(
           isBangla
             ? "বিক্রয় ফেরত সফলভাবে সম্পন্ন হয়েছে"
             : "Sale return completed successfully",
         );
-        router.push("/sales/returns");
+
+        const created = res?.data || res;
+        const retNo =
+          created?.returnNo ||
+          created?.returnNumber ||
+          (created?.id
+            ? `SRET-${String(created.id).slice(-6)}`
+            : `SRET-${Date.now().toString().slice(-6)}`);
+
+        const invData = buildInvoiceData({
+          documentType: "sale_return",
+          invoiceNumber: retNo,
+          date: format(returnDate, "dd MMM yyyy"),
+          party: {
+            name:
+              selectedPartyName ||
+              (isBangla ? "সাধারণ গ্রাহক" : "Walk-in Customer"),
+            phone: selectedPartyPhone !== "—" ? selectedPartyPhone : undefined,
+            address:
+              singlePartyData?.data?.address || salesInvoice?.party?.address,
+          },
+          items: validItems.map((item, idx) => ({
+            id: item.itemId || item.id || idx,
+            name: item.itemName,
+            qty: item.quantity,
+            price: item.unitPrice,
+            unit: "",
+          })),
+          subtotal: subtotalRefund,
+          paidAmount: grandTotalRefund,
+          dueAmount: 0,
+          notes: notes || overallReason || undefined,
+          business: resolveRealBusinessInfo({
+            sessionBusiness,
+            sessionUser,
+            branch: activeBranch,
+            txBusiness: created?.business || salesInvoice?.business,
+            txBranch: created?.branch || salesInvoice?.branch,
+            isBangla,
+          }),
+        });
+
+        setCreatedInvoiceData(invData);
+        setIsInvoiceModalOpen(true);
       },
       onError: (err: any) => {
         toast.error(
@@ -1659,6 +1726,25 @@ function SalesReturnContent() {
             </Button>
           </div>
         </div>
+      )}
+      {/* Invoice Preview Modal shown after creating a sales return */}
+      {createdInvoiceData && (
+        <InvoicePreviewDialog
+          open={isInvoiceModalOpen}
+          onOpenChange={(open) => {
+            setIsInvoiceModalOpen(open);
+            if (!open) {
+              router.push("/sales/returns");
+            }
+          }}
+          data={createdInvoiceData}
+          isBangla={isBangla}
+          onDone={() => {
+            setIsInvoiceModalOpen(false);
+            router.push("/sales/returns");
+          }}
+          doneText={isBangla ? "বিক্রয় ফেরত তালিকায় যান" : "Go to Sales Returns"}
+        />
       )}
     </div>
   );

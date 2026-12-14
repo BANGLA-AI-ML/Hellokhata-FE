@@ -18,6 +18,9 @@ import {
   Pencil,
   Store,
   Check,
+  Upload,
+  Image as ImageIcon,
+  X,
 } from "lucide-react";
 
 import { Button, Input, Badge } from "@/components/ui/premium";
@@ -54,8 +57,12 @@ export default function AccountSettingsPage() {
     useUpdateBusiness();
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const businessLogoInputRef = useRef<HTMLInputElement>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(
     (user as any)?.image || null,
+  );
+  const [businessLogo, setBusinessLogo] = useState<string | null>(
+    business?.logo || null,
   );
 
   // 1. Personal Profile State
@@ -144,6 +151,7 @@ export default function AccountSettingsPage() {
         phone: (business as any)?.phone || "",
         address: (business as any)?.address || "",
       });
+      setBusinessLogo(business?.logo || null);
     }
   }, [business, isEditingBusiness]);
 
@@ -200,7 +208,40 @@ export default function AccountSettingsPage() {
       phone: (business as any)?.phone || "",
       address: (business as any)?.address || "",
     });
+    setBusinessLogo(business?.logo || null);
+    if (businessLogoInputRef.current) {
+      businessLogoInputRef.current.value = "";
+    }
     setIsEditingBusiness(false);
+  };
+
+  const handleBusinessLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (file.size > 2 * 1024 * 1024) {
+      toast({
+        title: isBangla ? "ফাইল বড় হয়েছে" : "File too large",
+        description: isBangla
+          ? "লোগো ২MB এর চেয়ে ছোট হতে হবে"
+          : "Logo must be smaller than 2MB",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onloadend = () => {
+      setBusinessLogo(reader.result as string);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleRemoveBusinessLogo = () => {
+    setBusinessLogo(null);
+    if (businessLogoInputRef.current) {
+      businessLogoInputRef.current.value = "";
+    }
   };
 
   const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -444,6 +485,80 @@ export default function AccountSettingsPage() {
               {isBangla ? "এডিট করুন" : "Edit"}
             </Button>
           )}
+        </div>
+
+        {/* Business Logo Upload */}
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-5 pb-4 border-b border-border/40">
+          <div
+            className={cn(
+              "w-24 h-24 rounded-xl border-2 border-dashed flex items-center justify-center overflow-hidden shrink-0",
+              businessLogo
+                ? "border-primary/30 bg-primary/5"
+                : "border-border bg-muted/30",
+            )}
+          >
+            {businessLogo ? (
+              <img
+                src={businessLogo}
+                alt="Business logo"
+                className="w-full h-full object-contain p-2"
+              />
+            ) : (
+              <div className="text-center px-2">
+                <ImageIcon className="h-6 w-6 text-muted-foreground/40 mx-auto mb-1" />
+                <span className="text-[10px] text-muted-foreground/60">
+                  {isBangla ? "লোগো নেই" : "No logo"}
+                </span>
+              </div>
+            )}
+          </div>
+
+          <div className="flex-1 space-y-2">
+            <div>
+              <h3 className="text-sm font-semibold text-foreground">
+                {isBangla ? "ব্যবসার লোগো" : "Business Logo"}
+              </h3>
+              <p className="text-xs text-muted-foreground">
+                {isBangla
+                  ? "ইনভয়েস এবং রসিদে দেখানোর জন্য ব্যবসার লোগো আপলোড করুন (PNG, JPG বা SVG • সর্বোচ্চ 2MB)"
+                  : "Shown on invoices and receipts (PNG, JPG or SVG • Max 2MB)"}
+              </p>
+            </div>
+            <input
+              ref={businessLogoInputRef}
+              type="file"
+              accept="image/*"
+              onChange={handleBusinessLogoUpload}
+              className="hidden"
+              disabled={!isEditingBusiness}
+            />
+            {isEditingBusiness && (
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => businessLogoInputRef.current?.click()}
+                  className="rounded-xl h-9 text-xs cursor-pointer"
+                >
+                  <Upload className="h-3.5 w-3.5 mr-1.5" />
+                  {isBangla ? "লোগো আপলোড করুন" : "Upload Logo"}
+                </Button>
+                {businessLogo && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={handleRemoveBusinessLogo}
+                    className="rounded-xl h-9 text-xs text-destructive hover:bg-destructive/10 cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5 mr-1.5" />
+                    {isBangla ? "লোগো সরান" : "Remove Logo"}
+                  </Button>
+                )}
+              </div>
+            )}
+          </div>
         </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

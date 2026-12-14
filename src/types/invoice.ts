@@ -21,7 +21,7 @@ export interface InvoiceItem {
 }
 
 export interface InvoiceData {
-  documentType?: "sale" | "purchase";
+  documentType?: "sale" | "purchase" | "sale_return" | "purchase_return";
   invoiceNumber: string;
   date: string;
   status?: "PAID" | "DUE" | "PARTIAL";
