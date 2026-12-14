@@ -54,11 +54,10 @@ export async function transcribeAiAudioRequest(
   formData.append('file', new Blob([audio], { type: mimeType }), 'voice.' + extension);
   formData.append('language', language);
 
-  const response = await api.postForm<{ transcript: string; language: string }>(
+  const response = await client.post<{ transcript: string; language: string }>(
     '/ai/v2/speech-to-text',
     formData,
-    undefined,
-    { 'x-app-mode': 'BASIC_SHOP' },
+    { headers: { 'x-app-mode': 'BASIC_SHOP' } },
   );
   const transcript = response.data?.transcript?.trim();
   if (!transcript) {
