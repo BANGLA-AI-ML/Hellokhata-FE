@@ -1,6 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createV2Transport } from "../src/services/ai-v2.transport.ts";
+import {
+  createV2StateClient,
+  type RecoveryTarget,
+} from "../src/services/ai-v2.state-client.ts";
+import {
+  canStartNewV2Chat,
+  hasUnresolvedV2Recovery,
+  loadRecovery,
+  saveRecovery,
+} from "../src/services/ai-v2.recovery.ts";
 
 function compileAlwaysValid() {
   return () => true;
@@ -128,4 +138,330 @@ test("HKA-15 Web Basic Shop AI V2 transport sends x-app-mode, x-source-operation
   const receipt = await transport.getReceipt(receiptId);
   assert.equal(receipt.status, 200);
   assert.ok(calls[3].url.includes(`/ai/v2/receipts/${receiptId}`));
+});
+
+test("F-01/F-02 regression: preserves 409 retryable state and re-POSTs same clientRequestId on recover()", async () => {
+  const clientRequestId = "4f7980fe-0e67-49ce-9596-20998facc23d";
+  const requestId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const conversationId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const calls: Array<{ method: string; url: string; clientRequestId?: string }> = [];
+  let postAttempt = 0;
+
+  const fakeFetch: typeof fetch = async (url, init) => {
+    const u = String(url);
+    const method = init?.method ?? "GET";
+    const parsedBody = init?.body ? JSON.parse(String(init.body)) : undefined;
+    calls.push({ method, url: u, clientRequestId: parsedBody?.clientRequestId });
+
+    if (method === "POST" && u.endsWith("/ai/v2/requests")) {
+      postAttempt += 1;
+      if (postAttempt === 1) {
+        return new Response(
+          JSON.stringify({
+            success: false,
+            error: {
+              code: "AI_V2_REQUEST_FAILED",
+              message: "AI_V2_REQUEST_FAILED",
+              retryable: true,
+            },
+          }),
+          { status: 503, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          success: true,
+          data: {
+            contractVersion: "2.0.0",
+            requestId,
+            conversationId,
+            kind: "ANSWER",
+            text: "আজকের বিক্রি ৫০০০ টাকা।",
+          },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }
+
+    if (method === "GET" && u.includes(`/ai/v2/requests/by-client/${clientRequestId}`)) {
+      return new Response(
+        JSON.stringify({
+          success: false,
+          error: {
+            code: "AI_V2_REQUEST_FAILED",
+            message: "AI_V2_REQUEST_FAILED",
+            retryable: true,
+          },
+        }),
+        { status: 409, headers: { "Content-Type": "application/json" } },
+      );
+    }
+
+    return new Response(null, { status: 404 });
+  };
+
+  const transport = createV2Transport({
+    baseUrl: "https://erp.test/api",
+    compile: compileAlwaysValid,
+    headers: () => ({ "x-app-mode": "BASIC_SHOP" }),
+    fetch: fakeFetch,
+  });
+
+  const states: Array<Record<string, unknown>> = [];
+  const client = createV2StateClient(transport, (next) => {
+    states.push(next as unknown as Record<string, unknown>);
+  });
+
+  await client.submit({
+    contractVersion: "2.0.0",
+    clientRequestId,
+    input: {
+      modality: "text",
+      text: "আজকের বিক্রি কত?",
+      language: "bn-BD",
+    },
+  });
+
+  const afterSubmit = client.getState();
+  assert.equal(afterSubmit.kind, "FAILED");
+  if (afterSubmit.kind === "FAILED") {
+    assert.equal(afterSubmit.code, "AI_V2_REQUEST_FAILED");
+    assert.equal(afterSubmit.status, 503);
+    assert.equal(afterSubmit.retryable, true);
+  }
+
+  // Simulate GET /by-client returning 409 RETRYABLE
+  await client.restore({ clientRequestId });
+  const afterRestore = client.getState();
+  assert.equal(afterRestore.kind, "FAILED");
+  if (afterRestore.kind === "FAILED") {
+    assert.equal(afterRestore.code, "AI_V2_REQUEST_FAILED");
+    assert.equal(afterRestore.status, 409);
+    assert.equal(afterRestore.retryable, true);
+  }
+
+  // recover() must re-POST with the SAME clientRequestId instead of looping GET -> 409
+  await client.recover();
+  const afterRecover = client.getState();
+  assert.equal(afterRecover.kind, "ANSWER");
+  assert.equal(calls[2].method, "POST");
+  assert.equal(calls[2].clientRequestId, clientRequestId);
+});
+
+test("F-04 regression: restore({ operationKey }) recovers authoritative ERP receipt", async () => {
+  const operationKey = "66666666-6666-4666-8666-666666666666";
+  const actionId = "11111111-1111-4111-8111-111111111111";
+  const requestId = "22222222-2222-4222-8222-222222222222";
+  const conversationId = "33333333-3333-4333-8333-333333333333";
+  const operationId = "77777777-7777-4777-8777-777777777777";
+
+  const transport = createV2Transport({
+    baseUrl: "https://erp.test/api",
+    compile: compileAlwaysValid,
+    headers: () => ({ "x-app-mode": "BASIC_SHOP" }),
+    fetch: async (url) => {
+      assert.ok(String(url).includes(`/ai/v2/operations/by-key/${operationKey}`));
+      return new Response(
+        JSON.stringify({
+          success: true,
+          data: {
+            contractVersion: "2.0.0",
+            requestId,
+            conversationId,
+            kind: "RECEIPT",
+            receipt: {
+              actionId,
+              actionVersion: 1,
+              operationId,
+              completedAtMs: Date.now(),
+              status: "EXECUTED",
+              result: { ok: true },
+            },
+          },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    },
+  });
+
+  const client = createV2StateClient(transport, () => {});
+  await client.restore({ operationKey });
+  const state = client.getState();
+  assert.equal(state.kind, "COMPLETED");
+  if (state.kind === "COMPLETED") {
+    assert.equal(state.receipt.operationId, operationId);
+  }
+});
+
+test("F-03 regression: canStartNewV2Chat blocks New Chat while retryable request or action/operationKey is unresolved", () => {
+  const clientRequestId = "4f7980fe-0e67-49ce-9596-20998facc23d";
+  const actionId = "11111111-1111-4111-8111-111111111111";
+  const operationKey = "66666666-6666-4666-8666-666666666666";
+
+  // Blocked when FAILED + retryable + clientRequestId
+  assert.equal(
+    hasUnresolvedV2Recovery(
+      { kind: "FAILED", retryable: true },
+      { clientRequestId },
+    ),
+    true,
+  );
+  assert.equal(
+    canStartNewV2Chat({
+      busy: false,
+      contextChanged: false,
+      audioState: "IDLE",
+      state: { kind: "FAILED", retryable: true },
+      expired: false,
+      recoveryTarget: { clientRequestId },
+    }),
+    false,
+  );
+
+  // Blocked when actionId or operationKey is unresolved
+  assert.equal(
+    canStartNewV2Chat({
+      busy: false,
+      contextChanged: false,
+      audioState: "IDLE",
+      state: { kind: "FAILED", retryable: false },
+      expired: false,
+      recoveryTarget: { actionId },
+    }),
+    false,
+  );
+  assert.equal(
+    canStartNewV2Chat({
+      busy: false,
+      contextChanged: false,
+      audioState: "IDLE",
+      state: { kind: "FAILED", retryable: false },
+      expired: false,
+      recoveryTarget: { operationKey },
+    }),
+    false,
+  );
+
+  // Allowed when FAILED is terminal (retryable: false) and no action/operationKey
+  assert.equal(
+    canStartNewV2Chat({
+      busy: false,
+      contextChanged: false,
+      audioState: "IDLE",
+      state: { kind: "FAILED", retryable: false },
+      expired: false,
+      recoveryTarget: { clientRequestId },
+    }),
+    true,
+  );
+});
+
+test("Reload-after-RETRYABLE regression: fresh state client restores pendingRequest from storage and recovers from 409", async () => {
+  const store = new Map<string, string>();
+  (globalThis as unknown as { sessionStorage: Storage }).sessionStorage = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      store.set(k, v);
+    },
+    removeItem: (k: string) => {
+      store.delete(k);
+    },
+    clear: () => store.clear(),
+    key: () => null,
+    length: 0,
+  };
+
+  const clientRequestId = "4f7980fe-0e67-49ce-9596-20998facc23d";
+  const requestId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const conversationId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const ctx = "user1:biz1:branch1";
+  let lastSaved: RecoveryTarget | undefined;
+
+  const transport1 = createV2Transport({
+    baseUrl: "https://erp.test/api",
+    compile: compileAlwaysValid,
+    headers: () => ({ "x-app-mode": "BASIC_SHOP" }),
+    fetch: async () =>
+      new Response(
+        JSON.stringify({
+          success: false,
+          error: {
+            code: "AI_V2_REQUEST_FAILED",
+            message: "AI_V2_REQUEST_FAILED",
+            retryable: true,
+          },
+        }),
+        { status: 503, headers: { "Content-Type": "application/json" } },
+      ),
+  });
+
+  const client1 = createV2StateClient(
+    transport1,
+    () => {},
+    undefined,
+    undefined,
+    (target) => {
+      lastSaved = target;
+      saveRecovery(ctx, target);
+    },
+  );
+
+  await client1.submit({
+    contractVersion: "2.0.0",
+    clientRequestId,
+    input: { modality: "text", text: "আজকের বিক্রি কত?", language: "bn-BD" },
+  });
+  assert.ok(lastSaved?.pendingRequest);
+
+  // Simulate full browser reload: loadRecovery() + brand-new createV2StateClient
+  const loaded = loadRecovery(ctx);
+  assert.ok(loaded?.pendingRequest);
+  assert.equal(loaded?.pendingRequest?.clientRequestId, clientRequestId);
+
+  const calls: Array<{ method: string; body?: string }> = [];
+  const transport2 = createV2Transport({
+    baseUrl: "https://erp.test/api",
+    compile: compileAlwaysValid,
+    headers: () => ({ "x-app-mode": "BASIC_SHOP" }),
+    fetch: async (url, init) => {
+      const method = init?.method ?? "GET";
+      calls.push({ method, body: init?.body ? String(init.body) : undefined });
+      if (method === "GET") {
+        return new Response(
+          JSON.stringify({
+            success: false,
+            error: {
+              code: "AI_V2_REQUEST_FAILED",
+              message: "AI_V2_REQUEST_FAILED",
+              retryable: true,
+            },
+          }),
+          { status: 409, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          success: true,
+          data: {
+            contractVersion: "2.0.0",
+            requestId,
+            conversationId,
+            kind: "ANSWER",
+            text: "আজকের বিক্রি ৫০০০ টাকা।",
+          },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    },
+  });
+
+  const client2 = createV2StateClient(transport2, () => {});
+  await client2.restore(loaded!);
+  assert.equal(client2.getState().kind, "FAILED");
+
+  // Recover on reloaded client2 re-POSTs the persisted pendingRequest with same clientRequestId
+  await client2.recover();
+  assert.equal(client2.getState().kind, "ANSWER");
+  assert.equal(calls[1].method, "POST");
+  assert.equal(JSON.parse(calls[1].body!).clientRequestId, clientRequestId);
 });

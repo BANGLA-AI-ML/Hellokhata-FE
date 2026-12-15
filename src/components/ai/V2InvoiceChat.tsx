@@ -30,7 +30,11 @@ import {
   Sparkles,
 } from "lucide-react";
 import { getReviewSchema } from "../../services/ai-v2.schema";
-import { loadRecovery, saveRecovery } from "../../services/ai-v2.recovery";
+import {
+  canStartNewV2Chat,
+  loadRecovery,
+  saveRecovery,
+} from "../../services/ai-v2.recovery";
 import type { RecoveryTarget } from "../../services/ai-v2.state-client";
 import type {
   PublicChatResponse,
@@ -380,15 +384,14 @@ export function V2InvoiceChat({
           ? scrollRef.current.scrollHeight
           : 0;
   }, [messages, state.kind, audioState, showEdit]);
-  const canNewChat =
-    !busy &&
-    !contextChanged &&
-    audioState === "IDLE" &&
-    ((["IDLE", "ANSWER", "COMPLETED", "ACTION_CLOSED", "FAILED"].includes(
-      state.kind,
-    ) &&
-      !recoveryTarget?.actionId) ||
-      (state.kind === "ACTION_REVIEW" && expired));
+  const canNewChat = canStartNewV2Chat({
+    busy,
+    contextChanged,
+    audioState,
+    state,
+    expired,
+    recoveryTarget,
+  });
   const newChat = () => {
     if (!canNewChat) return;
     clientRef.current?.cancel();
@@ -418,9 +421,9 @@ export function V2InvoiceChat({
     newChat();
     const targetContext = session + ":" + assignedBranchId;
     const target = loadRecovery(targetContext);
-    // An unconfirmed request can be abandoned for a fresh chat. Preserve any
-    // action recovery target because its execution outcome may be uncertain.
-    if (!target?.actionId) saveRecovery(targetContext, undefined);
+    // Preserve any unresolved action, operation-key, or client-request recovery target.
+    if (!target?.actionId && !target?.operationKey && !target?.clientRequestId)
+      saveRecovery(targetContext, undefined);
     useBranchStore.getState().setCurrentBranch(assignedBranchId);
     useBranchStore.getState().setViewAllBranches(false);
   };

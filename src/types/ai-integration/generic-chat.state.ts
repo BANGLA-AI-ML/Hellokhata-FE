@@ -38,7 +38,7 @@ export type GenericChatState =
   | { kind: 'ACTION_CLOSED'; outcome: TerminalActionOutcome }
   | { kind: 'ANSWER'; text: string }
   | { kind: 'COMPLETED'; receipt: ExecutionReceipt }
-  | { kind: 'FAILED'; code: string };
+  | { kind: 'FAILED'; code: string; retryable?: boolean; status?: number };
 export type GenericChatEvent =
   | { kind: 'RECORD' }
   | { kind: 'AUDIO_READY' }
@@ -62,7 +62,13 @@ export type GenericChatEvent =
       requestKey: string;
     }
   | { kind: 'CANCEL' }
-  | { kind: 'FAIL'; code: string; requestKey: string };
+  | {
+      kind: 'FAIL';
+      code: string;
+      requestKey: string;
+      retryable?: boolean;
+      status?: number;
+    };
 const validText = (text: string) =>
   text.trim().length > 0 && [...text].length <= 4000;
 const idleKinds = ['IDLE', 'ANSWER', 'COMPLETED', 'FAILED', 'ACTION_CLOSED'];
@@ -86,7 +92,12 @@ export function transitionGenericChat(
   if (event.kind === 'FAIL') {
     if (state.kind === 'CONFIRMING' || state.kind === 'RECOVERING')
       return { ...state, kind: 'RECOVERING', code: event.code };
-    return { kind: 'FAILED', code: event.code };
+    return {
+      kind: 'FAILED',
+      code: event.code,
+      ...(event.retryable !== undefined ? { retryable: event.retryable } : {}),
+      ...(event.status !== undefined ? { status: event.status } : {}),
+    };
   }
   if (event.kind === 'TRANSCRIPTION_FAILED' && state.kind === 'TRANSCRIBING')
     return { kind: 'FAILED', code: event.code };
