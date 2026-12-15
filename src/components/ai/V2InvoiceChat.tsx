@@ -38,7 +38,11 @@ import type {
 } from "../../types/ai-integration/generic-tool.contract";
 
 /** Canonical ERP assistant: voice is preview-only; all execution is ERP-authorized. */
-export function V2InvoiceChat() {
+export function V2InvoiceChat({
+  appMode = "ERP",
+}: {
+  appMode?: "BASIC_SHOP" | "ERP";
+} = {}) {
   const [state, setState] = useState<GenericChatState>({ kind: "IDLE" });
   const [text, setText] = useState("");
   const [error, setError] = useState("");
@@ -93,7 +97,7 @@ export function V2InvoiceChat() {
   const conversation = useRef<string | undefined>(undefined);
   useEffect(() => {
     mounted.current = true;
-    const transport = createErpV2Transport(compileBrowserContract);
+    const transport = createErpV2Transport(compileBrowserContract, { appMode });
     clientRef.current = createV2StateClient(
       transport,
       (next) => {

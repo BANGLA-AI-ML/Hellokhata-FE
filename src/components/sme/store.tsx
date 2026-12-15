@@ -1268,102 +1268,26 @@ export const useSmeStore = create<SmeStoreState>((set, get) => ({
   aiAsk: (textPrompt?: string) => {
     const input = (textPrompt || get().aiDraft).trim();
     if (!input) return;
-
+    // HKA-15: Legacy regex parseAiCommand() is retired; Basic Shop AI uses ERP V2 (V2InvoiceChat).
     const userMsg: AiMessage = { who: 'me', text: input };
+    const noticeMsg: AiMessage = {
+      who: 'ai',
+      r: {
+        kind: 'ans',
+        text: 'অনুগ্রহ করে ERP AI V2 সহায়ক ব্যবহার করুন — লোকাল regex-ভিত্তিক AI কমান্ড বন্ধ করা হয়েছে।',
+      },
+      state: null,
+    };
     set((prev) => ({
-      aiMessages: [...prev.aiMessages, userMsg],
+      aiMessages: [...prev.aiMessages, userMsg, noticeMsg],
       aiDraft: '',
-      aiTyping: true,
+      aiTyping: false,
     }));
-
-    setTimeout(() => {
-      const parsed = parseAiCommand(input, get().db);
-      const isAns = parsed.kind === 'ans';
-      const aiMsg: AiMessage = {
-        who: 'ai',
-        r: parsed,
-        state: isAns ? null : 'pending',
-      };
-      set((prev) => ({
-        aiMessages: [...prev.aiMessages, aiMsg],
-        aiTyping: false,
-      }));
-    }, 250);
   },
 
-  aiConfirm: (idx: number, phone?: string) => {
-    const { aiMessages } = get();
-    const msg = aiMessages[idx];
-    if (!msg || !msg.r) return;
-    const r = msg.r;
-
-    if (r.kind === 'dueSale') {
-      const partyId = r.partyId || get().findOrCreateParty(r.name || 'কাস্টমার', 'customer');
-      if (phone && phone.trim()) {
-        get().updateParty(partyId, r.name || 'কাস্টমার', phone.trim());
-      }
-      const lines = (r.items || []).map((it) => {
-        const prod = get().db.products.find((p) => p.id === it.pid);
-        return { pid: it.pid, qty: it.qty, price: prod?.price || 0 };
-      });
-      const tot = sum(lines, (l) => l.qty * (l.price || 0));
-      const t: SmeTransaction = {
-        id: uid(),
-        type: 'sale',
-        date: new Date().toISOString(),
-        lines,
-        total: tot,
-        paid: 0,
-        partyId,
-        method: 'cash',
-      };
-      sqliteInsertTxn(t);
-      set((prev) => ({
-        db: { ...prev.db, txns: [...prev.db.txns, t] },
-      }));
-      get().showToast(`${poss(r.name || 'কাস্টমারের')} বাকিতে বিক্রি সেভ হলো`);
-    } else if (r.kind === 'due') {
-      const pid = get().doGiveDue(r.name || 'কাস্টমার', r.amount || 0, r.note);
-      if (phone && phone.trim()) {
-        get().updateParty(pid, r.name || 'কাস্টমার', phone.trim());
-      }
-    } else if (r.kind === 'payin') {
-      get().doReceivePayment(r.name || 'কাস্টমার', r.amount || 0, 'cash');
-    } else if (r.kind === 'quick') {
-      get().doQuickSale(r.amount || 0, 'cash');
-    } else if (r.kind === 'expense') {
-      get().doExpense(r.amount || 0, r.note || '', r.cat || 'অন্যান্য', 'cash');
-    } else if (r.kind === 'draw') {
-      get().doOwnerDraw(r.amount || 0, r.dir || 'out', 'cash');
-    } else if (r.kind === 'cart') {
-      if (r.items && r.items.length) {
-        for (const it of r.items) {
-          const p = get().db.products.find((x) => x.id === it.pid);
-          if (p) {
-            for (let i = 0; i < Math.max(1, Math.round(it.qty)); i++) {
-              get().addToCart(p.id);
-            }
-          }
-        }
-      }
-      get().setView('sell');
-    } else if (r.kind === 'remindP') {
-      if (r.partyId) {
-        get().openSheet('remind', { id: r.partyId });
-      }
-    } else if (r.kind === 'bulk') {
-      get().openSheet('bulk');
-    } else if (r.kind === 'undo') {
-      get().undo();
-    }
-
-    set((prev) => {
-      const copy = [...prev.aiMessages];
-      if (copy[idx]) {
-        copy[idx] = { ...copy[idx], state: 'done', justDone: true };
-      }
-      return { aiMessages: copy };
-    });
+  aiConfirm: (_idx: number, _phone?: string) => {
+    // HKA-15: Local SQL.js/IndexedDB AI mutations are disabled; all AI mutations require ERP V2 confirmation & receipt.
+    get().showToast('AI লেনদেন শুধুমাত্র ERP V2 রিসিটের মাধ্যমে অনুমোদিত।');
   },
 
   aiReject: (idx: number) => {
