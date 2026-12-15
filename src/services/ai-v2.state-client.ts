@@ -63,6 +63,7 @@ export function createV2StateClient(
   function deliver(result: V2Result, key: string) {
     if (!active(key)) return;
     if (result.status === 202) {
+      const pendingReq = recovery?.pendingRequest ?? lastSubmittedRequest;
       recovery = {
         requestKey: key,
         ...(recovery?.clientRequestId
@@ -74,6 +75,9 @@ export function createV2StateClient(
           : recovery?.actionId
             ? { actionId: recovery.actionId }
             : {}),
+        ...(pendingReq && !("action" in state) && !recovery?.actionId
+          ? { pendingRequest: pendingReq }
+          : {}),
       };
       remember();
       if (state.kind === "CONFIRMING")

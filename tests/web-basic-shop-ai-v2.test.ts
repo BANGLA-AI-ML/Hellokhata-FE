@@ -465,3 +465,136 @@ test("Reload-after-RETRYABLE regression: fresh state client restores pendingRequ
   assert.equal(calls[1].method, "POST");
   assert.equal(JSON.parse(calls[1].body!).clientRequestId, clientRequestId);
 });
+
+test("202 PROCESSING -> worker lease expiry -> browser reload regression: preserves pendingRequest on 202, recovers 409 WORKER_LEASE_EXPIRED, and re-POSTs same clientRequestId", async () => {
+  const store = new Map<string, string>();
+  (globalThis as unknown as { sessionStorage: Storage }).sessionStorage = {
+    getItem: (k: string) => store.get(k) ?? null,
+    setItem: (k: string, v: string) => {
+      store.set(k, v);
+    },
+    removeItem: (k: string) => {
+      store.delete(k);
+    },
+    clear: () => store.clear(),
+    key: () => null,
+    length: 0,
+  };
+
+  const clientRequestId = "4f7980fe-0e67-49ce-9596-20998facc23d";
+  const requestId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const conversationId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+  const ctx = "user1:biz1:branch1";
+  let savedTarget: RecoveryTarget | undefined;
+
+  // 1. Initial submit returns 202 PROCESSING
+  const transport1 = createV2Transport({
+    baseUrl: "https://erp.test/api",
+    compile: compileAlwaysValid,
+    headers: () => ({ "x-app-mode": "BASIC_SHOP" }),
+    fetch: async () =>
+      new Response(
+        JSON.stringify({
+          success: true,
+          data: {
+            kind: "PROCESSING",
+            requestId,
+            conversationId,
+          },
+        }),
+        {
+          status: 202,
+          headers: { "Content-Type": "application/json", "Retry-After": "2" },
+        },
+      ),
+  });
+
+  const client1 = createV2StateClient(
+    transport1,
+    () => {},
+    undefined,
+    undefined,
+    (target) => {
+      savedTarget = target;
+      saveRecovery(ctx, target);
+    },
+  );
+
+  await client1.submit({
+    contractVersion: "2.0.0",
+    clientRequestId,
+    input: { modality: "text", text: "স্টক কত আছে?", language: "bn-BD" },
+  });
+
+  assert.equal(client1.getState().kind, "PROCESSING");
+  assert.equal(savedTarget?.requestId, requestId);
+  assert.equal(savedTarget?.clientRequestId, clientRequestId);
+  assert.ok(savedTarget?.pendingRequest);
+
+  // 2. Simulate full browser reload from sessionStorage
+  const loaded = loadRecovery(ctx);
+  assert.ok(loaded?.pendingRequest);
+  assert.equal(loaded?.requestId, requestId);
+  assert.equal(loaded?.clientRequestId, clientRequestId);
+
+  // 3. Reloaded client calls restore(loaded) -> GET /requests/:requestId returns 409 WORKER_LEASE_EXPIRED (retryable: true)
+  const calls: Array<{ method: string; url: string; body?: string }> = [];
+  const transport2 = createV2Transport({
+    baseUrl: "https://erp.test/api",
+    compile: compileAlwaysValid,
+    headers: () => ({ "x-app-mode": "BASIC_SHOP" }),
+    fetch: async (url, init) => {
+      const method = init?.method ?? "GET";
+      const u = String(url);
+      calls.push({ method, url: u, body: init?.body ? String(init.body) : undefined });
+      if (method === "GET" && u.includes(`/ai/v2/requests/${requestId}`)) {
+        return new Response(
+          JSON.stringify({
+            success: false,
+            error: {
+              code: "WORKER_LEASE_EXPIRED",
+              message: "WORKER_LEASE_EXPIRED",
+              retryable: true,
+            },
+          }),
+          { status: 409, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (method === "POST" && u.endsWith("/ai/v2/requests")) {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            data: {
+              contractVersion: "2.0.0",
+              requestId,
+              conversationId,
+              kind: "ANSWER",
+              text: "চাল ৪৫ কেজি আছে।",
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(null, { status: 404 });
+    },
+  });
+
+  const client2 = createV2StateClient(transport2, () => {});
+  await client2.restore(loaded!);
+  const afterRestore = client2.getState();
+  assert.equal(afterRestore.kind, "FAILED");
+  if (afterRestore.kind === "FAILED") {
+    assert.equal(afterRestore.code, "WORKER_LEASE_EXPIRED");
+    assert.equal(afterRestore.status, 409);
+    assert.equal(afterRestore.retryable, true);
+  }
+
+  // 4. recover() re-POSTs exact pendingRequest with same clientRequestId -> 200 ANSWER
+  await client2.recover();
+  const afterRecover = client2.getState();
+  assert.equal(afterRecover.kind, "ANSWER");
+  assert.equal(calls[1].method, "POST");
+  const replayed = JSON.parse(calls[1].body!);
+  assert.equal(replayed.clientRequestId, clientRequestId);
+  assert.equal(replayed.input.text, "স্টক কত আছে?");
+});

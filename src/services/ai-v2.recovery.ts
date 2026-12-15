@@ -53,6 +53,8 @@ function isValidPendingRequest(value: unknown): value is PublicUserRequest {
     !id.test(req.clientRequestId) ||
     !req.input ||
     typeof req.input !== "object" ||
+    typeof req.input.modality !== "string" ||
+    !["text", "voice"].includes(req.input.modality) ||
     typeof req.input.text !== "string" ||
     req.input.text.length === 0 ||
     req.input.text.length > 4000
@@ -62,6 +64,12 @@ function isValidPendingRequest(value: unknown): value is PublicUserRequest {
   if (
     req.conversationId !== undefined &&
     (typeof req.conversationId !== "string" || !id.test(req.conversationId))
+  ) {
+    return false;
+  }
+  if (
+    req.clarificationId !== undefined &&
+    (typeof req.clarificationId !== "string" || !id.test(req.clarificationId))
   ) {
     return false;
   }
