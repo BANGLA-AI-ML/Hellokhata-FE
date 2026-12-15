@@ -390,7 +390,7 @@ function NewQuotationContent() {
   };
 
   const handleQuantityChange = (id: string, val: string) => {
-    const qty = parseFloat(val) || 0;
+    const qty = Math.max(0, parseFloat(val) || 0);
     setSelectedItems((prev) =>
       prev.map((item) => {
         if (item.id === id) {
@@ -413,7 +413,7 @@ function NewQuotationContent() {
   };
 
   const handleRateChange = (id: string, val: string) => {
-    const rate = parseFloat(val) || 0;
+    const rate = Math.max(0, parseFloat(val) || 0);
     setSelectedItems((prev) =>
       prev.map((item) => {
         if (item.id === id) {
@@ -436,7 +436,7 @@ function NewQuotationContent() {
   };
 
   const handleDiscountPercentChange = (id: string, val: string) => {
-    const percent = parseFloat(val) || 0;
+    const percent = Math.max(0, parseFloat(val) || 0);
     setSelectedItems((prev) =>
       prev.map((item) => {
         if (item.id === id) {
@@ -458,7 +458,7 @@ function NewQuotationContent() {
   };
 
   const handleDiscountFlatChange = (id: string, val: string) => {
-    const flat = parseFloat(val) || 0;
+    const flat = Math.max(0, parseFloat(val) || 0);
     setSelectedItems((prev) =>
       prev.map((item) => {
         if (item.id === id) {
@@ -525,6 +525,18 @@ function NewQuotationContent() {
     if (validItems.length === 0) {
       toast.error(
         isBangla ? "অন্তত একটি পণ্য যোগ করুন" : "Add at least one item",
+      );
+      return;
+    }
+
+    const invalidItem = validItems.find(
+      (item) => Number(item.quantity) <= 0 || Number(item.unitPrice) < 0,
+    );
+    if (invalidItem) {
+      toast.error(
+        isBangla
+          ? `"${invalidItem.itemName}" এর পরিমাণ ০-এর বেশি এবং মূল্য ঋণাত্মক হতে পারবে না`
+          : `Price cannot be negative and quantity must be greater than 0 for "${invalidItem.itemName}"`,
       );
       return;
     }

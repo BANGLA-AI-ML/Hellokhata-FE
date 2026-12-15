@@ -104,7 +104,7 @@ export function printInvoiceReal(
 /**
  * Hook providing reusable invoice actions: real vector PDF download / print, and element ref
  */
-export function useInvoiceActions(data?: InvoiceData) {
+export function useInvoiceActions(data?: InvoiceData, isBangla: boolean = true) {
   const invoiceRef = useRef<HTMLDivElement>(null);
   const [isDownloading, setIsDownloading] = useState(false);
 
@@ -116,7 +116,8 @@ export function useInvoiceActions(data?: InvoiceData) {
         invoiceRef.current,
         data?.invoiceNumber || "Invoice",
         data?.paperSize || "A4",
-        data?.printerType || "normal"
+        data?.printerType || "normal",
+        isBangla
       );
     } catch (error) {
       console.error("PDF Download Error:", error);
@@ -165,7 +166,12 @@ export function InvoiceOffscreen({
         position: "fixed",
         top: 0,
         left: "-9999px",
-        width: data.printerType === "thermal" ? "320px" : "600px",
+        width:
+          data.printerType === "thermal"
+            ? "290px"
+            : data.paperSize === "A5"
+              ? "400px"
+              : "550px",
         pointerEvents: "none",
         opacity: 1,
         visibility: "visible",
@@ -199,7 +205,7 @@ export function InvoicePreviewDialog({
   doneText,
 }: InvoicePreviewDialogProps) {
   const { invoiceRef, isDownloading, handleDownloadPdf, handlePrint } =
-    useInvoiceActions(data);
+    useInvoiceActions(data, isBangla);
 
   if (!data) return null;
 
@@ -277,7 +283,7 @@ export function InvoicePreviewWrapper({
   className,
 }: InvoicePreviewWrapperProps) {
   const { invoiceRef, isDownloading, handleDownloadPdf, handlePrint } =
-    useInvoiceActions(data);
+    useInvoiceActions(data, isBangla);
 
   return (
     <div className="space-y-3 w-full">

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   ArrowLeft,
@@ -23,6 +23,21 @@ import { useUiStore } from "@/stores/uiStore";
 import { PageHeader } from "@/components/common";
 import { useAppTranslation } from "@/hooks/useAppTranslation";
 
+function toNumberOrEmpty(val: any): number | "" {
+  if (val === null || val === undefined || val === "") return "";
+  const num = Number(val);
+  return Number.isNaN(num) ? "" : num;
+}
+
+function toDateInputValue(val: any): string {
+  if (!val) return "";
+  if (typeof val === "string") {
+    return val.includes("T") ? val.split("T")[0] : val.slice(0, 10);
+  }
+  const d = new Date(val);
+  return Number.isNaN(d.getTime()) ? "" : d.toISOString().split("T")[0];
+}
+
 function EditProductForm({ id, item }: { id: string; item: any }) {
   const router = useRouter();
   const { sidebarCollapsed } = useUiStore();
@@ -33,82 +48,126 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
   const [sku, setSku] = useState(item.sku || "");
   const [barcode, setBarcode] = useState(item.barcode || "");
   const [brand, setBrand] = useState(item.brand || "");
-  const [categoryId, setCategoryId] = useState(item.categoryId || "");
-  const [taxCategoryId, setTaxCategoryId] = useState<string | null>(
-    item.taxCategoryId || null,
+  const [categoryId, setCategoryId] = useState<string>(
+    String(
+      item.categoryId ||
+        (typeof item.category === "object" ? item.category?.id : "") ||
+        "",
+    ),
   );
-  const [unitId, setUnitId] = useState(item.unitId || "");
+  const [taxCategoryId, setTaxCategoryId] = useState<string | null>(
+    item.taxCategoryId ||
+      (typeof item.taxCategory === "object" ? item.taxCategory?.id : null) ||
+      null,
+  );
+  const [unitId, setUnitId] = useState<string>(
+    String(
+      item.unitId ||
+        (typeof item.unit === "object" ? item.unit?.id : "") ||
+        "",
+    ),
+  );
   const [description, setDescription] = useState(item.description || "");
 
-  const [costPrice, setCostPrice] = useState<number | "">(item.costPrice ?? "");
+  const [costPrice, setCostPrice] = useState<number | "">(
+    toNumberOrEmpty(item.costPrice),
+  );
   const [sellingPrice, setSellingPrice] = useState<number | "">(
-    item.sellingPrice ?? "",
+    toNumberOrEmpty(item.sellingPrice),
   );
   const [wholesalePrice, setWholesalePrice] = useState<number | "">(
-    item.wholesalePrice ?? "",
+    toNumberOrEmpty(item.wholesalePrice),
   );
-  const [vipPrice, setVipPrice] = useState<number | "">(item.vipPrice ?? "");
+  const [vipPrice, setVipPrice] = useState<number | "">(
+    toNumberOrEmpty(item.vipPrice),
+  );
   const [minimumPrice, setMinimumPrice] = useState<number | "">(
-    item.minimumPrice ?? "",
+    toNumberOrEmpty(item.minimumPrice),
   );
 
   const [currentStock, setCurrentStock] = useState<number | "">(
-    item.currentStock ?? "",
+    toNumberOrEmpty(item.currentStock ?? item.totalStock),
   );
-  const [minStock, setMinStock] = useState<number | "">(item.minStock ?? "");
-  const [vatRate, setVatRate] = useState<number | "">(item.vatRate ?? 0);
+  const [minStock, setMinStock] = useState<number | "">(
+    toNumberOrEmpty(item.minStock ?? item.minStockAlert),
+  );
+  const rawVat = toNumberOrEmpty(
+    item.vatRate ?? item.taxRate ?? item.taxCategory?.rate,
+  );
+  const [vatRate, setVatRate] = useState<number | "">(
+    rawVat === "" ? 0 : rawVat,
+  );
   const [lowStockAlert, setLowStockAlert] = useState(
     Boolean(item.lowStockAlert),
   );
 
   const [trackExpiry, setTrackExpiry] = useState(Boolean(item.trackExpiry));
   const [trackBatch, setTrackBatch] = useState(Boolean(item.trackBatch));
-  const [status, setStatus] = useState(item.status || "ACTIVE");
-  const [warranty, setWarranty] = useState<"YES" | "NO">(
-    item.warrantyDays ? "YES" : "NO",
+  const normalizedStatus = item.status
+    ? String(item.status).toUpperCase()
+    : item.isActive === false
+      ? "INACTIVE"
+      : "ACTIVE";
+  const [status, setStatus] = useState(
+    normalizedStatus === "INACTIVE" ? "INACTIVE" : "ACTIVE",
   );
 
-  // Parse initial warranty into value and unit
+  // Parse initial warranty into value and unit (prefer API warrantyType when provided)
   const initialWarrantyDays = Number(item.warrantyDays) || 0;
-  const initialUnit: "DAYS" | "MONTHS" | "YEARS" =
-    initialWarrantyDays > 0 && initialWarrantyDays % 365 === 0
+  const apiWarrantyType = item.warrantyType
+    ? String(item.warrantyType).toUpperCase()
+    : "";
+  const hasValidApiWarrantyType =
+    apiWarrantyType === "DAYS" ||
+    apiWarrantyType === "MONTHS" ||
+    apiWarrantyType === "YEARS";
+
+  const [warranty, setWarranty] = useState<"YES" | "NO">(
+    initialWarrantyDays > 0 ? "YES" : "NO",
+  );
+  const initialUnit: "DAYS" | "MONTHS" | "YEARS" = hasValidApiWarrantyType
+    ? (apiWarrantyType as "DAYS" | "MONTHS" | "YEARS")
+    : initialWarrantyDays > 0 && initialWarrantyDays % 365 === 0
       ? "YEARS"
       : initialWarrantyDays > 0 && initialWarrantyDays % 30 === 0
         ? "MONTHS"
         : "DAYS";
   const initialValue: number | "" =
     initialWarrantyDays > 0
-      ? initialUnit === "YEARS"
-        ? initialWarrantyDays / 365
-        : initialUnit === "MONTHS"
-          ? initialWarrantyDays / 30
-          : initialWarrantyDays
+      ? hasValidApiWarrantyType
+        ? initialWarrantyDays
+        : initialUnit === "YEARS"
+          ? initialWarrantyDays / 365
+          : initialUnit === "MONTHS"
+            ? initialWarrantyDays / 30
+            : initialWarrantyDays
       : "";
 
   const [warrantyValue, setWarrantyValue] = useState<number | "">(initialValue);
   const [warrantyUnit, setWarrantyUnit] = useState<"DAYS" | "MONTHS" | "YEARS">(
     initialUnit,
   );
-  const [productType, setProductType] = useState(item.productType || "PRODUCT");
-  const [imageUrl, setImageUrl] = useState(item.imageUrl || "");
-
-  // const calculateWarrantyDays = (val: number | "", unit: "DAYS" | "MONTHS" | "YEARS"): number => {
-  //   if (val === "" || isNaN(Number(val))) return 0;
-  //   const num = Number(val);
-  //   if (unit === "YEARS") return num * 365;
-  //   if (unit === "MONTHS") return num * 30;
-  //   return num;
-  // };
+  const normalizedProductType = String(
+    item.productType || item.type || "PRODUCT",
+  ).toUpperCase();
+  const [productType, setProductType] = useState(
+    ["PRODUCT", "DIGITAL", "SERVICE"].includes(normalizedProductType)
+      ? normalizedProductType
+      : "PRODUCT",
+  );
+  const [imageUrl, setImageUrl] = useState(item.imageUrl || item.image || "");
 
   const [manufactureDate, setManufactureDate] = useState<string>(
-    item.manufactureDate ? item.manufactureDate.split("T")[0] : "",
+    toDateInputValue(item.manufactureDate),
   );
   const [expiryDate, setExpiryDate] = useState<string>(
-    item.expiryDate ? item.expiryDate.split("T")[0] : "",
+    toDateInputValue(item.expiryDate),
   );
 
   const [showAdvancePricing, setShowAdvancePricing] = useState(
-    Boolean(item.wholesalePrice || item.vipPrice || item.minimumPrice),
+    Number(item.wholesalePrice) > 0 ||
+      Number(item.vipPrice) > 0 ||
+      Number(item.minimumPrice) > 0,
   );
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -120,6 +179,99 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
   const { data: units } = useGetUnits();
   const { data: itemCategories } = useGetItemsCategories();
   const { mutate: updateProduct, isPending: isSaving } = useUpdateItem();
+
+  // Sync unitId once units list loads: first try matching by unitId, then fallback to unitSymbol
+  useEffect(() => {
+    if (!Array.isArray(units) || units.length === 0) return;
+    if (unitId && units.some((u: any) => String(u.id) === String(unitId))) {
+      return;
+    }
+
+    const rawUnit = item.unit;
+    const targetId =
+      item.unitId || (typeof rawUnit === "object" ? rawUnit?.id : "");
+
+    // 1. First try to match with unitId
+    let matched = targetId
+      ? units.find((u: any) => String(u.id) === String(targetId))
+      : undefined;
+
+    // 2. If not found, try matching with unitSymbol (or unit name/shortName)
+    if (!matched) {
+      const targetSymbol = (
+        item.unitSymbol ||
+        (typeof rawUnit === "object"
+          ? rawUnit?.symbol || rawUnit?.shortName || rawUnit?.name
+          : typeof rawUnit === "string"
+            ? rawUnit
+            : "") ||
+        ""
+      )
+        .trim()
+        .toLowerCase();
+
+      if (targetSymbol) {
+        matched = units.find(
+          (u: any) =>
+            u.symbol?.toLowerCase() === targetSymbol ||
+            u.shortName?.toLowerCase() === targetSymbol ||
+            u.name?.toLowerCase() === targetSymbol,
+        );
+      }
+    }
+
+    if (matched) {
+      setUnitId(String(matched.id));
+    }
+  }, [units, item.unitId, item.unitSymbol, item.unit, unitId]);
+
+  // Sync categoryId once itemCategories list loads
+  useEffect(() => {
+    if (!Array.isArray(itemCategories) || itemCategories.length === 0) return;
+    if (
+      categoryId &&
+      itemCategories.some((c: any) => String(c.id) === String(categoryId))
+    ) {
+      return;
+    }
+    const rawCat = item.category;
+    const targetId =
+      item.categoryId || (typeof rawCat === "object" ? rawCat?.id : "");
+    const targetName = typeof rawCat === "string" ? rawCat : rawCat?.name || "";
+
+    const matched = itemCategories.find(
+      (c: any) =>
+        (targetId && String(c.id) === String(targetId)) ||
+        (targetName && c.name?.toLowerCase() === targetName.toLowerCase()),
+    );
+    if (matched) {
+      setCategoryId(String(matched.id));
+    }
+  }, [itemCategories, item.categoryId, item.category, categoryId]);
+
+  // Sync taxCategoryId once taxCategories list loads
+  useEffect(() => {
+    if (!Array.isArray(taxCategories) || taxCategories.length === 0) return;
+    if (
+      taxCategoryId &&
+      taxCategories.some((tc: any) => String(tc.id) === String(taxCategoryId))
+    ) {
+      return;
+    }
+    const rawTax = item.taxCategory;
+    const targetId =
+      item.taxCategoryId || (typeof rawTax === "object" ? rawTax?.id : "");
+    const targetName = typeof rawTax === "string" ? rawTax : rawTax?.name || "";
+
+    const matched = taxCategories.find(
+      (tc: any) =>
+        (targetId && String(tc.id) === String(targetId)) ||
+        (targetName && tc.name?.toLowerCase() === targetName.toLowerCase()),
+    );
+    if (matched) {
+      setTaxCategoryId(String(matched.id));
+    }
+  }, [taxCategories, item.taxCategoryId, item.taxCategory, taxCategoryId]);
 
   const handleSelectMasterItem = (selectedItem: any) => {
     if (!selectedItem) return;
@@ -274,8 +426,13 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
       trackExpiry,
       trackBatch,
       status,
-      warrantyDays: warrantyValue,
-      warrantyType: warrantyUnit,
+      warrantyDays:
+        warranty === "YES"
+          ? warrantyValue === ""
+            ? 0
+            : Number(warrantyValue)
+          : 0,
+      warrantyType: warranty === "YES" ? warrantyUnit : "DAYS",
       productType,
       imageUrl,
       expiryDate: trackExpiry && expiryDate ? expiryDate : null,
@@ -1200,7 +1357,12 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                           : "Opening Balance:"}
                       </span>
                       <span className="font-mono text-foreground">
-                        {currentStock || 0} {isBangla ? "পিস" : "pcs"}
+                        {currentStock || 0}{" "}
+                        {units?.find((u: any) => String(u.id) === String(unitId))
+                          ?.symbol ||
+                          units?.find((u: any) => String(u.id) === String(unitId))
+                            ?.name ||
+                          ""}
                       </span>
                     </div>
                     <div className="flex justify-between">
@@ -1210,7 +1372,12 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
                           : "Min Alert Level:"}
                       </span>
                       <span className="font-mono text-amber-500 dark:text-amber-400">
-                        {minStock || 0} {isBangla ? "পিস" : "pcs"}
+                        {minStock || 0}{" "}
+                        {units?.find((u: any) => String(u.id) === String(unitId))
+                          ?.symbol ||
+                          units?.find((u: any) => String(u.id) === String(unitId))
+                            ?.name ||
+                          ""}
                       </span>
                     </div>
                   </div>
@@ -1231,31 +1398,47 @@ function EditProductForm({ id, item }: { id: string; item: any }) {
               </div>
 
               <div className="border-2 border-dashed border-border hover:border-primary/60 rounded-lg p-8 sm:p-10 text-center transition-colors cursor-pointer bg-muted/20 hover:bg-muted/40 group">
-                <div className="w-18 h-18 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto mb-2 group-hover:scale-105 transition-transform">
-                  <UploadCloud className="w-8 h-8" />
-                </div>
-                <p className="text-xs text-foreground font-medium mt-1.5">
-                  {isBangla ? (
-                    <>
-                      ছবি এখানে টেনে আনুন, অথবা{" "}
-                      <span className="text-primary underline font-medium">
-                        ব্রাউজ করুন
-                      </span>
-                    </>
-                  ) : (
-                    <>
-                      Drag & drop image here, or{" "}
-                      <span className="text-primary underline font-medium">
-                        browse
-                      </span>
-                    </>
-                  )}
-                </p>
-                <p className="text-[10px] text-muted-foreground mt-1">
-                  {isBangla
-                    ? "PNG, JPG সর্বোচ্চ ১০ এমবি"
-                    : "PNG, JPG up to 10MB"}
-                </p>
+                {imageUrl ? (
+                  <div className="flex flex-col items-center gap-2">
+                    <img
+                      src={imageUrl}
+                      alt={name || "Product"}
+                      onError={() => setImageUrl("")}
+                      className="w-28 h-28 object-cover rounded-lg border border-border bg-background"
+                    />
+                    <p className="text-[11px] text-muted-foreground">
+                      {isBangla ? "বর্তমান পণ্যের ছবি" : "Current product image"}
+                    </p>
+                  </div>
+                ) : (
+                  <>
+                    <div className="w-18 h-18 rounded-full bg-primary/10 text-primary flex items-center justify-center mx-auto mb-2 group-hover:scale-105 transition-transform">
+                      <UploadCloud className="w-8 h-8" />
+                    </div>
+                    <p className="text-xs text-foreground font-medium mt-1.5">
+                      {isBangla ? (
+                        <>
+                          ছবি এখানে টেনে আনুন, অথবা{" "}
+                          <span className="text-primary underline font-medium">
+                            ব্রাউজ করুন
+                          </span>
+                        </>
+                      ) : (
+                        <>
+                          Drag & drop image here, or{" "}
+                          <span className="text-primary underline font-medium">
+                            browse
+                          </span>
+                        </>
+                      )}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground mt-1">
+                      {isBangla
+                        ? "PNG, JPG সর্বোচ্চ ১০ এমবি"
+                        : "PNG, JPG up to 10MB"}
+                    </p>
+                  </>
+                )}
               </div>
             </section>
 
@@ -1357,7 +1540,17 @@ export default function EditProductPage() {
     );
   }
 
-  const item = itemData?.data;
+  const item = itemData?.data ?? itemData;
+
+  if (!item) {
+    return (
+      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-muted-foreground">
+        <p className="text-sm font-medium">
+          {isBangla ? "পণ্যটি পাওয়া যায়নি" : "Product not found"}
+        </p>
+      </div>
+    );
+  }
 
   return <EditProductForm key={item?.id || id} id={id} item={item} />;
 }

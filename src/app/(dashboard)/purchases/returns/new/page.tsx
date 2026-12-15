@@ -45,13 +45,22 @@ import {
   ExternalLink,
 } from "lucide-react";
 import { useCurrency, useAppTranslation } from "@/hooks/useAppTranslation";
-import { useUser } from "@/stores/sessionStore";
+import { useUser, useSessionStore } from "@/stores/sessionStore";
+import { useBranchStore } from "@/stores/branchStore";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { useReturnPurchase } from "@/hooks/api/useReturns";
 import { useGetPurchases, useGetPurchaseById } from "@/hooks/api/usePurchases";
 import { useGetPaymentMethods } from "@/hooks/api/usePaymentMethod";
+import { useGetBranches } from "@/hooks/api/useBranches";
 import { useParty } from "@/hooks/api/useParties";
+import { InvoicePreviewDialog } from "@/components/invoice/InvoiceActions";
+import { InvoiceData } from "@/types/invoice";
+import {
+  buildInvoiceData,
+  extractUnitLabel,
+  resolveRealBusinessInfo,
+} from "@/utils/buildInvoiceData";
 
 interface PaymentRow {
   id: string;
@@ -108,6 +117,7 @@ interface ReturnItemRow {
   taxPercent?: number;
   unit: string;
   returnType:
+    | ""
     | "refund"
     | "replacement"
     | "exchange"
@@ -139,6 +149,20 @@ function NewPurchaseReturnContent() {
   const { mutate: returnPurchase, isPending: isSubmitting } =
     useReturnPurchase();
   const user = useUser();
+  const sessionBusiness = useSessionStore((state) => state.business);
+  const currentBranch = useBranchStore((state) => state.currentBranch);
+  const { data: branchesData } = useGetBranches();
+  const activeBranch = useMemo(() => {
+    const list = Array.isArray(branchesData) ? branchesData : [];
+    return (
+      list.find((b: any) => b.id === (currentBranch?.id || user?.branchId)) ||
+      list.find((b: any) => b.isMain) ||
+      list[0] ||
+      currentBranch
+    );
+  }, [branchesData, currentBranch, user?.branchId]);
+  const [createdInvoiceData, setCreatedInvoiceData] = useState<InvoiceData | null>(null);
+  const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(false);
 
   // Selected Purchase & Supplier state
   const [selectedSupplierId, setSelectedSupplierId] =
@@ -195,7 +219,7 @@ function NewPurchaseReturnContent() {
       sku: item?.sku || item?.item?.sku || "—",
       batchNo: item?.batchNo || item?.batchNumber || item?.batch?.batchNo || "",
       batchId: item?.batchId || item?.batchNo || item?.batch?.id || undefined,
-      quantity: item?.remainingQuantity ?? item?.quantity ?? 1,
+      quantity: 1,
       maxQuantity: item?.quantity ?? item?.remainingQuantity ?? 1,
       remainingQuantity: item?.remainingQuantity ?? item?.quantity ?? 1,
       unitCost: item?.unitCost ?? item?.rate ?? 0,
@@ -206,11 +230,9 @@ function NewPurchaseReturnContent() {
           : typeof item?.item?.unit === "object"
             ? item?.item?.unit?.symbol || item?.item?.unit?.name || "pcs"
             : item?.unit || item?.item?.unit || "pcs",
-      returnType: "refund",
-      reason: "damaged",
-      total:
-        (item?.remainingQuantity ?? item?.quantity ?? 1) *
-        (item?.unitCost ?? item?.rate ?? 0),
+      returnType: "",
+      reason: "",
+      total: item?.unitCost ?? item?.rate ?? 0,
       searchQuery: "",
       showSuggestions: false,
       imageUrl: item?.imageUrl || item?.item?.imageUrl || "",
@@ -426,12 +448,23 @@ function NewPurchaseReturnContent() {
     status: typeof returnStatus,
     andThen: "redirect" | "clear" | "print",
   ) => {
-    const itemsToReturn = purchasedItems.filter(
-      (i) =>
-        i.isSelected &&
-        (i.itemId !== "" || i.itemName !== "") &&
-        i.quantity > 0,
+    const checkedItems = purchasedItems.filter(
+      (i) => i.isSelected && (i.itemId !== "" || i.itemName !== ""),
     );
+    if (
+      checkedItems.some(
+        (i) => Number(i.quantity) <= 0 || Number(i.unitCost) < 0,
+      )
+    ) {
+      toast.error(
+        isBangla
+          ? "ফেরত পরিমাণ ০-এর বেশি এবং মূল্য ঋণাত্মক হতে পারবে না"
+          : "Return quantity must be greater than 0 and price cannot be negative",
+      );
+      return;
+    }
+
+    const itemsToReturn = checkedItems.filter((i) => i.quantity > 0);
 
     const supplierId =
       selectedSupplierId ||
@@ -455,6 +488,24 @@ function NewPurchaseReturnContent() {
       return;
     }
 
+    if (itemsToReturn.some((item) => !item?.returnType)) {
+      toast.error(
+        isBangla
+          ? "অনুগ্রহ করে প্রতিটি নির্বাচিত পণ্যের ফেরতের ধরন নির্বাচন করুন"
+          : "Please select a return type for all selected items",
+      );
+      return;
+    }
+
+    if (itemsToReturn.some((item) => !item?.reason)) {
+      toast.error(
+        isBangla
+          ? "অনুগ্রহ করে প্রতিটি নির্বাচিত পণ্যের ফেরতের কারণ নির্বাচন করুন"
+          : "Please select a return reason for all selected items",
+      );
+      return;
+    }
+
     const payload = {
       purchaseId: purchaseId || undefined,
       supplierId: supplierId,
@@ -465,8 +516,8 @@ function NewPurchaseReturnContent() {
         itemName: item?.itemName,
         batchId: item?.batchId || item?.batchNo || undefined,
         quantity: Number(item?.quantity) || 0,
-        returnType: item?.returnType || "refund",
-        reason: item?.reason || "damaged",
+        returnType: item?.returnType,
+        reason: item?.reason,
       })),
       refundMethod:
         (splitMode
@@ -480,22 +531,63 @@ function NewPurchaseReturnContent() {
     };
 
     returnPurchase(payload, {
-      onSuccess: () => {
+      onSuccess: (res: any) => {
         toast.success(
           isBangla
             ? "ক্রয় ফেরত সফলভাবে সম্পন্ন হয়েছে"
             : "Purchase return saved successfully",
         );
-        if (andThen === "clear") {
-          setPurchasedItems([]);
-          setNotes("");
-          setReferenceNo("");
-        } else if (andThen === "print") {
-          window.print();
-          router.push("/purchases/returns");
-        } else {
-          router.push("/purchases/returns");
-        }
+
+        const created = res?.data || res;
+        const retNo =
+          created?.returnNo ||
+          created?.returnNumber ||
+          returnNo ||
+          (created?.id
+            ? `PRET-${String(created.id).slice(-6)}`
+            : `PRET-${Date.now().toString().slice(-6)}`);
+
+        const supplierObj = singleSupplierData?.data || purchase?.supplier;
+        const paid = Number(created?.refundAmount ?? totalPaid ?? grandTotal);
+        const dueAmt = Math.max(0, grandTotal - paid);
+
+        const invData = buildInvoiceData({
+          documentType: "purchase_return",
+          invoiceNumber: retNo,
+          date: format(returnDate, "dd MMM yyyy"),
+          party: {
+            name:
+              supplierObj?.name ||
+              purchase?.supplierName ||
+              (isBangla ? "সাধারণ সরবরাহকারী" : "General Supplier"),
+            phone: supplierObj?.phone || purchase?.supplierPhone,
+            address: supplierObj?.address,
+          },
+          items: itemsToReturn.map((item, idx) => ({
+            id: item.itemId || item.id || idx,
+            name: item.itemName,
+            qty: Number(item.quantity) || 0,
+            price: Number(item.unitCost) || 0,
+            unit: extractUnitLabel(item.unit),
+          })),
+          subtotal,
+          tax: taxAmount || 0,
+          additionalCharges: (shippingAdjustment || 0) + (additionalCharges || 0),
+          paidAmount: paid,
+          dueAmount: dueAmt,
+          notes: notes || undefined,
+          business: resolveRealBusinessInfo({
+            sessionBusiness,
+            sessionUser: user,
+            branch: activeBranch,
+            txBusiness: created?.business || purchase?.business,
+            txBranch: created?.branch || purchase?.branch,
+            isBangla,
+          }),
+        });
+
+        setCreatedInvoiceData(invData);
+        setIsInvoiceModalOpen(true);
       },
       onError: (err: any) => {
         toast.error(
@@ -1441,7 +1533,11 @@ function NewPurchaseReturnContent() {
                               }
                             >
                               <SelectTrigger className="h-8 text-[11px] bg-background w-28 border-input">
-                                <SelectValue />
+                                <SelectValue
+                                  placeholder={
+                                    isBangla ? "ধরন নির্বাচন" : "Select Type"
+                                  }
+                                />
                               </SelectTrigger>
                               <SelectContent>
                                 {returnTypes.map((t) => (
@@ -1644,7 +1740,11 @@ function NewPurchaseReturnContent() {
                           }
                         >
                           <SelectTrigger className="h-8 text-[10px] bg-background border-input w-full">
-                            <SelectValue />
+                            <SelectValue
+                              placeholder={
+                                isBangla ? "ধরন নির্বাচন" : "Select Type"
+                              }
+                            />
                           </SelectTrigger>
                           <SelectContent>
                             {returnTypes.map((t) => (
@@ -1813,7 +1913,9 @@ function NewPurchaseReturnContent() {
                       type="number"
                       value={additionalCharges || ""}
                       onChange={(e) =>
-                        setAdditionalCharges(parseFloat(e.target.value) || 0)
+                        setAdditionalCharges(
+                          Math.max(0, parseFloat(e.target.value) || 0),
+                        )
                       }
                       placeholder="0"
                       className="h-8 text-right pl-6 bg-background text-xs text-foreground font-semibold border-input"
@@ -1926,7 +2028,9 @@ function NewPurchaseReturnContent() {
                       type="number"
                       value={additionalCharges || ""}
                       onChange={(e) =>
-                        setAdditionalCharges(parseFloat(e.target.value) || 0)
+                        setAdditionalCharges(
+                          Math.max(0, parseFloat(e.target.value) || 0),
+                        )
                       }
                       placeholder="0"
                       className="h-8 text-right pl-6 bg-background text-xs text-foreground font-semibold border-input"
@@ -2099,6 +2203,25 @@ function NewPurchaseReturnContent() {
             </Button>
           </div>
         </div>
+      )}
+      {/* Invoice Preview Modal shown after creating a purchase return */}
+      {createdInvoiceData && (
+        <InvoicePreviewDialog
+          open={isInvoiceModalOpen}
+          onOpenChange={(open) => {
+            setIsInvoiceModalOpen(open);
+            if (!open) {
+              router.push("/purchases/returns");
+            }
+          }}
+          data={createdInvoiceData}
+          isBangla={isBangla}
+          onDone={() => {
+            setIsInvoiceModalOpen(false);
+            router.push("/purchases/returns");
+          }}
+          doneText={isBangla ? "ক্রয় ফেরত তালিকায় যান" : "Go to Purchase Returns"}
+        />
       )}
     </div>
   );

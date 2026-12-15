@@ -650,9 +650,65 @@ export default function ExpensePageContent() {
               : "Track, manage and analyze your business expenses"
           }
           showBack
-          actions={
+          /* actions={
             <div className="hidden md:flex items-center flex-wrap gap-2.5">
-              {/* Export Report Button */}
+              // Date Range Picker Dropdown
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="h-9 px-3.5 rounded-xl border border-border/80 bg-card/60 hover:bg-card text-xs font-medium text-muted-foreground hover:text-foreground flex items-center gap-2 transition-colors cursor-pointer shadow-2xs">
+                    <Calendar className="h-3.5 w-3.5 text-muted-foreground" />
+                    <span>
+                      {isBangla
+                        ? dateRange === "Jul 23, 2026 - Aug 22, 2026"
+                          ? "২৩ জুলাই, ২০২৬ - ২২ আগস্ট, ২০২৬"
+                          : dateRange
+                        : dateRange}
+                    </span>
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  className="w-56 bg-card border-border"
+                >
+                  <DropdownMenuItem
+                    onClick={() => setDateRange("Today: Aug 22, 2026")}
+                  >
+                    {isBangla ? "আজ (২২ আগস্ট, ২০২৬)" : "Today: Aug 22, 2026"}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() =>
+                      setDateRange("This Week: Aug 16 - Aug 22, 2026")
+                    }
+                  >
+                    {isBangla
+                      ? "এই সপ্তাহ (১৬ - ২২ আগস্ট)"
+                      : "This Week: Aug 16 - Aug 22, 2026"}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => setDateRange("Jul 23, 2026 - Aug 22, 2026")}
+                  >
+                    {isBangla
+                      ? "গত ৩০ দিন (২৩ জুলাই - ২২ আগস্ট)"
+                      : "Last 30 Days (Jul 23 - Aug 22)"}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() =>
+                      setDateRange("This Month: Aug 1 - Aug 31, 2026")
+                    }
+                  >
+                    {isBangla
+                      ? "এই মাস (আগস্ট ২০২৬)"
+                      : "This Month (August 2026)"}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => setDateRange("This Year (2026)")}
+                  >
+                    {isBangla ? "এই বছর (২০২৬)" : "This Year (2026)"}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              // Export Report Button
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button className="h-9 px-3.5 rounded-xl border border-border/80 bg-card/60 hover:bg-card text-xs font-medium text-muted-foreground hover:text-foreground flex items-center gap-2 transition-colors cursor-pointer shadow-2xs">
@@ -701,7 +757,7 @@ export default function ExpensePageContent() {
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
-          }
+          } */
         />
 
         {/* =========================================================================

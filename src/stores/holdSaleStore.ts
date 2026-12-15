@@ -22,7 +22,10 @@ export interface HeldSalePayload {
   customerPhone?: string;
   customerName: string;
   discount: number;
+  discountType?: "fixed" | "percent";
+  discountValue?: string;
   tax: number;
+  vatConfig?: { type: "flat" | "percent"; value: number };
   additionalCharges: number;
   notes?: string;
   items: HeldSaleItemPayload[];

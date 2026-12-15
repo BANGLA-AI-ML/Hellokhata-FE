@@ -6,7 +6,6 @@
 import { useState, useEffect, useMemo, Suspense, Fragment } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { format } from "date-fns";
-import Image from "next/image";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/common";
 import { Label } from "@/components/ui/label";
@@ -18,14 +17,12 @@ import {
 import {
   ArrowLeft,
   User,
-  Users,
   Loader2,
   Sparkles,
   Gift,
   Phone,
   Calendar as CalendarIcon,
   Receipt,
-  RotateCcw,
   Printer,
   Download,
   Eye,
@@ -34,12 +31,11 @@ import {
   Smartphone,
   Package,
   Store,
-  MapPin,
   Undo2,
 } from "lucide-react";
-import { toast } from "sonner";
 import { useCurrency, useAppTranslation } from "@/hooks/useAppTranslation";
 import { useGetSaleById } from "@/hooks/api/useSales";
+import { useGetBranches } from "@/hooks/api/useBranches";
 import { useParty } from "@/hooks/api/useParties";
 import { useSessionStore } from "@/stores/sessionStore";
 import { useBranchStore } from "@/stores/branchStore";
@@ -49,6 +45,7 @@ import {
   InvoicePreviewDialog,
 } from "@/components/invoice/InvoiceActions";
 import { InvoiceData, InvoiceItem } from "@/types/invoice";
+import { resolveRealBusinessInfo } from "@/utils/buildInvoiceData";
 import { amountToWords } from "@/utils/numberToWords";
 import { cn } from "@/lib/utils";
 
@@ -110,6 +107,18 @@ function SaleDetailsContent() {
   const sessionBusiness = useSessionStore((state) => state.business);
   const sessionUser = useSessionStore((state) => state.user);
   const currentBranch = useBranchStore((state) => state.currentBranch);
+  const { data: branchesData } = useGetBranches();
+  const activeBranch = useMemo(() => {
+    const list = Array.isArray(branchesData) ? branchesData : [];
+    return (
+      list.find(
+        (b: any) => b.id === (currentBranch?.id || sessionUser?.branchId),
+      ) ||
+      list.find((b: any) => b.isMain) ||
+      list[0] ||
+      currentBranch
+    );
+  }, [branchesData, currentBranch, sessionUser?.branchId]);
 
   // Fetch real sale details from API
   const { data: apiSaleData, isLoading } = useGetSaleById(id);
@@ -162,7 +171,13 @@ function SaleDetailsContent() {
         itemName: item.itemName || item.item?.name || "Product",
         sku: item.sku || item.item?.sku || "",
         batchNo: item.batchNo || item.batch?.batchNumber || item.batchId || "—",
-        unit: item.unit || item.item?.unit || "pc",
+        unit:
+          item?.unit?.symbol ||
+          item?.unit?.name ||
+          (typeof item?.unit === "string" ? item.unit : "") ||
+          item?.item?.unit?.symbol ||
+          item?.item?.unit?.name ||
+          (typeof item?.item?.unit === "string" ? item.item.unit : ""),
         quantity: rawQty,
         unitPrice: rawPrice,
         discountFlat: rawDiscount,
@@ -250,22 +265,17 @@ function SaleDetailsContent() {
     };
   }, [due, paidAmount]);
 
-  // Constructed Invoice Data Object based on user's Invoice Settings
+  // Constructed Invoice Data Object based on real business & user's Invoice Settings
   const invoiceData: InvoiceData = useMemo(() => {
-    const business = {
-      name:
-        invoiceSettings?.businessName ||
-        sessionBusiness?.name ||
-        currentBranch?.name ||
-        "",
-      address: invoiceSettings?.businessAddress || currentBranch?.address || "",
-      phone:
-        invoiceSettings?.businessPhone ||
-        currentBranch?.phone ||
-        sessionUser?.phone ||
-        "",
-      logoUrl: invoiceSettings?.logoUrl ?? sessionBusiness?.logo ?? null,
-    };
+    const business = resolveRealBusinessInfo({
+      sessionBusiness,
+      sessionUser,
+      branch: activeBranch,
+      txBusiness: txData?.business,
+      txBranch: txData?.branch,
+      settings: invoiceSettings,
+      isBangla,
+    });
 
     const customer = {
       name: customerName,
@@ -278,7 +288,7 @@ function SaleDetailsContent() {
       name: item.itemName,
       qty: item.quantity,
       price: item.unitPrice,
-      unit: item.unit || "pc",
+      unit: item.unit || "",
     }));
 
     const statusStr: "PAID" | "DUE" | "PARTIAL" =
@@ -335,14 +345,15 @@ function SaleDetailsContent() {
     due,
     changeReturned,
     sessionBusiness,
-    currentBranch,
+    sessionUser,
+    activeBranch,
     invoiceSettings,
     isBangla,
   ]);
 
   // Reusable invoice actions hook from InvoiceActions
   const { invoiceRef, isDownloading, handleDownloadPdf, handlePrint } =
-    useInvoiceActions(invoiceData);
+    useInvoiceActions(invoiceData, isBangla);
 
   if (isLoading) {
     return (
@@ -591,7 +602,7 @@ function SaleDetailsContent() {
                     const unitPrice = rawItem.unitPrice || 0;
                     const total = rawItem.total || 0;
                     const sku = rawItem.sku || "";
-                    const unit = rawItem.unit || "pc";
+                    const unit = rawItem.unit || "";
                     const batchNo = rawItem.batchNo || "—";
 
                     return (
@@ -706,7 +717,7 @@ function SaleDetailsContent() {
                 const unitPrice = rawItem.unitPrice || 0;
                 const total = rawItem.total || 0;
                 const sku = rawItem.sku || "";
-                const unit = rawItem.unit || "pc";
+                const unit = rawItem.unit || "";
                 const batchNo = rawItem.batchNo || "";
                 const itemImg = rawItem.imageUrl;
 
