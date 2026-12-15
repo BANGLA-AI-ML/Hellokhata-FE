@@ -186,7 +186,14 @@ export const useSessionStore = create<SessionState>()(
       sessionEpoch: 0,
 
       setSessionFromAuthResponse: (response: AuthResponse) => {
-        const currentPlan = get().plan ?? 'free';
+        const prevBusinessId = get().business?.id;
+        const prevUserId = get().user?.id;
+        const isSameIdentity =
+          Boolean(prevBusinessId) &&
+          Boolean(prevUserId) &&
+          prevBusinessId === response.business.id &&
+          prevUserId === response.user.id;
+        const nextPlan: PlanType = isSameIdentity ? (get().plan ?? 'free') : 'free';
 
         set({
           token: response.accessToken,
@@ -205,8 +212,8 @@ export const useSessionStore = create<SessionState>()(
             currency: response.business.currency,
             type: response.business.type,
           },
-          plan: currentPlan,
-          features: getDefaultFeatures(currentPlan),
+          plan: nextPlan,
+          features: getDefaultFeatures(nextPlan),
           isAuthenticated: true,
           isLoading: false,
           sessionEpoch: (get().sessionEpoch ?? 0) + 1,

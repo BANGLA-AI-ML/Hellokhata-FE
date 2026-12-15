@@ -94,20 +94,40 @@ async function apiRequest<T>(
   }
 
   try {
-    const response = await fetch(url, {
+    let response = await fetch(url, {
       ...fetchOptions,
       headers,
+      credentials: 'include',
     });
+
+    if (response.status === 401) {
+      const { performWebCookieRefresh, runSharedWebSessionRefresh } = await import(
+        './authRefreshCoordinator'
+      );
+      const before = useSessionStore.getState();
+      const key = `${before.user?.id ?? 'anon'}:${before.business?.id ?? 'none'}:${before.sessionEpoch ?? 0}`;
+      const refreshed = await runSharedWebSessionRefresh(key, () =>
+        performWebCookieRefresh(fetch),
+      );
+      if (refreshed.ok) {
+        if (refreshed.accessToken) {
+          useSessionStore.setState({ token: refreshed.accessToken });
+          (headers as Record<string, string>)['Authorization'] = `Bearer ${refreshed.accessToken}`;
+        }
+        response = await fetch(url, {
+          ...fetchOptions,
+          headers,
+          credentials: 'include',
+        });
+      } else if (refreshed.status === 401 || refreshed.status === 403) {
+        useSessionStore.getState().logout();
+        window.location.reload();
+      }
+    }
 
     const data: ApiResponse<T> = await response.json();
 
     if (!response.ok || !data.success) {
-      // Handle 401 - Unauthorized
-      if (response.status === 401) {
-        useSessionStore.getState().logout();
-        window.location.reload();
-      }
-
       throw new ApiClientError(
         data.error || {
           code: 'UNKNOWN_ERROR',

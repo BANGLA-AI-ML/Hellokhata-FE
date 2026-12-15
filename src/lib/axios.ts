@@ -271,11 +271,23 @@ client.interceptors.response.use(
           typeof window !== "undefined" &&
           isSameWebAuthIdentity(capturedIdentity, readWebAuthIdentity())
         ) {
-          toast.error("Session expired. Please login again.");
+          const refreshStatus =
+            (refreshError as { response?: { status?: number }; status?: number })
+              ?.response?.status ??
+            (refreshError as { status?: number })?.status;
+          const isConfirmedAuthFailure =
+            refreshStatus === 401 || refreshStatus === 403;
 
-          const pathname = window.location.pathname;
-          if (pathname !== "/login" && pathname !== "/verify-forget-otp") {
-            window.location.href = "/login";
+          if (isConfirmedAuthFailure) {
+            useSessionStore.getState().logout();
+            toast.error("Session expired. Please login again.");
+
+            const pathname = window.location.pathname;
+            if (pathname !== "/login" && pathname !== "/verify-forget-otp") {
+              window.location.href = "/login";
+            }
+          } else {
+            toast.error("Temporary connection issue. Please try again.");
           }
         }
         return Promise.reject(refreshError);
