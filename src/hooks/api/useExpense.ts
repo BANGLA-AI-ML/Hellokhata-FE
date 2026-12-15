@@ -3,6 +3,7 @@ import {
   createExpenseCategories,
   deleteExpense,
   deleteExpenseCategory,
+  getExpenseBreakDown,
   getExpenseById,
   getExpenseCategories,
   getExpenses,
@@ -123,5 +124,14 @@ export const useDeletExpense = () =>{
     queryClient.invalidateQueries({ queryKey: ['expense']});
     queryClient.invalidateQueries({ queryKey: ['expenseSummary']});
     }
+  })
+};
+
+
+export const useGetExpenseBreakDown = () =>{
+  return useQuery({
+    queryKey: ['expenseBreakDown'],
+    queryFn: getExpenseBreakDown,
+    select: (data) => data.data
   })
 }

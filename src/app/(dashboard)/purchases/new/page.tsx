@@ -72,7 +72,7 @@ import { useCreatePurchases } from "@/hooks/api/usePurchases";
 import { useGetPaymentMethods } from "@/hooks/api/usePaymentMethod";
 import { useGetWarehouses } from "@/hooks/api/useWarehouse";
 import { getBatches } from "@/services/batches.services";
-import { useUser } from "@/stores/sessionStore";
+import { useUser, useSessionStore } from "@/stores/sessionStore";
 import Image from "next/image";
 import {
   Tooltip,
@@ -80,6 +80,13 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { useGetBranches } from "@/hooks/api/useBranches";
+import { InvoicePreviewDialog } from "@/components/invoice/InvoiceActions";
+import { InvoiceData } from "@/types/invoice";
+import {
+  buildInvoiceData,
+  extractUnitLabel,
+  resolveRealBusinessInfo,
+} from "@/utils/buildInvoiceData";
 
 interface PaymentRow {
   id: string;
@@ -203,18 +210,32 @@ function NewPurchaseContent() {
   }, [suppliers]);
 
   const { data: paymentMethods = [] } = useGetPaymentMethods();
-  const accounts = useMemo(() => {
-    return paymentMethods.map((pm: any) => ({
-      id: pm.id,
-      name: pm.name || pm.bankName || pm.provider || '',
-      balance: pm.currentBalance || pm.openingBalance || 0,
-      type: pm.type
-    }));
+  const activePaymentMethods = useMemo(() => {
+    const list = Array.isArray(paymentMethods) ? paymentMethods : [];
+    return list.filter((pm: any) => {
+      if (pm?.isActive === false) return false;
+      if (pm?.status && String(pm.status).toLowerCase() !== "active") {
+        return false;
+      }
+      return true;
+    });
   }, [paymentMethods]);
+
+  const accounts = useMemo(() => {
+    return activePaymentMethods.map((pm: any) => ({
+      id: pm.id,
+      name: pm.name || pm.bankName || pm.provider || "",
+      balance: pm.currentBalance || pm.openingBalance || 0,
+      type: pm.type === "wallet" ? "mobile_banking" : pm.type,
+    }));
+  }, [activePaymentMethods]);
 
   // Form State
   const [selectedSupplierId, setSelectedSupplierId] = useState<string>(supplierIdParam);
   const [selectedSupplierName,setSelectedSupplierName] = useState<string>('')
+  const sessionBusiness = useSessionStore((state) => state.business);
+  const [createdInvoiceData, setCreatedInvoiceData] = useState<InvoiceData | null>(null);
+  const [isInvoiceModalOpen, setIsInvoiceModalOpen] = useState(false);
 
   const [selectedBranchId, setSelectedBranchId] = useState<string>("");
   const { data: warehousesList = [] } = useGetWarehouses();
@@ -413,22 +434,22 @@ function NewPurchaseContent() {
           let total = item.total;
 
           if (field === "quantity") {
-            qty = parseFloat(value) || 0;
+            qty = Math.max(0, parseFloat(value) || 0);
             const baseTotal = qty * cost;
             taxAmt = Math.max(0, baseTotal) * (taxPct / 100);
             total = parseFloat((baseTotal + taxAmt).toFixed(2));
           } else if (field === "unitCost") {
-            cost = parseFloat(value) || 0;
+            cost = Math.max(0, parseFloat(value) || 0);
             const baseTotal = qty * cost;
             taxAmt = Math.max(0, baseTotal) * (taxPct / 100);
             total = parseFloat((baseTotal + taxAmt).toFixed(2));
           } else if (field === "taxPercent") {
-            taxPct = parseFloat(value) || 0;
+            taxPct = Math.max(0, parseFloat(value) || 0);
             const baseTotal = qty * cost;
             taxAmt = Math.max(0, baseTotal) * (taxPct / 100);
             total = parseFloat((baseTotal + taxAmt).toFixed(2));
           } else if (field === "total") {
-            const newTotal = parseFloat(value) || 0;
+            const newTotal = Math.max(0, parseFloat(value) || 0);
             total = newTotal;
             const baseTotal = taxPct > 0 ? newTotal / (1 + taxPct / 100) : newTotal;
             taxAmt = newTotal - baseTotal;
@@ -759,18 +780,78 @@ function NewPurchaseContent() {
         referenceNumber: p.reference || undefined,
         txnId: p.transactionId || undefined,
       })),
-      accountId: payments.length > 0 ? (payments[0].accountId || undefined) : undefined,
+      accountId:
+        payments.length > 0
+          ? payments[0].accountId ||
+            (payments[0].method !== "cash"
+              ? accounts.find((a: any) => a.type === payments[0].method)?.id
+              : undefined) ||
+            undefined
+          : undefined,
       notes: notes || undefined,
     };
 
     mutate(payload, {
-      onSuccess: (data) => {
+      onSuccess: (res: any) => {
         toast.success(
           isBangla
             ? "ক্রয় সফলভাবে সংরক্ষণ করা হয়েছে"
             : "Purchase saved successfully",
         );
-        router.push("/purchases");
+
+        const created = res?.data || res;
+        const invNo =
+          created?.grnNo ||
+          created?.invoiceNo ||
+          referenceNo ||
+          (created?.id
+            ? `PUR-${String(created.id).slice(-6)}`
+            : `PUR-${Date.now().toString().slice(-6)}`);
+
+        const matchedSupplier = supplierList.find(
+          (s: any) => String(s.id) === String(selectedSupplierId),
+        );
+        const finalPaid = Number(created?.paidAmount ?? totalPaid ?? 0);
+        const finalDue = Number(
+          created?.dueAmount ?? Math.max(0, grandTotal - finalPaid),
+        );
+
+        const invData = buildInvoiceData({
+          documentType: "purchase",
+          invoiceNumber: invNo,
+          date: format(invoiceDate, "dd MMM yyyy"),
+          party: {
+            name:
+              matchedSupplier?.name ||
+              selectedSupplierName ||
+              (isBangla ? "সাধারণ সরবরাহকারী" : "General Supplier"),
+            phone: matchedSupplier?.phone,
+            address: matchedSupplier?.address,
+          },
+          items: validItems.map((item, idx) => ({
+            id: item.itemId || idx,
+            name: item.itemName,
+            qty: item.quantity,
+            price: item.unitCost,
+            unit: extractUnitLabel(item.unit),
+          })),
+          subtotal,
+          tax: itemTax || 0,
+          paidAmount: finalPaid,
+          dueAmount: finalDue,
+          notes: notes || undefined,
+          business: resolveRealBusinessInfo({
+            sessionBusiness,
+            sessionUser: user,
+            branch: activeBranch,
+            txBusiness: created?.business,
+            txBranch: created?.branch,
+            isBangla,
+          }),
+        });
+
+        setCreatedInvoiceData(invData);
+        setIsInvoiceModalOpen(true);
       },
       onError: (err: any) => {
         toast.error(
@@ -1866,14 +1947,15 @@ function NewPurchaseContent() {
                 {isBangla ? "পেমেন্ট তথ্য" : "Payment Information"}
               </span> */}
               
-              <div className="flex items-center gap-2 group">
-                <Label htmlFor="split-mode" className="text-muted-foreground text-xs cursor-pointer">
+              <div className="flex items-center gap-1.5 px-2 py-1 rounded-lg border border-border bg-muted/60 dark:bg-muted/30">
+                <Label htmlFor="split-mode" className="text-xs font-semibold text-foreground cursor-pointer select-none">
                   {isBangla ? "একাধিক পদ্ধতি ব্যবহার করুন" : "Split across multiple methods"}
                 </Label>
                 <Switch
                   id="split-mode"
                   checked={splitMode}
                   onCheckedChange={toggleSplitMode}
+                  className="cursor-pointer data-[state=unchecked]:bg-slate-300 dark:data-[state=unchecked]:bg-slate-700 data-[state=checked]:bg-primary border border-slate-400/50 dark:border-slate-600"
                 />
               </div>
             </div>
@@ -1904,10 +1986,28 @@ function NewPurchaseContent() {
                             type="button"
                             onClick={() => {
                               setPaymentWarning(null);
+                              const firstMatch = accounts.find(
+                                (a: any) => a.type === m.id,
+                              );
                               if (splitMode) {
                                 setActiveSplitMethod(m.id);
+                                const splitRow = payments.find(
+                                  (pay) => pay.method === m.id,
+                                );
+                                if (splitRow && !splitRow.accountId && firstMatch) {
+                                  handlePaymentFieldChange(
+                                    splitRow.id,
+                                    "accountId",
+                                    firstMatch.id,
+                                  );
+                                }
                               } else {
                                 handlePaymentFieldChange(p.id, "method", m.id);
+                                handlePaymentFieldChange(
+                                  p.id,
+                                  "accountId",
+                                  firstMatch?.id || "",
+                                );
                               }
                             }}
                             className={cn(
@@ -1969,6 +2069,11 @@ function NewPurchaseContent() {
                             max={maxAllowedForActive}
                             step="any"
                             value={p.amount || ""}
+                            onKeyDown={(e) => {
+                              if (e.key === "-" || e.key === "e" || e.key === "E") {
+                                e.preventDefault();
+                              }
+                            }}
                             onChange={(e) => handlePaymentFieldChange(p.id, "amount", parseFloat(e.target.value) || 0)}
                             className="bg-transparent text-foreground text-sm font-mono outline-none w-full"
                             placeholder={isBangla ? "পরিমাণ" : "Amount"}
@@ -1978,86 +2083,150 @@ function NewPurchaseContent() {
                     )}
 
                     {/* Fields for Bank */}
-                    {p.method === "bank" && (
-                      <div className="grid grid-cols-2 gap-3 mb-3">
-                        <div className="flex items-center bg-background/50 rounded-xl border border-border/60 px-3.5 py-2 focus-within:border-primary">
-                          <span className="text-muted-foreground text-sm mr-1.5">{"\u09F3"}</span>
-                          <input
-                            type="number"
-                            min={0}
-                            max={maxAllowedForActive}
-                            step="any"
-                            value={p.amount || ""}
-                            onChange={(e) => handlePaymentFieldChange(p.id, "amount", parseFloat(e.target.value) || 0)}
-                            className="bg-transparent text-foreground text-sm font-mono outline-none w-full"
-                            placeholder={isBangla ? "পরিমাণ" : "Amount"}
-                          />
+                    {p.method === "bank" && (() => {
+                      const bankAccounts = accounts.filter((a: any) => a.type === "bank");
+                      if (bankAccounts.length === 0) {
+                        return (
+                          <div className="w-full rounded-xl border border-dashed border-border bg-muted/40 p-3 mb-3 flex flex-col items-center justify-center text-center gap-2">
+                            <p className="text-xs text-muted-foreground">
+                              {isBangla
+                                ? "কোনো ব্যাংক অ্যাকাউন্ট পাওয়া যায়নি"
+                                : "No bank account found"}
+                            </p>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => router.push("/finance/banks")}
+                              className="h-8 px-3 rounded-lg border-primary/50 bg-primary/5 hover:bg-primary/10 text-primary text-xs font-semibold cursor-pointer gap-1.5"
+                            >
+                              <Plus className="h-3.5 w-3.5" />
+                              <span>{isBangla ? "ব্যাংক যোগ করুন" : "Add Bank"}</span>
+                            </Button>
+                          </div>
+                        );
+                      }
+                      const selectedBankId = bankAccounts.some((a: any) => a.id === p.accountId)
+                        ? p.accountId
+                        : bankAccounts[0]?.id || "";
+                      return (
+                        <div className="grid grid-cols-2 gap-3 mb-3">
+                          <div className="flex items-center bg-background/50 rounded-xl border border-border/60 px-3.5 py-2 focus-within:border-primary">
+                            <span className="text-muted-foreground text-sm mr-1.5">{"\u09F3"}</span>
+                            <input
+                              type="number"
+                              min={0}
+                              max={maxAllowedForActive}
+                              step="any"
+                              value={p.amount || ""}
+                              onKeyDown={(e) => {
+                                if (e.key === "-" || e.key === "e" || e.key === "E") {
+                                  e.preventDefault();
+                                }
+                              }}
+                              onChange={(e) => handlePaymentFieldChange(p.id, "amount", parseFloat(e.target.value) || 0)}
+                              className="bg-transparent text-foreground text-sm font-mono outline-none w-full"
+                              placeholder={isBangla ? "পরিমাণ" : "Amount"}
+                            />
+                          </div>
+                          <Select
+                            value={selectedBankId}
+                            onValueChange={(val) => handlePaymentFieldChange(p.id, "accountId", val)}
+                          >
+                            <SelectTrigger className="h-10 text-xs bg-background/50 border-input w-full rounded-xl">
+                              <SelectValue placeholder={isBangla ? "অ্যাকাউন্ট নির্বাচন করুন" : "Select Account"} />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {bankAccounts.map((acc: any) => (
+                                <SelectItem key={acc.id} value={acc.id}>
+                                  {acc.name}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
                         </div>
-                        <Select
-                          value={p.accountId}
-                          onValueChange={(val) => handlePaymentFieldChange(p.id, "accountId", val)}
-                        >
-                          <SelectTrigger className="h-10 text-xs bg-background/50 border-input w-full rounded-xl">
-                            <SelectValue placeholder={isBangla ? "অ্যাকাউন্ট নির্বাচন করুন" : "Select Account"} />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {accounts.filter((a: any) => a.type === 'bank').map((acc: any) => (
-                              <SelectItem key={acc.id} value={acc.id}>
-                                {acc.name}  
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    )}
+                      );
+                    })()}
 
                     {/* Fields for Mobile Banking */}
-                    {p.method === "mobile_banking" && (
-                      <div className="grid grid-cols-2 gap-3 mb-3">
-                        <Select
-                          value={p.accountId}
-                          onValueChange={(val) => handlePaymentFieldChange(p.id, "accountId", val)}
-                        >
-                          <SelectTrigger className="h-10 text-xs bg-background/50 border-input w-full rounded-xl">
-                            <SelectValue placeholder={isBangla ? "অ্যাকাউন্ট নির্বাচন করুন" : "Select Account"} />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {accounts.filter((a: any) => a.type === 'mobile_banking').map((acc: any) => (
-                              <SelectItem key={acc.id} value={acc.id}>
-                                {acc.name} (Tk.{acc.balance})
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                        <div className="flex items-center bg-background/50 rounded-xl border border-border/60 px-3.5 py-2 focus-within:border-primary h-10">
-                          <span className="text-muted-foreground text-sm mr-1.5">{"\u09F3"}</span>
+                    {p.method === "mobile_banking" && (() => {
+                      const mobileAccounts = accounts.filter((a: any) => a.type === "mobile_banking");
+                      if (mobileAccounts.length === 0) {
+                        return (
+                          <div className="w-full rounded-xl border border-dashed border-border bg-muted/40 p-3 mb-3 flex flex-col items-center justify-center text-center gap-2">
+                            <p className="text-xs text-muted-foreground">
+                              {isBangla
+                                ? "কোনো মোবাইল ব্যাংকিং অ্যাকাউন্ট পাওয়া যায়নি"
+                                : "No mobile banking account found"}
+                            </p>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              onClick={() => router.push("/finance/banks")}
+                              className="h-8 px-3 rounded-lg border-primary/50 bg-primary/5 hover:bg-primary/10 text-primary text-xs font-semibold cursor-pointer gap-1.5"
+                            >
+                              <Plus className="h-3.5 w-3.5" />
+                              <span>{isBangla ? "মোবাইল ব্যাংকিং যোগ করুন" : "Add Mobile Banking"}</span>
+                            </Button>
+                          </div>
+                        );
+                      }
+                      const selectedMobileId = mobileAccounts.some((a: any) => a.id === p.accountId)
+                        ? p.accountId
+                        : mobileAccounts[0]?.id || "";
+                      return (
+                        <div className="grid grid-cols-2 gap-3 mb-3">
+                          <Select
+                            value={selectedMobileId}
+                            onValueChange={(val) => handlePaymentFieldChange(p.id, "accountId", val)}
+                          >
+                            <SelectTrigger className="h-10 text-xs bg-background/50 border-input w-full rounded-xl">
+                              <SelectValue placeholder={isBangla ? "অ্যাকাউন্ট নির্বাচন করুন" : "Select Account"} />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {mobileAccounts.map((acc: any) => (
+                                <SelectItem key={acc.id} value={acc.id}>
+                                  {acc.name} (Tk.{acc.balance})
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                          <div className="flex items-center bg-background/50 rounded-xl border border-border/60 px-3.5 py-2 focus-within:border-primary h-10">
+                            <span className="text-muted-foreground text-sm mr-1.5">{"\u09F3"}</span>
+                            <input
+                              type="number"
+                              min={0}
+                              max={maxAllowedForActive}
+                              step="any"
+                              value={p.amount || ""}
+                              onKeyDown={(e) => {
+                                if (e.key === "-" || e.key === "e" || e.key === "E") {
+                                  e.preventDefault();
+                                }
+                              }}
+                              onChange={(e) => handlePaymentFieldChange(p.id, "amount", parseFloat(e.target.value) || 0)}
+                              className="bg-transparent text-foreground text-sm font-mono outline-none w-full"
+                              placeholder={isBangla ? "পরিমাণ" : "Amount"}
+                            />
+                          </div>
                           <input
-                            type="number"
-                            min={0}
-                            max={maxAllowedForActive}
-                            step="any"
-                            value={p.amount || ""}
-                            onChange={(e) => handlePaymentFieldChange(p.id, "amount", parseFloat(e.target.value) || 0)}
-                            className="bg-transparent text-foreground text-sm font-mono outline-none w-full"
-                            placeholder={isBangla ? "পরিমাণ" : "Amount"}
+                            type="text"
+                            value={p.transactionId}
+                            onChange={(e) => handlePaymentFieldChange(p.id, "transactionId", e.target.value)}
+                            placeholder={isBangla ? "লেনদেন আইডি" : "TXN ID (optional)"}
+                            className="w-full h-10 bg-background/50 rounded-xl border border-border/60 px-3.5 py-2.5 text-foreground text-xs outline-none placeholder:text-muted-foreground focus:border-primary"
+                          />
+                          <input
+                            type="text"
+                            value={p.reference}
+                            onChange={(e) => handlePaymentFieldChange(p.id, "reference", e.target.value)}
+                            placeholder={isBangla ? "রেফারেন্স" : "Ref no (optional)"}
+                            className="w-full h-10 bg-background/50 rounded-xl border border-border/60 px-3.5 py-2.5 text-foreground text-xs outline-none placeholder:text-muted-foreground focus:border-primary"
                           />
                         </div>
-                        <input
-                          type="text"
-                          value={p.transactionId}
-                          onChange={(e) => handlePaymentFieldChange(p.id, "transactionId", e.target.value)}
-                          placeholder={isBangla ? "লেনদেন আইডি" : "TXN ID (optional)"}
-                          className="w-full h-10 bg-background/50 rounded-xl border border-border/60 px-3.5 py-2.5 text-foreground text-xs outline-none placeholder:text-muted-foreground focus:border-primary"
-                        />
-                        <input
-                          type="text"
-                          value={p.reference}
-                          onChange={(e) => handlePaymentFieldChange(p.id, "reference", e.target.value)}
-                          placeholder={isBangla ? "রেফারেন্স" : "Ref no (optional)"}
-                          className="w-full h-10 bg-background/50 rounded-xl border border-border/60 px-3.5 py-2.5 text-foreground text-xs outline-none placeholder:text-muted-foreground focus:border-primary"
-                        />
-                      </div>
-                    )}
+                      );
+                    })()}
 
                     {/* Warning below payment method */}
                     {currentWarning && (
@@ -2609,7 +2778,11 @@ function NewPurchaseContent() {
                     <button
                       key={m.id}
                       type="button"
-                      onClick={() => handlePaymentFieldChange(payments[0].id, "method", m.id)}
+                      onClick={() => {
+                        const firstMatch = accounts.find((a: any) => a.type === m.id);
+                        handlePaymentFieldChange(payments[0].id, "method", m.id);
+                        handlePaymentFieldChange(payments[0].id, "accountId", firstMatch?.id || "");
+                      }}
                       className={cn(
                         "flex flex-col items-center justify-center p-2.5 rounded-xl border text-xs font-semibold gap-1.5 transition-all cursor-pointer",
                         active
@@ -2640,6 +2813,11 @@ function NewPurchaseContent() {
                   <Input
                     type="number"
                     value={payments[0]?.amount === 0 ? "" : payments[0]?.amount}
+                    onKeyDown={(e) => {
+                      if (e.key === "-" || e.key === "e" || e.key === "E") {
+                        e.preventDefault();
+                      }
+                    }}
                     onChange={(e) => handlePaymentFieldChange(payments[0].id, "amount", e.target.value)}
                     placeholder="0.00"
                     className="pl-8 h-10 text-sm font-bold bg-background/60"
@@ -2649,46 +2827,89 @@ function NewPurchaseContent() {
                 </div>
               </div>
 
-              {/* Account Selection if not cash */}
-              {payments[0]?.method !== "cash" && (
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-foreground">
-                    {isBangla ? "অ্যাকাউন্ট নির্বাচন করুন *" : "Select Account *"}
-                  </Label>
-                  <Select
-                    value={payments[0]?.accountId}
-                    onValueChange={(val) => handlePaymentFieldChange(payments[0].id, "accountId", val)}
-                  >
-                    <SelectTrigger className="h-10 text-xs bg-background/60">
-                      <SelectValue placeholder={isBangla ? "অ্যাকাউন্ট নির্বাচন করুন" : "Choose account"} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {accounts
-                        .filter((a: any) => a.type === payments[0]?.method)
-                        .map((acc: any) => (
-                          <SelectItem key={acc.id} value={acc.id}>
-                            {acc.name} ({formatCurrency(acc.balance)})
-                          </SelectItem>
-                        ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              )}
+              {/* Account Selection & Reference / Txn ID if not cash */}
+              {payments[0]?.method !== "cash" && (() => {
+                const matchingAccounts = accounts.filter(
+                  (a: any) => a.type === payments[0]?.method,
+                );
+                if (matchingAccounts.length === 0) {
+                  const isBank = payments[0]?.method === "bank";
+                  return (
+                    <div className="w-full rounded-xl border border-dashed border-border bg-muted/40 p-3 flex flex-col items-center justify-center text-center gap-2">
+                      <p className="text-xs text-muted-foreground">
+                        {isBank
+                          ? isBangla
+                            ? "কোনো ব্যাংক অ্যাকাউন্ট পাওয়া যায়নি"
+                            : "No bank account found"
+                          : isBangla
+                            ? "কোনো মোবাইল ব্যাংকিং অ্যাকাউন্ট পাওয়া যায়নি"
+                            : "No mobile banking account found"}
+                      </p>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => router.push("/finance/banks")}
+                        className="h-8 px-3 rounded-lg border-primary/50 bg-primary/5 hover:bg-primary/10 text-primary text-xs font-semibold cursor-pointer gap-1.5"
+                      >
+                        <Plus className="h-3.5 w-3.5" />
+                        <span>
+                          {isBank
+                            ? isBangla
+                              ? "ব্যাংক যোগ করুন"
+                              : "Add Bank"
+                            : isBangla
+                              ? "মোবাইল ব্যাংকিং যোগ করুন"
+                              : "Add Mobile Banking"}
+                        </span>
+                      </Button>
+                    </div>
+                  );
+                }
 
-              {/* Reference / Txn ID if not cash */}
-              {payments[0]?.method !== "cash" && (
-                <div className="space-y-1.5">
-                  <Label className="text-xs font-semibold text-foreground">
-                    {isBangla ? "রেফারেন্স / ট্রানজ্যাকশন আইডি" : "Reference / Txn ID"}
-                  </Label>
-                  <Input
-                    value={payments[0]?.reference || ""}
-                    onChange={(e) => handlePaymentFieldChange(payments[0].id, "reference", e.target.value)}
-                    placeholder={isBangla ? "যেমন: TRX-102938" : "e.g. TRX-102938"}
-                    className="h-10 text-xs bg-background/60"
-                  />
-                </div>
-              )}
+                const selectedAccountId = matchingAccounts.some(
+                  (a: any) => a.id === payments[0]?.accountId,
+                )
+                  ? payments[0]?.accountId
+                  : matchingAccounts[0]?.id || "";
+
+                return (
+                  <>
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-foreground">
+                        {isBangla ? "অ্যাকাউন্ট নির্বাচন করুন *" : "Select Account *"}
+                      </Label>
+                      <Select
+                        value={selectedAccountId}
+                        onValueChange={(val) => handlePaymentFieldChange(payments[0].id, "accountId", val)}
+                      >
+                        <SelectTrigger className="h-10 text-xs bg-background/60">
+                          <SelectValue placeholder={isBangla ? "অ্যাকাউন্ট নির্বাচন করুন" : "Choose account"} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {matchingAccounts.map((acc: any) => (
+                            <SelectItem key={acc.id} value={acc.id}>
+                              {acc.name} ({formatCurrency(acc.balance)})
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label className="text-xs font-semibold text-foreground">
+                        {isBangla ? "রেফারেন্স / ট্রানজ্যাকশন আইডি" : "Reference / Txn ID"}
+                      </Label>
+                      <Input
+                        value={payments[0]?.reference || ""}
+                        onChange={(e) => handlePaymentFieldChange(payments[0].id, "reference", e.target.value)}
+                        placeholder={isBangla ? "যেমন: TRX-102938" : "e.g. TRX-102938"}
+                        className="h-10 text-xs bg-background/60"
+                      />
+                    </div>
+                  </>
+                );
+              })()}
 
               {/* Due / Change Return Status Alert */}
               {due > 0 ? (
@@ -3633,6 +3854,26 @@ function NewPurchaseContent() {
           />
         </DialogContent>
       </Dialog>
+
+      {/* Invoice Preview Modal shown after creating a purchase */}
+      {createdInvoiceData && (
+        <InvoicePreviewDialog
+          open={isInvoiceModalOpen}
+          onOpenChange={(open) => {
+            setIsInvoiceModalOpen(open);
+            if (!open) {
+              router.push("/purchases");
+            }
+          }}
+          data={createdInvoiceData}
+          isBangla={isBangla}
+          onDone={() => {
+            setIsInvoiceModalOpen(false);
+            router.push("/purchases");
+          }}
+          doneText={isBangla ? "ক্রয় তালিকায় যান" : "Go to Purchases"}
+        />
+      )}
     </div>
   );
 }

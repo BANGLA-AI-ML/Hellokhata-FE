@@ -650,7 +650,7 @@ export default function ExpensePageContent() {
               : "Track, manage and analyze your business expenses"
           }
           showBack
-          actions={
+          /* actions={
             <div className="hidden md:flex items-center flex-wrap gap-2.5">
               {/* Export Report Button */}
               <DropdownMenu>
@@ -701,7 +701,7 @@ export default function ExpensePageContent() {
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
-          }
+          } */
         />
 
         {/* =========================================================================

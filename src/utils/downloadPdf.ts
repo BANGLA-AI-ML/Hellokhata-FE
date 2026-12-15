@@ -9,7 +9,8 @@ export const downloadInvoiceAsPdf = async (
   element: HTMLElement,
   filename: string = "Invoice",
   paperSize: "A4" | "A5" = "A4",
-  printerType: "normal" | "thermal" = "normal"
+  printerType: "normal" | "thermal" = "normal",
+  isBangla: boolean = true
 ) => {
   if (typeof window === "undefined" || !element) return;
 
@@ -18,11 +19,19 @@ export const downloadInvoiceAsPdf = async (
     .replace(/\s+/g, "_")
     .trim() || "Invoice";
 
-  const toastId = toast.loading("ইনভয়েস PDF তৈরি হচ্ছে...", {
-    description: "অনুগ্রহ করে কিছুক্ষণ অপেক্ষা করুন।",
-  });
+  const toastId = toast.loading(
+    isBangla ? "ইনভয়েস PDF তৈরি হচ্ছে..." : "Generating Invoice PDF...",
+    {
+      description: isBangla
+        ? "অনুগ্রহ করে কিছুক্ষণ অপেক্ষা করুন।"
+        : "Please wait a moment.",
+    }
+  );
 
   try {
+    if (document.fonts?.ready) {
+      await document.fonts.ready;
+    }
     // Dynamic imports to prevent SSR execution issues
     const html2canvasModule = await import("html2canvas");
     const html2canvas = html2canvasModule.default || html2canvasModule;
@@ -42,7 +51,34 @@ export const downloadInvoiceAsPdf = async (
       element.classList.contains("thermal-receipt") ||
       Boolean(element.querySelector(".thermal-receipt"));
 
+    const UNSUPPORTED_COLOR_FN = /\b(?:ok)?(?:lab|lch)\(|\bcolor\(/i;
+    const colorCanvas = document.createElement("canvas");
+    colorCanvas.width = 1;
+    colorCanvas.height = 1;
+    const colorCtx = colorCanvas.getContext("2d", { willReadFrequently: true });
+
+    const toSafeRgba = (colorVal: string, fallback: string): string => {
+      if (!colorCtx) return fallback;
+      try {
+        colorCtx.clearRect(0, 0, 1, 1);
+        colorCtx.fillStyle = "#000000";
+        colorCtx.fillStyle = colorVal;
+        colorCtx.fillRect(0, 0, 1, 1);
+        const [r, g, b, a] = colorCtx.getImageData(0, 0, 1, 1).data;
+        const alpha = Number((a / 255).toFixed(3));
+        return alpha < 1 ? `rgba(${r}, ${g}, ${b}, ${alpha})` : `rgb(${r}, ${g}, ${b})`;
+      } catch {
+        return fallback;
+      }
+    };
+
     const prepareClone = (clonedDoc: Document) => {
+      // Force safe root colors so Tailwind v4 lab()/oklch() tokens don't leak into html2canvas
+      clonedDoc.documentElement.style.setProperty("background-color", "#ffffff", "important");
+      clonedDoc.documentElement.style.setProperty("color", "#0f172a", "important");
+      clonedDoc.body.style.setProperty("background-color", "#ffffff", "important");
+      clonedDoc.body.style.setProperty("color", "#0f172a", "important");
+
       // Ensure white background and crisp styling in cloned environment
       const clonedEl = clonedDoc.querySelector(
         isThermal ? ".thermal-receipt" : ".normal-invoice"
@@ -52,6 +88,7 @@ export const downloadInvoiceAsPdf = async (
         clonedEl.style.backgroundColor = "#ffffff";
         clonedEl.style.color = "#0f172a";
         clonedEl.style.boxShadow = "none";
+        clonedEl.style.border = "none";
         clonedEl.style.position = "static";
         clonedEl.style.margin = "0 auto";
         if (clonedEl.parentElement) {
@@ -60,6 +97,7 @@ export const downloadInvoiceAsPdf = async (
           clonedEl.parentElement.style.top = "0";
           clonedEl.parentElement.style.opacity = "1";
           clonedEl.parentElement.style.visibility = "visible";
+          clonedEl.parentElement.style.backgroundColor = "#ffffff";
         }
       }
 
@@ -78,14 +116,42 @@ export const downloadInvoiceAsPdf = async (
         }
       });
 
-      // Neutralize any inline style oklab/oklch values
-      clonedDoc.querySelectorAll<HTMLElement>("*").forEach((node) => {
-        if (node.style) {
-          if (node.style.color?.includes("okl")) node.style.color = "#0f172a";
-          if (node.style.backgroundColor?.includes("okl"))
-            node.style.backgroundColor = "#ffffff";
-          if (node.style.borderColor?.includes("okl"))
-            node.style.borderColor = "#e2e8f0";
+      // Convert any computed lab()/oklab()/oklch()/color() values to sRGB for html2canvas
+      const view = clonedDoc.defaultView;
+      const colorProps: [string, string][] = [
+        ["color", "#0f172a"],
+        ["background-color", "transparent"],
+        ["border-top-color", "#e2e8f0"],
+        ["border-right-color", "#e2e8f0"],
+        ["border-bottom-color", "#e2e8f0"],
+        ["border-left-color", "#e2e8f0"],
+        ["outline-color", "transparent"],
+        ["text-decoration-color", "#0f172a"],
+        ["caret-color", "#0f172a"],
+        ["column-rule-color", "transparent"],
+        ["fill", "#0f172a"],
+        ["stroke", "#0f172a"],
+      ];
+
+      clonedDoc.querySelectorAll<HTMLElement | SVGElement>("*").forEach((node) => {
+        if (!view || !("style" in node)) return;
+        const computed = view.getComputedStyle(node);
+
+        for (const [prop, fallback] of colorProps) {
+          const val = computed.getPropertyValue(prop);
+          if (val && UNSUPPORTED_COLOR_FN.test(val)) {
+            node.style.setProperty(prop, toSafeRgba(val, fallback), "important");
+          }
+        }
+
+        const boxShadow = computed.getPropertyValue("box-shadow");
+        if (boxShadow && UNSUPPORTED_COLOR_FN.test(boxShadow)) {
+          node.style.setProperty("box-shadow", "none", "important");
+        }
+
+        const bgImage = computed.getPropertyValue("background-image");
+        if (bgImage && UNSUPPORTED_COLOR_FN.test(bgImage)) {
+          node.style.setProperty("background-image", "none", "important");
         }
       });
     };
@@ -180,34 +246,107 @@ export const downloadInvoiceAsPdf = async (
       if (totalImgHeight <= printableHeight) {
         // Fits comfortably on 1 page
         pdf.addImage(imgData, "JPEG", marginMm, marginMm, printableWidth, totalImgHeight);
+      } else if (totalImgHeight <= printableHeight * 1.45) {
+        // Slightly taller than 1 page: scale down proportionally to stay on 1 crisp page
+        const fitHeight = printableHeight;
+        const fitWidth = (canvas.width * fitHeight) / canvas.height;
+        const offsetX = (pageWidth - fitWidth) / 2;
+        pdf.addImage(imgData, "JPEG", offsetX, marginMm, fitWidth, fitHeight);
       } else {
-        // Multi-page handling for extensive item tables
-        let heightLeft = totalImgHeight;
-        let position = marginMm;
+        // Truly long multi-page invoice: slice canvas cleanly along [data-pdf-block] boundaries (zero duplication)
+        const rootRect = element.getBoundingClientRect();
+        const scaleY = rootRect.height > 0 ? canvas.height / rootRect.height : 1;
+        const blockRects = Array.from(
+          element.querySelectorAll<HTMLElement>("[data-pdf-block='true']")
+        ).map((block) => {
+          const r = block.getBoundingClientRect();
+          return {
+            top: Math.max(0, Math.floor((r.top - rootRect.top) * scaleY)),
+            bottom: Math.min(canvas.height, Math.ceil((r.bottom - rootRect.top) * scaleY)),
+          };
+        });
 
-        pdf.addImage(imgData, "JPEG", marginMm, position, printableWidth, totalImgHeight);
-        heightLeft -= printableHeight;
+        const maxSlicePx = Math.floor((printableHeight * canvas.width) / printableWidth);
+        const slices: { startY: number; endY: number }[] = [];
+        let cursorY = 0;
 
-        while (heightLeft > 0) {
-          position = position - printableHeight;
-          pdf.addPage();
-          pdf.addImage(imgData, "JPEG", marginMm, position, printableWidth, totalImgHeight);
-          heightLeft -= printableHeight;
+        while (cursorY < canvas.height) {
+          let targetEnd = Math.min(canvas.height, cursorY + maxSlicePx);
+
+          if (targetEnd < canvas.height) {
+            // Find any block that straddles targetEnd and break cleanly above it
+            const crossing = blockRects.find(
+              (b) => b.top > cursorY && b.top < targetEnd && b.bottom > targetEnd
+            );
+            if (crossing && crossing.top > cursorY + 40) {
+              targetEnd = crossing.top;
+            }
+          }
+
+          if (targetEnd <= cursorY) {
+            targetEnd = Math.min(canvas.height, cursorY + maxSlicePx);
+          }
+
+          slices.push({ startY: cursorY, endY: targetEnd });
+          cursorY = targetEnd;
         }
+
+        slices.forEach((slice, idx) => {
+          const sliceHeightPx = slice.endY - slice.startY;
+          if (sliceHeightPx <= 0) return;
+
+          const sliceCanvas = document.createElement("canvas");
+          sliceCanvas.width = canvas.width;
+          sliceCanvas.height = sliceHeightPx;
+          const sCtx = sliceCanvas.getContext("2d");
+          if (!sCtx) return;
+
+          sCtx.fillStyle = "#ffffff";
+          sCtx.fillRect(0, 0, sliceCanvas.width, sliceCanvas.height);
+          sCtx.drawImage(
+            canvas,
+            0,
+            slice.startY,
+            canvas.width,
+            sliceHeightPx,
+            0,
+            0,
+            canvas.width,
+            sliceHeightPx
+          );
+
+          const sliceImg = sliceCanvas.toDataURL("image/jpeg", 0.98);
+          const sliceHeightMm = (sliceHeightPx * printableWidth) / canvas.width;
+
+          if (idx > 0) pdf.addPage();
+          pdf.addImage(sliceImg, "JPEG", marginMm, marginMm, printableWidth, sliceHeightMm);
+        });
       }
 
       pdf.save(`${safeFilename}.pdf`);
     }
 
-    toast.success("PDF ডাউনলোড সম্পন্ন হয়েছে", {
-      id: toastId,
-      description: `${safeFilename}.pdf ফাইলটি আপনার ডিভাইসে সেভ করা হয়েছে।`,
-    });
+    toast.success(
+      isBangla ? "PDF ডাউনলোড সম্পন্ন হয়েছে" : "PDF downloaded successfully",
+      {
+        id: toastId,
+        description: isBangla
+          ? `${safeFilename}.pdf ফাইলটি আপনার ডিভাইসে সেভ করা হয়েছে।`
+          : `${safeFilename}.pdf has been saved to your device.`,
+      }
+    );
   } catch (error: any) {
     console.error("PDF Download Error:", error);
-    toast.error("PDF ডাউনলোড ব্যর্থ হয়েছে", {
-      id: toastId,
-      description: error?.message || "ইনভয়েস PDF তৈরি করা যায়নি। অনুগ্রহ করে পুনরায় চেষ্টা করুন।",
-    });
+    toast.error(
+      isBangla ? "PDF ডাউনলোড ব্যর্থ হয়েছে" : "PDF download failed",
+      {
+        id: toastId,
+        description:
+          error?.message ||
+          (isBangla
+            ? "ইনভয়েস PDF তৈরি করা যায়নি। অনুগ্রহ করে পুনরায় চেষ্টা করুন।"
+            : "Could not generate invoice PDF. Please try again."),
+      }
+    );
   }
 };

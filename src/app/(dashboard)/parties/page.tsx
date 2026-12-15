@@ -1,24 +1,24 @@
 // Hello Khata OS - Parties Page
 // হ্যালো খাতা - পার্টি পেজ
 
-'use client';
+"use client";
 
-import { useState, useMemo } from 'react';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { useState, useMemo } from "react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
-} from '@/components/ui/select';
+} from "@/components/ui/select";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+} from "@/components/ui/dropdown-menu";
 import {
   Users,
   Plus,
@@ -38,28 +38,32 @@ import {
   FileText,
   BarChart3,
   Coins,
-} from 'lucide-react';
-import { PageHeader } from '@/components/common';
-import { useCurrency, useAppTranslation } from '@/hooks/useAppTranslation';
-import { cn } from '@/lib/utils';
-import type { Party } from '@/types';
-import { useRouter } from 'next/navigation';
-import { useParties, useDeleteParty, usePartyStats } from '@/hooks/api/useParties';
-import { getInitials } from '@/components/parties/utils';
-import { PartyDetailsAndTransactions } from '@/components/parties/PartyDetailsAndTransactions';
-import { toast } from 'sonner';
-import { KPICard } from '@/components/ui/premium';
+} from "lucide-react";
+import { PageHeader } from "@/components/common";
+import { useCurrency, useAppTranslation } from "@/hooks/useAppTranslation";
+import { cn } from "@/lib/utils";
+import type { Party } from "@/types";
+import { useRouter } from "next/navigation";
+import {
+  useParties,
+  useDeleteParty,
+  usePartyStats,
+} from "@/hooks/api/useParties";
+import { getInitials } from "@/components/parties/utils";
+import { PartyDetailsAndTransactions } from "@/components/parties/PartyDetailsAndTransactions";
+import { toast } from "sonner";
+import { KPICard } from "@/components/ui/premium";
 
 // Helper for consistent vibrant avatar colors
 const AVATAR_COLORS = [
-  'bg-blue-600 text-white',
-  'bg-purple-600 text-white',
-  'bg-emerald-600 text-white',
-  'bg-amber-600 text-white',
-  'bg-rose-600 text-white',
-  'bg-indigo-600 text-white',
-  'bg-teal-600 text-white',
-  'bg-cyan-600 text-white',
+  "bg-blue-600 text-white",
+  "bg-purple-600 text-white",
+  "bg-emerald-600 text-white",
+  "bg-amber-600 text-white",
+  "bg-rose-600 text-white",
+  "bg-indigo-600 text-white",
+  "bg-teal-600 text-white",
+  "bg-cyan-600 text-white",
 ];
 
 const getAvatarBg = (name: string, index: number) => {
@@ -74,20 +78,25 @@ const getAvatarBg = (name: string, index: number) => {
 export default function PartiesPage() {
   const { t, isBangla } = useAppTranslation();
   const { formatCurrency } = useCurrency();
-  const [searchTerm, setSearchTerm] = useState('');
-  const [typeFilter, setTypeFilter] = useState<'customer' | 'supplier' | 'all'>('all');
-  const [paymentFilter, setPaymentFilter] = useState<'receivable' | 'payable' | 'all'>('all');
-  const [sortBy, setSortBy] = useState<'default' | 'name_asc' | 'name_desc' | 'newest' | 'oldest'>('default');
+  const [searchTerm, setSearchTerm] = useState("");
+  const [typeFilter, setTypeFilter] = useState<"customer" | "supplier" | "all">(
+    "all",
+  );
+  const [paymentFilter, setPaymentFilter] = useState<
+    "receivable" | "payable" | "all"
+  >("all");
+  const [sortBy, setSortBy] = useState<
+    "default" | "name_asc" | "name_desc" | "newest" | "oldest"
+  >("default");
   const [selectedParty, setSelectedParty] = useState<Party | null>(null);
   const deletePartyMutation = useDeleteParty();
   const router = useRouter();
 
   const { data: parties = [], isLoading } = useParties({
-    type: typeFilter === 'all' ? undefined : typeFilter,
-    search: searchTerm === '' ? undefined : searchTerm,
-    balanceType: paymentFilter === 'all' ? undefined : paymentFilter,
-    sortBy: sortBy === 'default' ? undefined : sortBy,
-
+    type: typeFilter === "all" ? undefined : typeFilter,
+    search: searchTerm === "" ? undefined : searchTerm,
+    balanceType: paymentFilter === "all" ? undefined : paymentFilter,
+    sortBy: sortBy === "default" ? undefined : sortBy,
   });
   const { data: partyStats } = usePartyStats();
 
@@ -100,12 +109,14 @@ export default function PartiesPage() {
       confirm(
         isBangla
           ? `আপনি কি নিশ্চিত "${partyName}" ডিলিট করতে চান?`
-          : `Are you sure you want to delete "${partyName}"?`
+          : `Are you sure you want to delete "${partyName}"?`,
       )
     ) {
       deletePartyMutation.mutate(partyId, {
         onSuccess: () => {
-          toast.success(isBangla ? 'পার্টি মুছে ফেলা হয়েছে' : 'Party deleted successfully');
+          toast.success(
+            isBangla ? "পার্টি মুছে ফেলা হয়েছে" : "Party deleted successfully",
+          );
           if (selectedParty?.id === partyId) {
             setSelectedParty(null);
           }
@@ -114,23 +125,28 @@ export default function PartiesPage() {
     }
   };
 
-
   return (
     <div className="space-y-6 pb-12">
       {/* =========================================================================
           1. HEADER SECTION
          ========================================================================= */}
       <PageHeader
-        title={t('parties.title') || 'Parties'}
-        subtitle={isBangla ? 'গ্রাহক ও সরবরাহকারী ব্যবস্থাপনা' : 'Customer & supplier management'}
+        title={t("parties.title") || "Parties"}
+        subtitle={
+          isBangla
+            ? "গ্রাহক ও সরবরাহকারী ব্যবস্থাপনা"
+            : "Customer & supplier management"
+        }
         showBack
       >
         <Button
-          onClick={() => router.push('/parties/new')}
+          onClick={() => router.push("/parties/new")}
           className="shrink-0 h-9 sm:h-10 px-3 sm:px-4 rounded-xl font-semibold shadow-md shadow-primary/20 hover:shadow-lg hover:shadow-primary/30 hover:-translate-y-0.5 transition-all duration-200 cursor-pointer flex items-center gap-1.5 sm:gap-2 bg-primary text-primary-foreground hover:bg-primary/90 text-xs sm:text-sm"
         >
           <Plus className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-          <span className="whitespace-nowrap">{isBangla ? 'পার্টি যোগ করুন' : 'Add Party'}</span>
+          <span className="whitespace-nowrap">
+            {isBangla ? "পার্টি যোগ করুন" : "Add Party"}
+          </span>
         </Button>
       </PageHeader>
 
@@ -158,7 +174,6 @@ export default function PartiesPage() {
           title="Receivable"
           titleBn="পাওনা"
           value={formatCurrency(partyStats?.totalReceivable ?? 0)}
-          prefix="৳"
           trend={{ value: 15, isPositive: true }}
           icon={<Coins className="h-5 w-5" />}
           isBangla={isBangla}
@@ -167,7 +182,6 @@ export default function PartiesPage() {
           title="Payable"
           titleBn="দেনা"
           value={formatCurrency(partyStats?.totalPayable ?? 0)}
-          prefix="৳"
           trend={{ value: 5, isPositive: true }}
           icon={<Wallet className="h-5 w-5" />}
           isBangla={isBangla}
@@ -182,9 +196,7 @@ export default function PartiesPage() {
         <div
           className={cn(
             "transition-all duration-300 ease-in-out flex flex-col shrink-0",
-            selectedParty
-              ? "hidden lg:flex w-full lg:w-[38%]"
-              : "w-full"
+            selectedParty ? "hidden lg:flex w-full lg:w-[38%]" : "w-full",
           )}
         >
           <div className="rounded-2xl border border-border/60 bg-[#12161f] shadow-sm overflow-hidden flex flex-col h-full flex-1">
@@ -197,15 +209,17 @@ export default function PartiesPage() {
                     : `Parties (${partyStats?.total ?? 0})`}
                 </h2>
                 <p className="text-[11px] sm:text-xs text-muted-foreground/80 mt-0.5">
-                  {isBangla ? 'আপনার গ্রাহক ও সরবরাহকারী তালিকা' : 'Manage your customers and suppliers'}
+                  {isBangla
+                    ? "আপনার গ্রাহক ও সরবরাহকারী তালিকা"
+                    : "Manage your customers and suppliers"}
                 </p>
               </div>
               <Button
-                onClick={() => router.push('/parties/new')}
+                onClick={() => router.push("/parties/new")}
                 className="h-8 sm:h-8.5 px-3 sm:px-3.5 rounded-xl font-semibold shadow-sm cursor-pointer flex items-center gap-1.5 text-xs bg-primary text-primary-foreground hover:bg-primary/90 shrink-0"
               >
                 <Plus className="h-3.5 w-3.5" />
-                <span>{isBangla ? 'পার্টি যোগ করুন' : 'Add Party'}</span>
+                <span>{isBangla ? "পার্টি যোগ করুন" : "Add Party"}</span>
               </Button>
             </div>
 
@@ -215,7 +229,9 @@ export default function PartiesPage() {
                 <div className="relative flex-1">
                   <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 sm:h-4 sm:w-4 text-muted-foreground/70 pointer-events-none" />
                   <Input
-                    placeholder={isBangla ? 'পার্টি খুঁজুন...' : 'Search parties...'}
+                    placeholder={
+                      isBangla ? "পার্টি খুঁজুন..." : "Search parties..."
+                    }
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     className="pl-9 sm:pl-10 h-9 sm:h-10 rounded-xl bg-background/80 hover:bg-background border-border/60 focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all text-xs sm:text-sm placeholder:text-muted-foreground/60"
@@ -230,64 +246,82 @@ export default function PartiesPage() {
                     >
                       <ArrowUpDown className="h-3.5 w-3.5 text-muted-foreground/80 shrink-0" />
                       <span className="whitespace-nowrap font-medium text-foreground/90">
-                        {!sortBy && (isBangla ? 'সাজান' : 'Sort')}
-                        {sortBy === 'name_asc' && (isBangla ? 'নাম (A-Z)' : 'Name A-Z')}
-                        {sortBy === 'name_desc' && (isBangla ? 'নাম (Z-A)' : 'Name Z-A')}
-                        {sortBy === 'newest' && (isBangla ? 'নতুন' : 'Newest')}
-                        {sortBy === 'oldest' && (isBangla ? 'পুরাতন' : 'Oldest')}
+                        {!sortBy && (isBangla ? "সাজান" : "Sort")}
+                        {sortBy === "name_asc" &&
+                          (isBangla ? "নাম (A-Z)" : "Name A-Z")}
+                        {sortBy === "name_desc" &&
+                          (isBangla ? "নাম (Z-A)" : "Name Z-A")}
+                        {sortBy === "newest" && (isBangla ? "নতুন" : "Newest")}
+                        {sortBy === "oldest" &&
+                          (isBangla ? "পুরাতন" : "Oldest")}
                       </span>
                     </Button>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-44 text-xs bg-popover border-border">
+                  <DropdownMenuContent
+                    align="end"
+                    className="w-44 text-xs bg-popover border-border"
+                  >
                     <DropdownMenuItem
-                      onClick={() => setSortBy('default')}
+                      onClick={() => setSortBy("default")}
                       className={cn(
                         "flex items-center justify-between cursor-pointer",
-                        !sortBy && "font-semibold text-primary"
+                        !sortBy && "font-semibold text-primary",
                       )}
                     >
-                      <span>{isBangla ? 'ডিফল্ট (কোনোটি নয়)' : 'Default (None)'}</span>
-                      {!sortBy && <Check className="h-3.5 w-3.5 ml-2 text-primary" />}
+                      <span>
+                        {isBangla ? "ডিফল্ট (কোনোটি নয়)" : "Default (None)"}
+                      </span>
+                      {!sortBy && (
+                        <Check className="h-3.5 w-3.5 ml-2 text-primary" />
+                      )}
                     </DropdownMenuItem>
                     <DropdownMenuItem
-                      onClick={() => setSortBy('name_asc')}
+                      onClick={() => setSortBy("name_asc")}
                       className={cn(
                         "flex items-center justify-between cursor-pointer",
-                        sortBy === 'name_asc' && "font-semibold text-primary"
+                        sortBy === "name_asc" && "font-semibold text-primary",
                       )}
                     >
-                      <span>{isBangla ? 'নাম (A-Z)' : 'Name A-Z'}</span>
-                      {sortBy === 'name_asc' && <Check className="h-3.5 w-3.5 ml-2 text-primary" />}
+                      <span>{isBangla ? "নাম (A-Z)" : "Name A-Z"}</span>
+                      {sortBy === "name_asc" && (
+                        <Check className="h-3.5 w-3.5 ml-2 text-primary" />
+                      )}
                     </DropdownMenuItem>
                     <DropdownMenuItem
-                      onClick={() => setSortBy('name_desc')}
+                      onClick={() => setSortBy("name_desc")}
                       className={cn(
                         "flex items-center justify-between cursor-pointer",
-                        sortBy === 'name_desc' && "font-semibold text-primary"
+                        sortBy === "name_desc" && "font-semibold text-primary",
                       )}
                     >
-                      <span>{isBangla ? 'নাম (Z-A)' : 'Name Z-A'}</span>
-                      {sortBy === 'name_desc' && <Check className="h-3.5 w-3.5 ml-2 text-primary" />}
+                      <span>{isBangla ? "নাম (Z-A)" : "Name Z-A"}</span>
+                      {sortBy === "name_desc" && (
+                        <Check className="h-3.5 w-3.5 ml-2 text-primary" />
+                      )}
                     </DropdownMenuItem>
                     <DropdownMenuItem
-                      onClick={() => setSortBy('newest')}
+                      onClick={() => setSortBy("newest")}
                       className={cn(
                         "flex items-center justify-between cursor-pointer",
-                        sortBy === 'newest' && "font-semibold text-primary"
+                        sortBy === "newest" && "font-semibold text-primary",
                       )}
                     >
-                      <span>{isBangla ? 'নতুন' : 'Newest'}</span>
-                      {sortBy === 'newest' && <Check className="h-3.5 w-3.5 ml-2 text-primary" />}
+                      <span>{isBangla ? "নতুন" : "Newest"}</span>
+                      {sortBy === "newest" && (
+                        <Check className="h-3.5 w-3.5 ml-2 text-primary" />
+                      )}
                     </DropdownMenuItem>
                     <DropdownMenuItem
-                      onClick={() => setSortBy('oldest')}
+                      onClick={() => setSortBy("oldest")}
                       className={cn(
                         "flex items-center justify-between cursor-pointer",
-                        sortBy === 'oldest' && "font-semibold text-primary"
+                        sortBy === "oldest" && "font-semibold text-primary",
                       )}
                     >
-                      <span>{isBangla ? 'পুরাতন' : 'Oldest'}</span>
-                      {sortBy === 'oldest' && <Check className="h-3.5 w-3.5 ml-2 text-primary" />}
+                      <span>{isBangla ? "পুরাতন" : "Oldest"}</span>
+                      {sortBy === "oldest" && (
+                        <Check className="h-3.5 w-3.5 ml-2 text-primary" />
+                      )}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -298,43 +332,51 @@ export default function PartiesPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    setTypeFilter('all');
-                    setPaymentFilter('all');
+                    setTypeFilter("all");
+                    setPaymentFilter("all");
                   }}
                   className={cn(
                     "rounded-full px-3.5 py-1 text-xs font-medium transition-all cursor-pointer whitespace-nowrap",
-                    typeFilter === 'all' && paymentFilter === 'all'
+                    typeFilter === "all" && paymentFilter === "all"
                       ? "bg-primary text-primary-foreground font-semibold shadow-xs"
-                      : "bg-[#161a23]/80 hover:bg-muted/60 border border-border/60 text-muted-foreground hover:text-foreground"
+                      : "bg-[#161a23]/80 hover:bg-muted/60 border border-border/60 text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  {isBangla ? 'সব' : 'All'}
+                  {isBangla ? "সব" : "All"}
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => setTypeFilter(typeFilter === 'customer' ? 'all' : 'customer')}
+                  onClick={() =>
+                    setTypeFilter(
+                      typeFilter === "customer" ? "all" : "customer",
+                    )
+                  }
                   className={cn(
                     "rounded-full px-3.5 py-1 text-xs font-medium transition-all cursor-pointer whitespace-nowrap",
-                    typeFilter === 'customer'
+                    typeFilter === "customer"
                       ? "bg-primary text-primary-foreground font-semibold shadow-xs"
-                      : "bg-[#161a23]/80 hover:bg-muted/60 border border-border/60 text-muted-foreground hover:text-foreground"
+                      : "bg-[#161a23]/80 hover:bg-muted/60 border border-border/60 text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  {isBangla ? 'গ্রাহক' : 'Customer'}
+                  {isBangla ? "গ্রাহক" : "Customer"}
                 </button>
 
                 <button
                   type="button"
-                  onClick={() => setTypeFilter(typeFilter === 'supplier' ? 'all' : 'supplier')}
+                  onClick={() =>
+                    setTypeFilter(
+                      typeFilter === "supplier" ? "all" : "supplier",
+                    )
+                  }
                   className={cn(
                     "rounded-full px-3.5 py-1 text-xs font-medium transition-all cursor-pointer whitespace-nowrap",
-                    typeFilter === 'supplier'
+                    typeFilter === "supplier"
                       ? "bg-primary text-primary-foreground font-semibold shadow-xs"
-                      : "bg-[#161a23]/80 hover:bg-muted/60 border border-border/60 text-muted-foreground hover:text-foreground"
+                      : "bg-[#161a23]/80 hover:bg-muted/60 border border-border/60 text-muted-foreground hover:text-foreground",
                   )}
                 >
-                  {isBangla ? 'সরবরাহকারী' : 'Supplier'}
+                  {isBangla ? "সরবরাহকারী" : "Supplier"}
                 </button>
 
                 <Select
@@ -342,12 +384,20 @@ export default function PartiesPage() {
                   onValueChange={(value: any) => setPaymentFilter(value)}
                 >
                   <SelectTrigger className="w-auto h-7 sm:h-8 rounded-full px-3 text-xs font-medium bg-[#161a23]/80 hover:bg-muted/60 border-border/60 text-muted-foreground hover:text-foreground focus:ring-0 cursor-pointer whitespace-nowrap">
-                    <SelectValue placeholder={isBangla ? 'সব পেমেন্ট' : 'All Payment'} />
+                    <SelectValue
+                      placeholder={isBangla ? "সব পেমেন্ট" : "All Payment"}
+                    />
                   </SelectTrigger>
                   <SelectContent className="text-xs bg-popover border-border">
-                    <SelectItem value="all">{isBangla ? 'সব পেমেন্ট' : 'All Payment'}</SelectItem>
-                    <SelectItem value="receivable">{isBangla ? 'পাওনা' : 'Receivable'}</SelectItem>
-                    <SelectItem value="payable">{isBangla ? 'দেনা' : 'Payable'}</SelectItem>
+                    <SelectItem value="all">
+                      {isBangla ? "সব পেমেন্ট" : "All Payment"}
+                    </SelectItem>
+                    <SelectItem value="receivable">
+                      {isBangla ? "পাওনা" : "Receivable"}
+                    </SelectItem>
+                    <SelectItem value="payable">
+                      {isBangla ? "দেনা" : "Payable"}
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -365,42 +415,72 @@ export default function PartiesPage() {
                 </div>
                 <div>
                   <h3 className="text-sm font-semibold text-foreground">
-                    {isBangla ? 'কোনো পার্টি পাওয়া যায়নি' : 'No parties found'}
+                    {isBangla
+                      ? "কোনো পার্টি পাওয়া যায়নি"
+                      : "No parties found"}
                   </h3>
                   <p className="text-xs text-muted-foreground mt-1">
-                    {isBangla ? 'নতুন পার্টি যোগ করুন' : 'Add your first party'}
+                    {isBangla ? "নতুন পার্টি যোগ করুন" : "Add your first party"}
                   </p>
                 </div>
                 <Button
-                  onClick={() => router.push('/parties/new')}
+                  onClick={() => router.push("/parties/new")}
                   className="rounded-xl h-8.5 px-4 text-xs font-semibold shadow-xs cursor-pointer mt-2 bg-primary text-primary-foreground hover:bg-primary/90"
                 >
                   <Plus className="h-3.5 w-3.5 mr-1" />
-                  <span>{isBangla ? 'পার্টি যোগ করুন' : 'Add Party'}</span>
+                  <span>{isBangla ? "পার্টি যোগ করুন" : "Add Party"}</span>
                 </Button>
               </div>
             ) : (
               <>
                 {/* Desktop View: Full Table (md and up) */}
                 <div className="hidden md:block flex-1 overflow-x-auto">
-                  <table className={cn("w-full text-left text-xs border-collapse", selectedParty ? "min-w-0" : "min-w-[720px]")}>
+                  <table
+                    className={cn(
+                      "w-full text-left text-xs border-collapse",
+                      selectedParty ? "min-w-0" : "min-w-[720px]",
+                    )}
+                  >
                     <thead>
                       <tr className="bg-[#161a23]/60 text-muted-foreground/80 border-b border-border/40 font-medium">
-                        <th className="px-5 py-3 whitespace-nowrap">{isBangla ? 'পার্টি' : 'Party'}</th>
-                        <th className="px-4 py-3 whitespace-nowrap">{isBangla ? 'ফোন' : 'Phone'}</th>
-                        {!selectedParty && <th className="px-4 py-3 whitespace-nowrap">{isBangla ? 'ইমেইল' : 'Email'}</th>}
-                        {!selectedParty && <th className="px-4 py-3 whitespace-nowrap">{isBangla ? 'ঠিকানা' : 'Address'}</th>}
-                        <th className="px-4 py-3 text-right whitespace-nowrap">{isBangla ? 'মোট পরিশোধ' : 'Total Paid'}</th>
-                        <th className="px-4 py-3 text-right whitespace-nowrap">{isBangla ? 'মোট বাকি' : 'Total Due'}</th>
-                        <th className="px-5 py-3 text-right whitespace-nowrap">{isBangla ? 'অ্যাকশন' : 'Actions'}</th>
+                        <th className="px-5 py-3 whitespace-nowrap">
+                          {isBangla ? "পার্টি" : "Party"}
+                        </th>
+                        <th className="px-4 py-3 whitespace-nowrap">
+                          {isBangla ? "ফোন" : "Phone"}
+                        </th>
+                        {!selectedParty && (
+                          <th className="px-4 py-3 whitespace-nowrap">
+                            {isBangla ? "ইমেইল" : "Email"}
+                          </th>
+                        )}
+                        {!selectedParty && (
+                          <th className="px-4 py-3 whitespace-nowrap">
+                            {isBangla ? "ঠিকানা" : "Address"}
+                          </th>
+                        )}
+                        <th className="px-4 py-3 text-right whitespace-nowrap">
+                          {isBangla ? "মোট পরিশোধ" : "Total Paid"}
+                        </th>
+                        <th className="px-4 py-3 text-right whitespace-nowrap">
+                          {isBangla ? "মোট বাকি" : "Total Due"}
+                        </th>
+                        <th className="px-5 py-3 text-right whitespace-nowrap">
+                          {isBangla ? "অ্যাকশন" : "Actions"}
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border/30">
                       {parties.map((party: any, index: number) => {
-                        const isCustomer = party.type === 'customer';
-                        const totalPaid = party.totalPaid ?? party.totalPayments ?? 0;
-                        const totalDue = party.totalDue ?? party.dueAmount ?? party.currentBalance ?? 0;
-                        const avatarBg = getAvatarBg(party?.name || '', index);
+                        const isCustomer = party.type === "customer";
+                        const totalPaid =
+                          party.totalPaid ?? party.totalPayments ?? 0;
+                        const totalDue =
+                          party.totalDue ??
+                          party.dueAmount ??
+                          party.currentBalance ??
+                          0;
+                        const avatarBg = getAvatarBg(party?.name || "", index);
 
                         return (
                           <tr
@@ -410,7 +490,7 @@ export default function PartiesPage() {
                               "hover:bg-muted/30 transition-colors cursor-pointer group border-b border-border/30 last:border-b-0",
                               selectedParty?.id === party.id
                                 ? "bg-primary/10 border-l-2 border-primary"
-                                : ""
+                                : "",
                             )}
                           >
                             {/* Party Avatar + Name + Type Badge */}
@@ -419,7 +499,7 @@ export default function PartiesPage() {
                                 <div
                                   className={cn(
                                     "h-9 w-9 rounded-full flex items-center justify-center font-bold text-xs shrink-0 shadow-xs",
-                                    avatarBg
+                                    avatarBg,
                                   )}
                                 >
                                   {getInitials(party?.name)}
@@ -433,12 +513,16 @@ export default function PartiesPage() {
                                       "inline-flex items-center px-2 py-0.2 rounded-full text-[9px] font-medium border shrink-0 mt-0.5",
                                       isCustomer
                                         ? "bg-blue-500/10 text-blue-400 border-blue-500/20"
-                                        : "bg-purple-500/10 text-purple-400 border-purple-500/20"
+                                        : "bg-purple-500/10 text-purple-400 border-purple-500/20",
                                     )}
                                   >
                                     {isCustomer
-                                      ? isBangla ? 'গ্রাহক' : 'Customer'
-                                      : isBangla ? 'সরবরাহকারী' : 'Supplier'}
+                                      ? isBangla
+                                        ? "গ্রাহক"
+                                        : "Customer"
+                                      : isBangla
+                                        ? "সরবরাহকারী"
+                                        : "Supplier"}
                                   </span>
                                 </div>
                               </div>
@@ -446,7 +530,7 @@ export default function PartiesPage() {
 
                             {/* Phone */}
                             <td className="px-4 py-3.5 align-middle text-slate-300 font-mono text-xs whitespace-nowrap">
-                              {party?.phone || '—'}
+                              {party?.phone || "—"}
                             </td>
 
                             {/* Email */}
@@ -455,7 +539,7 @@ export default function PartiesPage() {
                                 className="px-4 py-3.5 align-middle text-muted-foreground text-xs truncate max-w-[160px]"
                                 title={party?.email}
                               >
-                                {party?.email || '—'}
+                                {party?.email || "—"}
                               </td>
                             )}
 
@@ -465,7 +549,7 @@ export default function PartiesPage() {
                                 className="px-4 py-3.5 align-middle text-muted-foreground text-xs truncate max-w-[180px]"
                                 title={party?.address}
                               >
-                                {party?.address || '—'}
+                                {party?.address || "—"}
                               </td>
                             )}
 
@@ -481,8 +565,8 @@ export default function PartiesPage() {
                                   totalDue > 0
                                     ? "text-rose-500 font-bold"
                                     : totalDue < 0
-                                    ? "text-emerald-400 font-bold"
-                                    : "text-muted-foreground font-medium"
+                                      ? "text-emerald-400 font-bold"
+                                      : "text-muted-foreground font-medium",
                                 )}
                               >
                                 {formatCurrency(Math.abs(totalDue))}
@@ -501,7 +585,11 @@ export default function PartiesPage() {
                                     size="icon"
                                     className="h-8 w-8 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
                                     onClick={() => setSelectedParty(party)}
-                                    title={isBangla ? "বিস্তারিত দেখুন" : "View Details"}
+                                    title={
+                                      isBangla
+                                        ? "বিস্তারিত দেখুন"
+                                        : "View Details"
+                                    }
                                   >
                                     <Eye className="h-4 w-4" />
                                   </Button>
@@ -526,13 +614,20 @@ export default function PartiesPage() {
                                       <MoreVertical className="h-4 w-4" />
                                     </Button>
                                   </DropdownMenuTrigger>
-                                  <DropdownMenuContent align="end" className="w-40 bg-popover border-border text-popover-foreground shadow-xl">
+                                  <DropdownMenuContent
+                                    align="end"
+                                    className="w-40 bg-popover border-border text-popover-foreground shadow-xl"
+                                  >
                                     <DropdownMenuItem
                                       onClick={() => setSelectedParty(party)}
                                       className="text-xs gap-2 cursor-pointer hover:bg-accent hover:text-accent-foreground"
                                     >
                                       <Eye className="h-3.5 w-3.5 text-primary" />
-                                      <span>{isBangla ? "বিস্তারিত" : "View Details"}</span>
+                                      <span>
+                                        {isBangla
+                                          ? "বিস্তারিত"
+                                          : "View Details"}
+                                      </span>
                                     </DropdownMenuItem>
                                     <DropdownMenuItem
                                       onClick={() => handleEditParty(party)}
@@ -542,11 +637,15 @@ export default function PartiesPage() {
                                       <span>{isBangla ? "এডিট" : "Edit"}</span>
                                     </DropdownMenuItem>
                                     <DropdownMenuItem
-                                      onClick={() => handleDeleteParty(party.id, party.name)}
+                                      onClick={() =>
+                                        handleDeleteParty(party.id, party.name)
+                                      }
                                       className="text-xs gap-2 text-destructive cursor-pointer hover:bg-destructive/10 hover:text-destructive"
                                     >
                                       <Trash2 className="h-3.5 w-3.5" />
-                                      <span>{isBangla ? "মুছে ফেলুন" : "Delete"}</span>
+                                      <span>
+                                        {isBangla ? "মুছে ফেলুন" : "Delete"}
+                                      </span>
                                     </DropdownMenuItem>
                                   </DropdownMenuContent>
                                 </DropdownMenu>
@@ -562,10 +661,15 @@ export default function PartiesPage() {
                 {/* Mobile View: Slim & Smart Cards (md:hidden) */}
                 <div className="md:hidden flex-1 divide-y divide-border/30 overflow-y-auto">
                   {parties.map((party: any, index: number) => {
-                    const isCustomer = party.type === 'customer';
-                    const totalPaid = party.totalPaid ?? party.totalPayments ?? 0;
-                    const totalDue = party.totalDue ?? party.dueAmount ?? party.currentBalance ?? 0;
-                    const avatarBg = getAvatarBg(party?.name || '', index);
+                    const isCustomer = party.type === "customer";
+                    const totalPaid =
+                      party.totalPaid ?? party.totalPayments ?? 0;
+                    const totalDue =
+                      party.totalDue ??
+                      party.dueAmount ??
+                      party.currentBalance ??
+                      0;
+                    const avatarBg = getAvatarBg(party?.name || "", index);
 
                     return (
                       <div
@@ -573,7 +677,9 @@ export default function PartiesPage() {
                         onClick={() => setSelectedParty(party)}
                         className={cn(
                           "p-3 transition-colors cursor-pointer space-y-2 hover:bg-muted/20 active:bg-muted/30",
-                          selectedParty?.id === party.id ? "bg-primary/10 border-l-2 border-primary" : ""
+                          selectedParty?.id === party.id
+                            ? "bg-primary/10 border-l-2 border-primary"
+                            : "",
                         )}
                       >
                         {/* Main Row: Avatar + Name + Type + Balance */}
@@ -582,7 +688,7 @@ export default function PartiesPage() {
                             <div
                               className={cn(
                                 "h-9 w-9 rounded-full flex items-center justify-center font-bold text-xs shrink-0 shadow-xs",
-                                avatarBg
+                                avatarBg,
                               )}
                             >
                               {getInitials(party?.name)}
@@ -598,16 +704,20 @@ export default function PartiesPage() {
                                     "inline-flex items-center px-1.5 py-0.2 rounded-full text-[9px] font-medium border shrink-0",
                                     isCustomer
                                       ? "bg-blue-500/10 text-blue-400 border-blue-500/20"
-                                      : "bg-purple-500/10 text-purple-400 border-purple-500/20"
+                                      : "bg-purple-500/10 text-purple-400 border-purple-500/20",
                                   )}
                                 >
                                   {isCustomer
-                                    ? isBangla ? 'গ্রাহক' : 'Customer'
-                                    : isBangla ? 'সরবরাহকারী' : 'Supplier'}
+                                    ? isBangla
+                                      ? "গ্রাহক"
+                                      : "Customer"
+                                    : isBangla
+                                      ? "সরবরাহকারী"
+                                      : "Supplier"}
                                 </span>
                               </div>
                               <p className="text-[11px] text-muted-foreground/90 font-mono mt-0.5 truncate">
-                                {party?.phone || '—'}
+                                {party?.phone || "—"}
                               </p>
                             </div>
                           </div>
@@ -620,18 +730,27 @@ export default function PartiesPage() {
                                   totalDue > 0
                                     ? "text-rose-500"
                                     : totalDue < 0
-                                    ? "text-emerald-400"
-                                    : "text-muted-foreground"
+                                      ? "text-emerald-400"
+                                      : "text-muted-foreground",
                                 )}
                               >
                                 {formatCurrency(Math.abs(totalDue))}
                               </span>
                               <span className="text-[10px] text-muted-foreground font-normal ml-1">
-                                {totalDue > 0 ? (isBangla ? 'বাকি' : 'Due') : totalDue < 0 ? (isBangla ? 'অগ্রিম' : 'Adv') : ''}
+                                {totalDue > 0
+                                  ? isBangla
+                                    ? "বাকি"
+                                    : "Due"
+                                  : totalDue < 0
+                                    ? isBangla
+                                      ? "অগ্রিম"
+                                      : "Adv"
+                                    : ""}
                               </span>
                             </div>
                             <p className="text-[10px] text-muted-foreground font-mono mt-0.5">
-                              {isBangla ? 'পরিশোধ:' : 'Paid:'} {formatCurrency(totalPaid)}
+                              {isBangla ? "পরিশোধ:" : "Paid:"}{" "}
+                              {formatCurrency(totalPaid)}
                             </p>
                           </div>
                         </div>
@@ -645,7 +764,7 @@ export default function PartiesPage() {
                               </span>
                             ) : (
                               <span className="text-[10px] text-muted-foreground/50">
-                                {isBangla ? 'কোনো ঠিকানা নেই' : 'No address'}
+                                {isBangla ? "কোনো ঠিকানা নেই" : "No address"}
                               </span>
                             )}
                           </div>
@@ -677,7 +796,9 @@ export default function PartiesPage() {
                               variant="ghost"
                               size="icon"
                               className="h-7 w-7 rounded-lg text-destructive/80 hover:text-destructive hover:bg-destructive/10 transition-colors cursor-pointer"
-                              onClick={() => handleDeleteParty(party.id, party.name)}
+                              onClick={() =>
+                                handleDeleteParty(party.id, party.name)
+                              }
                               title={isBangla ? "মুছে ফেলুন" : "Delete"}
                             >
                               <Trash2 className="h-3.5 w-3.5" />
@@ -708,4 +829,3 @@ export default function PartiesPage() {
     </div>
   );
 }
-
