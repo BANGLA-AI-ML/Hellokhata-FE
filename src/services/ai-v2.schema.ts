@@ -8,8 +8,11 @@ export async function getReviewSchema(
   name: string,
   version: string,
   signal: AbortSignal,
+  appMode?: "BASIC_SHOP" | "ERP",
 ): Promise<ToolSchema> {
-  const token = useSessionStore.getState().token,
+  const session = useSessionStore.getState();
+  const token = session.token,
+    businessId = session.business?.id,
     branch = useBranchStore.getState().currentBranchId;
   const response = await fetchWithSessionRefresh(
     WEB_API_BASE_URL.replace(/\/$/, "") +
@@ -19,7 +22,9 @@ export async function getReviewSchema(
     {
       headers: {
         ...(token ? { Authorization: "Bearer " + token } : {}),
+        ...(businessId ? { "x-business-id": businessId } : {}),
         ...(branch !== undefined ? { "x-branch-id": branch ?? "" } : {}),
+        ...(appMode ? { "x-app-mode": appMode } : {}),
       },
       redirect: "error",
       signal,

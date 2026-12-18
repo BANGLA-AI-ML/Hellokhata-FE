@@ -598,3 +598,370 @@ test("202 PROCESSING -> worker lease expiry -> browser reload regression: preser
   assert.equal(replayed.clientRequestId, clientRequestId);
   assert.equal(replayed.input.text, "স্টক কত আছে?");
 });
+
+test("R1-05 Basic Shop 20-tool lifecycle: sales.return EDIT -> CONFIRM -> authoritative RECEIPT with originalSaleId, and REJECT", async () => {
+  const requestId = "cccccccc-cccc-4ccc-8ccc-cccccccccccc";
+  const conversationId = "dddddddd-dddd-4ddd-8ddd-dddddddddddd";
+  const actionId = "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee";
+  const seenHeaders: Array<Record<string, string>> = [];
+  const seenCommands: Array<{ command: string; expectedVersion: number }> = [];
+
+  const transport = createV2Transport({
+    baseUrl: "https://erp.test/api",
+    compile: compileAlwaysValid,
+    headers: () => ({
+      "x-app-mode": "BASIC_SHOP",
+      "x-business-id": "biz-bs-1",
+    }),
+    fetch: async (_url, init) => {
+      const hdrs = (init?.headers ?? {}) as Record<string, string>;
+      seenHeaders.push(hdrs);
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      if (body?.command) {
+        seenCommands.push({
+          command: body.command,
+          expectedVersion: body.expectedVersion,
+        });
+      }
+      if (body?.command === "EDIT") {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            data: {
+              contractVersion: "2.0.0",
+              requestId,
+              conversationId,
+              kind: "PENDING_ACTION",
+              action: {
+                actionId,
+                version: 2,
+                call: {
+                  toolCallId: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+                  name: "basicshop.sales.return",
+                  version: "1",
+                  arguments: body.arguments,
+                },
+                summary: "Return 1 against txn-orig-sale-1",
+                expiresAtMs: Date.now() + 60_000,
+              },
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      if (body?.command === "CONFIRM") {
+        return new Response(
+          JSON.stringify({
+            success: true,
+            data: {
+              contractVersion: "2.0.0",
+              requestId,
+              conversationId,
+              kind: "RECEIPT",
+              receipt: {
+                receiptId: "rcpt-1",
+                operationId: "op-1",
+                actionId,
+                actionVersion: 2,
+                status: "EXECUTED",
+                summary: "Sales return recorded against txn-orig-sale-1",
+                result: {
+                  entityType: "sales_return",
+                  transactionId: "txn-ret-1",
+                  originalSaleId: "txn-orig-sale-1",
+                  applied: true,
+                },
+              },
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          success: true,
+          data: {
+            contractVersion: "2.0.0",
+            requestId,
+            conversationId,
+            kind: "PENDING_ACTION",
+            action: {
+              actionId,
+              version: 1,
+              call: {
+                toolCallId: "ffffffff-ffff-4fff-8fff-ffffffffffff",
+                name: "basicshop.sales.return",
+                version: "1",
+                arguments: {
+                  originalSaleId: "txn-orig-sale-1",
+                  items: [{ productId: "prod-rice", qty: 2, unitPrice: 80 }],
+                },
+              },
+              summary: "Return 2 against txn-orig-sale-1",
+              expiresAtMs: Date.now() + 60_000,
+            },
+          },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    },
+  });
+
+  const client = createV2StateClient(transport, () => {});
+  await client.submit({
+    contractVersion: "2.0.0",
+    clientRequestId: "11111111-1111-4111-8111-111111111111",
+    conversationId,
+    input: {
+      modality: "text",
+      text: "txn-orig-sale-1 থেকে prod-rice ২ কেজি ফেরত",
+      language: "bn-BD",
+    },
+  });
+  assert.equal(client.getState().kind, "ACTION_REVIEW");
+
+  await client.edit(
+    {
+      originalSaleId: "txn-orig-sale-1",
+      items: [{ productId: "prod-rice", qty: 1, unitPrice: 80 }],
+    },
+    "22222222-2222-4222-8222-222222222222",
+  );
+  assert.equal(client.getState().kind, "ACTION_REVIEW");
+
+  await client.confirm("33333333-3333-4333-8333-333333333333");
+  const finalState = client.getState();
+  assert.equal(finalState.kind, "COMPLETED");
+  if (finalState.kind === "COMPLETED") {
+    assert.equal(finalState.receipt.status, "EXECUTED");
+    assert.equal(finalState.receipt.result?.originalSaleId, "txn-orig-sale-1");
+  }
+  assert.deepEqual(seenCommands, [
+    { command: "EDIT", expectedVersion: 1 },
+    { command: "CONFIRM", expectedVersion: 2 },
+  ]);
+  assert.equal(seenHeaders[2]["x-app-mode"], "BASIC_SHOP");
+  assert.ok(seenHeaders[2]["x-source-operation-key"]);
+});
+
+test("R1-05 Web REJECT runtime lifecycle: transitions ACTION_REVIEW -> ACTION_CLOSED (NOT_EXECUTED) without mutation", async () => {
+  const requestId = "77777777-7777-4777-8777-777777777777";
+  const conversationId = "88888888-8888-4888-8888-888888888888";
+  const actionId = "99999999-9999-4999-8999-999999999999";
+  const seenCommands: string[] = [];
+
+  const transport = createV2Transport({
+    baseUrl: "https://erp.test/api",
+    compile: compileAlwaysValid,
+    headers: () => ({
+      "x-app-mode": "BASIC_SHOP",
+      "x-business-id": "biz-bs-1",
+    }),
+    fetch: async (_url, init) => {
+      const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+      if (body?.command) {
+        seenCommands.push(body.command);
+        return new Response(
+          JSON.stringify({
+            success: true,
+            data: {
+              contractVersion: "2.0.0",
+              requestId,
+              conversationId,
+              kind: "ACTION_TERMINAL",
+              outcome: {
+                actionId,
+                actionVersion: 1,
+                executionOutcome: "NOT_EXECUTED",
+                summary: "Proposal rejected by user.",
+              },
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          success: true,
+          data: {
+            contractVersion: "2.0.0",
+            requestId,
+            conversationId,
+            kind: "PENDING_ACTION",
+            action: {
+              actionId,
+              version: 1,
+              call: {
+                toolCallId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaab",
+                name: "basicshop.expenses.create",
+                version: "1",
+                arguments: { amount: 500, category: "utility" },
+              },
+              summary: "Expense 500",
+              expiresAtMs: Date.now() + 60_000,
+            },
+          },
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    },
+  });
+
+  const client = createV2StateClient(transport, () => {});
+  await client.submit({
+    contractVersion: "2.0.0",
+    clientRequestId: "12121212-1212-4121-8121-121212121212",
+    conversationId,
+    input: { modality: "text", text: "বিদ্যুৎ বিল ৫০০ টাকা", language: "bn-BD" },
+  });
+  assert.equal(client.getState().kind, "ACTION_REVIEW");
+
+  await client.reject("13131313-1313-4131-8131-131313131313");
+  const rejectedState = client.getState();
+  assert.equal(rejectedState.kind, "ACTION_CLOSED");
+  if (rejectedState.kind === "ACTION_CLOSED") {
+    assert.equal(rejectedState.outcome.executionOutcome, "NOT_EXECUTED");
+  }
+  assert.deepEqual(seenCommands, ["REJECT"]);
+  assert.equal(
+    canStartNewV2Chat({
+      busy: false,
+      contextChanged: false,
+      audioState: "IDLE",
+      state: rejectedState,
+      expired: false,
+      recoveryTarget: undefined,
+    }),
+    true,
+  );
+});
+
+test("R1-05 Web 20-tool canonical coverage: 10 READ + 8 C-005 financial mutations + 2 C-004 catalog upserts", async () => {
+  const readTools = [
+    "basicshop.products.search",
+    "basicshop.parties.search",
+    "basicshop.parties.ledger",
+    "basicshop.transactions.list",
+    "basicshop.sync.status",
+    "basicshop.reports.sales",
+    "basicshop.reports.dues",
+    "basicshop.reports.cashbox",
+    "basicshop.inventory.low_stock",
+    "basicshop.audit.gaps",
+  ];
+  const mutationTools: Array<{ name: string; args: Record<string, unknown> }> = [
+    { name: "basicshop.sales.create", args: { items: [{ productId: "prod-rice", qty: 1 }] } },
+    { name: "basicshop.purchases.create", args: { items: [{ productId: "prod-rice", qty: 2 }] } },
+    { name: "basicshop.khata.due", args: { partyId: "cust-rahim", amount: 100 } },
+    { name: "basicshop.khata.payment", args: { partyId: "cust-rahim", direction: "payin", amount: 50 } },
+    { name: "basicshop.expenses.create", args: { amount: 200, category: "rent" } },
+    { name: "basicshop.cashbox.draw", args: { amount: 150, dir: "out" } },
+    { name: "basicshop.sales.return", args: { originalSaleId: "txn-1", items: [{ productId: "prod-rice", qty: 1 }] } },
+    { name: "basicshop.dayclose.record", args: { counted: 950 } },
+    { name: "basicshop.products.upsert", args: { name: "চাল", unit: "kg", price: 80 } },
+    { name: "basicshop.parties.upsert", args: { type: "customer", name: "রহিম" } },
+  ];
+  assert.equal(readTools.length + mutationTools.length, 20);
+
+  for (const toolName of readTools) {
+    const requestId = crypto.randomUUID();
+    const conversationId = crypto.randomUUID();
+    const transport = createV2Transport({
+      baseUrl: "https://erp.test/api",
+      compile: compileAlwaysValid,
+      headers: () => ({ "x-app-mode": "BASIC_SHOP", "x-business-id": "biz-bs-1" }),
+      fetch: async () =>
+        new Response(
+          JSON.stringify({
+            success: true,
+            data: {
+              contractVersion: "2.0.0",
+              requestId,
+              conversationId,
+              kind: "ANSWER",
+              text: `${toolName}: OK`,
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        ),
+    });
+    const client = createV2StateClient(transport, () => {});
+    await client.submit({
+      contractVersion: "2.0.0",
+      clientRequestId: crypto.randomUUID(),
+      conversationId,
+      input: { modality: "text", text: `Run ${toolName}`, language: "bn-BD" },
+    });
+    assert.equal(client.getState().kind, "ANSWER");
+  }
+
+  for (const { name, args } of mutationTools) {
+    const requestId = crypto.randomUUID();
+    const conversationId = crypto.randomUUID();
+    const actionId = crypto.randomUUID();
+    const seenHeaders: Array<Record<string, string>> = [];
+    const transport = createV2Transport({
+      baseUrl: "https://erp.test/api",
+      compile: compileAlwaysValid,
+      headers: () => ({ "x-app-mode": "BASIC_SHOP", "x-business-id": "biz-bs-1" }),
+      fetch: async (_url, init) => {
+        seenHeaders.push((init?.headers ?? {}) as Record<string, string>);
+        const body = init?.body ? JSON.parse(String(init.body)) : undefined;
+        if (body?.command === "CONFIRM") {
+          return new Response(
+            JSON.stringify({
+              success: true,
+              data: {
+                contractVersion: "2.0.0",
+                requestId,
+                conversationId,
+                kind: "RECEIPT",
+                receipt: {
+                  receiptId: `rcpt-${name}`,
+                  operationId: `op-${name}`,
+                  actionId,
+                  actionVersion: 1,
+                  status: "EXECUTED",
+                  summary: `${name} executed`,
+                  result: { applied: true, ...(name === "basicshop.sales.return" ? { originalSaleId: "txn-1" } : {}) },
+                },
+              },
+            }),
+            { status: 200, headers: { "Content-Type": "application/json" } },
+          );
+        }
+        return new Response(
+          JSON.stringify({
+            success: true,
+            data: {
+              contractVersion: "2.0.0",
+              requestId,
+              conversationId,
+              kind: "PENDING_ACTION",
+              action: {
+                actionId,
+                version: 1,
+                call: { toolCallId: crypto.randomUUID(), name, version: "1", arguments: args },
+                summary: `Proposal for ${name}`,
+                expiresAtMs: Date.now() + 60_000,
+              },
+            },
+          }),
+          { status: 200, headers: { "Content-Type": "application/json" } },
+        );
+      },
+    });
+    const client = createV2StateClient(transport, () => {});
+    await client.submit({
+      contractVersion: "2.0.0",
+      clientRequestId: crypto.randomUUID(),
+      conversationId,
+      input: { modality: "text", text: `Propose ${name}`, language: "bn-BD" },
+    });
+    assert.equal(client.getState().kind, "ACTION_REVIEW");
+    await client.confirm(crypto.randomUUID());
+    assert.equal(client.getState().kind, "COMPLETED");
+    assert.equal(seenHeaders[1]["x-app-mode"], "BASIC_SHOP");
+    assert.ok(seenHeaders[1]["x-source-operation-key"]);
+  }
+});

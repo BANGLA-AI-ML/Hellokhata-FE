@@ -355,7 +355,12 @@ export function V2InvoiceChat({
     if (!review || contextChanged) return;
     const abort = new AbortController(),
       timer = setTimeout(() => abort.abort(), 10000);
-    void getReviewSchema(review.call.name, review.call.version, abort.signal)
+    void getReviewSchema(
+      review.call.name,
+      review.call.version,
+      abort.signal,
+      appMode,
+    )
       .then((value) => {
         if (!abort.signal.aborted) setReviewSchema(value);
       })
@@ -367,7 +372,7 @@ export function V2InvoiceChat({
       clearTimeout(timer);
       abort.abort();
     };
-  }, [review, contextChanged]);
+  }, [review, contextChanged, appMode]);
   const scrollToLatest = () => {
     if (scrollRef.current)
       scrollRef.current.scrollTo({
