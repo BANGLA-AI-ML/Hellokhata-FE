@@ -7,7 +7,6 @@ import { WEB_API_BASE_URL } from "../lib/api-url";
 import { fetchWithSessionRefresh } from "./ai-v2.auth";
 
 const validator = new Ajv({
-  strict: true,
   allErrors: false,
   coerceTypes: false,
   useDefaults: false,

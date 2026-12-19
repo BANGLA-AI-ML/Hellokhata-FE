@@ -3,7 +3,7 @@
 
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import {
   Button,
 } from "@/components/ui/premium";
@@ -13,21 +13,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useAppTranslation } from "@/hooks/useAppTranslation";
 import {
-  FileText,
-  Upload,
-  Building2,
-  MapPin,
-  Phone,
   Hash,
   MessageSquare,
   Printer,
   Save,
   Loader2,
-  Image as ImageIcon,
-  X,
   Eye,
   Receipt,
-  User,
   RotateCcw,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -35,6 +27,10 @@ import { PageHeader } from "@/components/common";
 import { InvoicePreviewWrapper } from "@/components/invoice/InvoiceActions";
 import { InvoiceData } from "@/types/invoice";
 import { amountToWords } from "@/utils/numberToWords";
+import { useSessionStore } from "@/stores/sessionStore";
+import { useBranchStore } from "@/stores/branchStore";
+import { useGetBranches } from "@/hooks/api/useBranches";
+import { resolveRealBusinessInfo } from "@/utils/buildInvoiceData";
 
 const DEFAULT_INVOICE_TEXT = {
   bn: {
@@ -155,30 +151,30 @@ const SettingsCard = ({
 export default function InvoiceSettingsPage() {
   const { isBangla } = useAppTranslation();
   const { toast } = useToast();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const sessionBusiness = useSessionStore((state) => state.business);
+  const sessionUser = useSessionStore((state) => state.user);
+  const currentBranch = useBranchStore((state) => state.currentBranch);
+  const { data: branchesData } = useGetBranches();
+  const activeBranch = useMemo(() => {
+    const list = Array.isArray(branchesData) ? branchesData : [];
+    return (
+      list.find(
+        (b: any) => b.id === (currentBranch?.id || sessionUser?.branchId),
+      ) ||
+      list.find((b: any) => b.isMain) ||
+      list[0] ||
+      currentBranch
+    );
+  }, [branchesData, currentBranch, sessionUser?.branchId]);
 
   const langDefaults = isBangla
     ? DEFAULT_INVOICE_TEXT.bn
     : DEFAULT_INVOICE_TEXT.en;
 
   // Form state
-  const [logoPreview, setLogoPreview] = useState<string | null>(null);
-  const [businessName, setBusinessName] = useState<string>(
-    langDefaults.businessName,
-  );
-  const [businessAddress, setBusinessAddress] = useState<string>(
-    langDefaults.businessAddress,
-  );
-  const [businessPhone, setBusinessPhone] = useState("01XXXXXXXXX");
   const [invoicePrefix, setInvoicePrefix] = useState("INV-");
   const [footerNote, setFooterNote] = useState<string>(langDefaults.footerNote);
-  const [customerName, setCustomerName] = useState<string>(
-    langDefaults.customerName,
-  );
-  const [customerPhone, setCustomerPhone] = useState("01711223344");
-  const [customerAddress, setCustomerAddress] = useState<string>(
-    langDefaults.customerAddress,
-  );
   const [returnPolicy, setReturnPolicy] = useState<string>(
     langDefaults.returnPolicy,
   );
@@ -191,17 +187,7 @@ export default function InvoiceSettingsPage() {
     const next = isBangla ? DEFAULT_INVOICE_TEXT.bn : DEFAULT_INVOICE_TEXT.en;
     const prev = isBangla ? DEFAULT_INVOICE_TEXT.en : DEFAULT_INVOICE_TEXT.bn;
 
-    setBusinessName((val) => (val === prev.businessName ? next.businessName : val));
-    setBusinessAddress((val) =>
-      val === prev.businessAddress ? next.businessAddress : val,
-    );
     setFooterNote((val) => (val === prev.footerNote ? next.footerNote : val));
-    setCustomerName((val) =>
-      val === prev.customerName ? next.customerName : val,
-    );
-    setCustomerAddress((val) =>
-      val === prev.customerAddress ? next.customerAddress : val,
-    );
     setReturnPolicy((val) =>
       val === prev.returnPolicy ? next.returnPolicy : val,
     );
@@ -214,10 +200,6 @@ export default function InvoiceSettingsPage() {
         const saved = localStorage.getItem("hk_invoice_settings");
         if (saved) {
           const parsed = JSON.parse(saved);
-          if (parsed.logoUrl !== undefined) setLogoPreview(parsed.logoUrl);
-          if (parsed.businessName) setBusinessName(parsed.businessName);
-          if (parsed.businessAddress) setBusinessAddress(parsed.businessAddress);
-          if (parsed.businessPhone) setBusinessPhone(parsed.businessPhone);
           if (parsed.invoicePrefix) setInvoicePrefix(parsed.invoicePrefix);
           if (parsed.footerNote) setFooterNote(parsed.footerNote);
           if (parsed.returnPolicy) setReturnPolicy(parsed.returnPolicy);
@@ -252,6 +234,17 @@ export default function InvoiceSettingsPage() {
     0,
   );
 
+  const realBusiness = useMemo(
+    () =>
+      resolveRealBusinessInfo({
+        sessionBusiness,
+        sessionUser,
+        branch: activeBranch,
+        isBangla,
+      }),
+    [sessionBusiness, sessionUser, activeBranch, isBangla],
+  );
+
   // Constructed Invoice Data Object
   const previewInvoiceData: InvoiceData = {
     invoiceNumber: `${invoicePrefix || "INV-"}20260715-0001`,
@@ -261,16 +254,11 @@ export default function InvoiceSettingsPage() {
       year: "numeric",
     }),
     status: "DUE",
-    business: {
-      name: businessName,
-      address: businessAddress,
-      phone: businessPhone,
-      logoUrl: logoPreview,
-    },
+    business: realBusiness,
     customer: {
-      name: customerName,
-      phone: customerPhone,
-      address: customerAddress,
+      name: langDefaults.customerName,
+      phone: "01711223344",
+      address: langDefaults.customerAddress,
     },
     items: sampleItems,
     subtotal: subtotal,
@@ -286,49 +274,6 @@ export default function InvoiceSettingsPage() {
     inWords: amountToWords(subtotal, isBangla),
   };
 
-  // Handle logo upload
-  const handleLogoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      if (file.size > 2 * 1024 * 1024) {
-        toast({
-          title: isBangla ? "ফাইল বড় হয়েছে" : "File too large",
-          description: isBangla
-            ? "লোগো ২MB এর চেয়ে ছোট হতে হবে"
-            : "Logo must be smaller than 2MB",
-          variant: "destructive",
-        });
-        return;
-      }
-
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        setLogoPreview(reader.result as string);
-        toast({
-          title: isBangla ? "লোগো আপলোড হয়েছে" : "Logo uploaded",
-          description: isBangla
-            ? "নতুন লোগো সফলভাবে আপলোড হয়েছে"
-            : "New logo uploaded successfully",
-        });
-      };
-      reader.readAsDataURL(file);
-    }
-  };
-
-  // Remove logo
-  const handleRemoveLogo = () => {
-    setLogoPreview(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
-    toast({
-      title: isBangla ? "লোগো সরানো হয়েছে" : "Logo removed",
-      description: isBangla
-        ? "লোগো সফলভাবে সরানো হয়েছে"
-        : "Logo has been removed",
-    });
-  };
-
   // Save settings
   const handleSave = async () => {
     setIsSaving(true);
@@ -336,10 +281,6 @@ export default function InvoiceSettingsPage() {
       await new Promise((resolve) => setTimeout(resolve, 600));
       if (typeof window !== "undefined") {
         const settings = {
-          logoUrl: logoPreview,
-          businessName,
-          businessAddress,
-          businessPhone,
           invoicePrefix,
           footerNote,
           returnPolicy,
@@ -374,159 +315,6 @@ export default function InvoiceSettingsPage() {
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 items-start">
         {/* Left Side: Settings Forms (60% = 3/5 cols) */}
         <div className="lg:col-span-3 space-y-6">
-          {/* Logo Upload Section */}
-          <SettingsCard>
-            <SectionHeader
-              icon={ImageIcon}
-              title={isBangla ? "ব্যবসার লোগো" : "Business Logo"}
-              description={
-                isBangla
-                  ? "ইনভয়েসে দেখানোর জন্য লোগো আপলোড করুন"
-                  : "Upload logo for invoices"
-              }
-              iconColor="primary"
-            />
-
-            <div className="flex flex-col sm:flex-row items-start gap-6">
-              {/* Logo Preview */}
-              <div
-                className={cn(
-                  "w-32 h-32 rounded-xl border-2 border-dashed flex items-center justify-center overflow-hidden flex-shrink-0",
-                  logoPreview
-                    ? "border-primary/30 bg-primary/5"
-                    : "border-border bg-muted/30",
-                )}
-              >
-                {logoPreview ? (
-                  <img
-                    src={logoPreview}
-                    alt="Logo preview"
-                    className="w-full h-full object-contain p-2"
-                  />
-                ) : (
-                  <div className="text-center">
-                    <ImageIcon className="h-8 w-8 text-muted-foreground/30 mx-auto mb-2" />
-                    <span className="text-[10px] text-muted-foreground/50">
-                      {isBangla ? "লোগো নেই" : "No logo"}
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              {/* Upload Actions */}
-              <div className="flex-1 w-full space-y-3">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  onChange={handleLogoUpload}
-                  className="hidden"
-                />
-                <Button
-                  variant="outline"
-                  className="w-full h-11 rounded-xl"
-                  onClick={() => fileInputRef.current?.click()}
-                >
-                  <Upload className="h-4 w-4 mr-2" />
-                  {isBangla ? "লোগো আপলোড করুন" : "Upload Logo"}
-                </Button>
-                {logoPreview && (
-                  <Button
-                    variant="ghost"
-                    className="w-full h-9 rounded-xl text-destructive hover:bg-destructive/10"
-                    onClick={handleRemoveLogo}
-                  >
-                    <X className="h-4 w-4 mr-2" />
-                    {isBangla ? "লোগো সরান" : "Remove Logo"}
-                  </Button>
-                )}
-                <p className="text-xs text-muted-foreground">
-                  {isBangla
-                    ? "PNG, JPG বা SVG • সর্বোচ্চ 2MB"
-                    : "PNG, JPG or SVG • Max 2MB"}
-                </p>
-              </div>
-            </div>
-          </SettingsCard>
-
-          {/* Business Information Section */}
-          <SettingsCard>
-            <SectionHeader
-              icon={Building2}
-              title={isBangla ? "ব্যবসার তথ্য" : "Business Information"}
-              description={
-                isBangla
-                  ? "ইনভয়েসে দেখানোর তথ্য"
-                  : "Information shown on invoices"
-              }
-              iconColor="indigo"
-            />
-
-            <div className="w-full space-y-4">
-              <SettingsInput
-                label={isBangla ? "ব্যবসার নাম" : "Business Name"}
-                icon={Building2}
-                value={businessName}
-                onChange={setBusinessName}
-                placeholder={
-                  isBangla ? "ব্যবসার নাম লিখুন" : "Enter business name"
-                }
-              />
-              <SettingsInput
-                label={isBangla ? "ঠিকানা" : "Address"}
-                icon={MapPin}
-                value={businessAddress}
-                onChange={setBusinessAddress}
-                placeholder={isBangla ? "ঠিকানা লিখুন" : "Enter address"}
-              />
-              <SettingsInput
-                label={isBangla ? "ফোন" : "Phone"}
-                icon={Phone}
-                value={businessPhone}
-                onChange={setBusinessPhone}
-                placeholder="01XXXXXXXXX"
-              />
-            </div>
-          </SettingsCard>
-
-          {/* Customer Information Section */}
-          <SettingsCard>
-            <SectionHeader
-              icon={User}
-              title={isBangla ? "গ্রাহকের তথ্য" : "Customer Information"}
-              description={
-                isBangla
-                  ? "ইনভয়েসে দেখানোর জন্য গ্রাহকের তথ্য"
-                  : "Customer details shown on invoice"
-              }
-              iconColor="emerald"
-            />
-
-            <div className="w-full space-y-4">
-              <SettingsInput
-                label={isBangla ? "গ্রাহকের নাম" : "Customer Name"}
-                icon={User}
-                value={customerName}
-                onChange={setCustomerName}
-                placeholder={isBangla ? "গ্রাহকের নাম লিখুন" : "Enter customer name"}
-              />
-              <SettingsInput
-                label={isBangla ? "ফোন নম্বর" : "Phone Number"}
-                icon={Phone}
-                value={customerPhone}
-                onChange={setCustomerPhone}
-                placeholder="01XXXXXXXXX"
-              />
-              <SettingsInput
-                label={isBangla ? "ঠিকানা" : "Address"}
-                icon={MapPin}
-                value={customerAddress}
-                onChange={setCustomerAddress}
-                placeholder={isBangla ? "ঠিকানা লিখুন" : "Enter address"}
-              />
-            </div>
-          </SettingsCard>
-
           {/* Invoice Settings Section */}
           <SettingsCard>
             <SectionHeader
@@ -534,8 +322,8 @@ export default function InvoiceSettingsPage() {
               title={isBangla ? "ইনভয়েস নম্বর ও সাইজ" : "Invoice Formatting"}
               description={
                 isBangla
-                  ? "প্রিফিক্স এবং পেপার সাইজ নির্বাচন করুন"
-                  : "Set prefix and paper format"
+                  ? "প্রিফিক্স এবং প্রিন্টার সাইজ নির্বাচন করুন"
+                  : "Set prefix and printer size"
               }
               iconColor="primary"
             />
@@ -549,10 +337,10 @@ export default function InvoiceSettingsPage() {
                 placeholder="INV-"
               />
 
-              {/* Paper Size Selector */}
+              {/* Printer Size Selector */}
               <div className="space-y-2">
                 <Label className="text-xs font-medium text-muted-foreground">
-                  {isBangla ? "কাগজের সাইজ" : "Paper Size"}
+                  {isBangla ? "প্রিন্টার সাইজ" : "Printer Size"}
                 </Label>
                 <div className="grid grid-cols-2 gap-3">
                   <button

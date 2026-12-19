@@ -127,11 +127,11 @@ export default function WarehouseOverviewPage() {
       />
 
       {/* 3. 5 Operational Summary KPI Cards */}
-      <WarehouseKpiCards
+      {/* <WarehouseKpiCards
         warehouses={displayedWarehouses}
         transfers={transfers}
         isBangla={isBangla}
-      />
+      /> */}
 
       {/* 4. Warehouse List Table with Row Navigation */}
       <WarehouseListTable

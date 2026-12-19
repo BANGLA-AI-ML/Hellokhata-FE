@@ -650,58 +650,6 @@ export default function ExpensePageContent() {
               : "Track, manage and analyze your business expenses"
           }
           showBack
-          actions={
-            <div className="hidden md:flex items-center flex-wrap gap-2.5">
-              {/* Export Report Button */}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <button className="h-9 px-3.5 rounded-xl border border-border/80 bg-card/60 hover:bg-card text-xs font-medium text-muted-foreground hover:text-foreground flex items-center gap-2 transition-colors cursor-pointer shadow-2xs">
-                    <Download className="h-3.5 w-3.5 text-muted-foreground" />
-                    <span>
-                      {isBangla ? "রিপোর্ট ডাউনলোড" : "Export Report"}
-                    </span>
-                    <ChevronDown className="h-3 w-3 text-muted-foreground" />
-                  </button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="end"
-                  className="w-48 bg-card border-border"
-                >
-                  <DropdownMenuItem
-                    onClick={() =>
-                      toast({
-                        title: isBangla
-                          ? "CSV ডাউনলোড হচ্ছে..."
-                          : "Exporting CSV...",
-                        description: isBangla
-                          ? "ব্যয় রিপোর্ট CSV ফাইলে ডাউনলোড সম্পন্ন।"
-                          : "Expense report downloaded as CSV.",
-                      })
-                    }
-                  >
-                    {isBangla ? "CSV ফাইল (.csv)" : "Export as CSV (.csv)"}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() =>
-                      toast({
-                        title: isBangla
-                          ? "PDF তৈরি হচ্ছে..."
-                          : "Generating PDF...",
-                        description: isBangla
-                          ? "ব্যয় রিপোর্ট PDF ফরম্যাটে প্রস্তুত।"
-                          : "Expense report compiled as PDF.",
-                      })
-                    }
-                  >
-                    {isBangla ? "PDF ডকুমেন্ট (.pdf)" : "Export as PDF (.pdf)"}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => window.print()}>
-                    {isBangla ? "প্রিন্ট করুন" : "Print Report"}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          }
         />
 
         {/* =========================================================================

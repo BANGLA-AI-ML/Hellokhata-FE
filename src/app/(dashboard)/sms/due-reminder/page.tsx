@@ -30,6 +30,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useParties } from "@/hooks/api/useParties";
 import { useSendDueReminder } from "@/hooks/api/useSMS";
+import { useBusiness } from "@/stores/sessionStore";
 
 interface DueReminderItem {
   id: string;
@@ -44,6 +45,8 @@ interface DueReminderItem {
 
 export default function DueReminderPage() {
   const { isBangla } = useAppTranslation();
+  const business = useBusiness();
+  const storeName = business?.name || "HelloKhata";
 
   const [remindedIds, setRemindedIds] = useState<string[]>([]);
   const [searchQuery, setSearchQuery] = useState("");
@@ -99,9 +102,7 @@ export default function DueReminderPage() {
   const [previewMessage, setPreviewMessage] = useState("");
 
   const buildDefaultReminderMessage = (item: DueReminderItem) =>
-    isBangla
-      ? `(HelloKhata) প্রিয় ${item.customerName}, আপনার বকেয়া বিল ৳${item.totalDueAmount.toLocaleString()} দ্রুত পরিশোধ করার জন্য বিনীত অনুরোধ করা হলো। ধন্যবাদ।`
-      : `(HelloKhata) Dear ${item.customerName}, you have an outstanding due of BDT ${item.totalDueAmount.toLocaleString()}${item.invoiceNo ? ` (${item.invoiceNo})` : ""}. Kindly clear your balance at your convenience.`;
+    `${item.customerName} আপনার মোট বকেয়া ৳${item.totalDueAmount.toLocaleString()} দ্রুত পরিশোধ করুন\n- ${storeName}`;
 
   const filteredItems = useMemo(() => {
     return customerDueItems.filter((item) => {
@@ -505,8 +506,8 @@ export default function DueReminderPage() {
             <Textarea
               rows={4}
               value={previewMessage}
-              onChange={(e) => setPreviewMessage(e.target.value)}
-              className="rounded-xl bg-background/80 border-border/60 text-sm resize-none"
+              readOnly
+              className="rounded-xl bg-background/80 border-border/60 text-sm resize-none cursor-default focus-visible:ring-0"
             />
           </div>
 

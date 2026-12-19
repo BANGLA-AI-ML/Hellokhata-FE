@@ -56,6 +56,7 @@ export function createV2Transport(options: V2TransportOptions) {
     body?: unknown,
     signal?: AbortSignal,
     allowEmpty = false,
+    extraHeaders?: Record<string, string>,
   ): Promise<V2Result> {
     let response: Response;
     try {
@@ -63,7 +64,11 @@ export function createV2Transport(options: V2TransportOptions) {
         options.baseUrl.replace(/\/$/, "") + "/ai/v2/" + path,
         {
           method,
-          headers: { ...options.headers(), "Content-Type": "application/json" },
+          headers: {
+            ...options.headers(),
+            ...(extraHeaders ?? {}),
+            "Content-Type": "application/json",
+          },
           credentials: "include",
           redirect: "error",
           ...(body === undefined ? {} : { body: JSON.stringify(body) }),
@@ -201,15 +206,29 @@ export function createV2Transport(options: V2TransportOptions) {
       ),
     recoverAction: (actionId: string, signal?: AbortSignal) =>
       call("actions/" + id(actionId), "GET", undefined, signal),
+    recoverOperationByKey: (sourceOperationKey: string, signal?: AbortSignal) =>
+      call(
+        "operations/by-key/" + encodeURIComponent(sourceOperationKey),
+        "GET",
+        undefined,
+        signal,
+      ),
+    getReceipt: (receiptId: string, signal?: AbortSignal) =>
+      call("receipts/" + id(receiptId), "GET", undefined, signal),
     command: (command: ActionCommand, signal?: AbortSignal) => {
       if (!commandValid(command))
         throw new V2TransportError("INVALID_ACTION_COMMAND", 0, false);
+      const extraHeaders =
+        command.command === "CONFIRM"
+          ? { "x-source-operation-key": command.idempotencyKey }
+          : undefined;
       return call(
         "actions/" + id(command.actionId) + "/commands",
         "POST",
         command,
         signal,
         command.command === "REJECT",
+        extraHeaders,
       );
     },
   };

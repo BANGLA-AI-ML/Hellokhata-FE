@@ -34,85 +34,116 @@ import { Warehouse, MOCK_BRANCHES } from "./WarehouseMockData";
 import { EditWarehouseModal } from "./EditWarehouseModal";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { useDateFormat } from "@/hooks/useAppTranslation";
 
 interface WarehouseListTableProps {
-  warehouses: Warehouse[];
+  warehouses?: any[];
   isBangla?: boolean;
   onOpenNewModal?: () => void;
 }
 
 export function WarehouseListTable({
-  warehouses,
+  warehouses = [],
   isBangla = false,
   onOpenNewModal,
 }: WarehouseListTableProps) {
   const router = useRouter();
+  const { formatDate } = useDateFormat();
   const [searchQuery, setSearchQuery] = useState("");
   const [branchFilter, setBranchFilter] = useState("all");
   const [statusFilter, setStatusFilter] = useState("all");
 
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [currentPage, setCurrentPage] = useState(1);
-  const [editingWarehouse, setEditingWarehouse] = useState<Warehouse | null>(null);
+  const [editingWarehouse, setEditingWarehouse] = useState<Warehouse | null>(
+    null,
+  );
   const itemsPerPage = 5;
 
   const handleBulkDelete = (ids: string[]) => {
     toast.success(
       isBangla
         ? `${ids.length}টি ওয়্যারহাউস সফলভাবে মুছে ফেলা হয়েছে!`
-        : `${ids.length} warehouses deleted successfully!`
+        : `${ids.length} warehouses deleted successfully!`,
     );
     setSelectedIds([]);
   };
 
-  const handleBulkStatusChange = (ids: string[], status: "active" | "inactive" | "maintenance") => {
+  const handleBulkStatusChange = (
+    ids: string[],
+    status: "active" | "inactive" | "maintenance",
+  ) => {
     toast.success(
       isBangla
         ? `${ids.length}টি ওয়্যারহাউসের স্ট্যাটাস '${status}' আপডেট করা হয়েছে!`
-        : `Updated status to '${status}' for ${ids.length} warehouses!`
+        : `Updated status to '${status}' for ${ids.length} warehouses!`,
     );
     setSelectedIds([]);
   };
 
+  const safeWarehouses = Array.isArray(warehouses) ? warehouses : [];
+
   const handleExportCsv = () => {
-    const headers = ["Name", "Code", "Type", "Branch", "Manager", "City", "Status", "Stock Value", "Available Units"];
-    const rows = warehouses.map((w) => [
-      `"${w.name}"`,
-      `"${w.code}"`,
-      `"${w.type || ''}"`,
-      `"${w.branchName}"`,
-      `"${w.managerName}"`,
-      `"${w.city}"`,
-      `"${w.status}"`,
-      w.stockValue,
-      w.totalStockUnits || 0,
+    const headers = [
+      "Name",
+      "Code",
+      "Location",
+      "Manager",
+      "Manager Phone",
+      "Status",
+      "Created At",
+    ];
+    const rows = safeWarehouses.map((w) => [
+      `"${w.name || ""}"`,
+      `"${w.code || ""}"`,
+      `"${w.location || w.city || ""}"`,
+      `"${w.managerName || ""}"`,
+      `"${w.managerPhone || ""}"`,
+      `"${w.status || ""}"`,
+      `"${w.createdAt || ""}"`,
     ]);
 
-    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
+    const csvContent =
+      "data:text/csv;charset=utf-8," +
+      [headers.join(","), ...rows.map((e) => e.join(","))].join("\n");
     const encodedUri = encodeURI(csvContent);
     const link = document.createElement("a");
     link.setAttribute("href", encodedUri);
-    link.setAttribute("download", `Hellokhata_Warehouses_${new Date().toISOString().slice(0, 10)}.csv`);
+    link.setAttribute(
+      "download",
+      `Hellokhata_Warehouses_${new Date().toISOString().slice(0, 10)}.csv`,
+    );
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
-    toast.success(isBangla ? "ওয়্যারহাউস ডেটা CSV ফাইল হিসাবে এক্সপোর্ট হয়েছে!" : "Warehouses exported to CSV file!");
+    toast.success(
+      isBangla
+        ? "ওয়্যারহাউস ডেটা CSV ফাইল হিসাবে এক্সপোর্ট হয়েছে!"
+        : "Warehouses exported to CSV file!",
+    );
   };
 
   const filteredWarehouses = useMemo(() => {
-    return warehouses?.filter((wh) => {
+    const q = searchQuery.toLowerCase().trim();
+    return safeWarehouses.filter((wh) => {
       const matchesSearch =
-        wh.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        wh.code.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        wh.managerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        wh.city.toLowerCase().includes(searchQuery.toLowerCase());
+        !q ||
+        wh?.name?.toLowerCase().includes(q) ||
+        wh?.code?.toLowerCase().includes(q) ||
+        wh?.location?.toLowerCase().includes(q) ||
+        wh?.managerName?.toLowerCase().includes(q) ||
+        wh?.managerPhone?.toLowerCase().includes(q) ||
+        wh?.city?.toLowerCase().includes(q);
 
-      const matchesBranch = branchFilter === "all" || wh.branchId === branchFilter;
-      const matchesStatus = statusFilter === "all" || wh.status === statusFilter;
+      const matchesBranch =
+        branchFilter === "all" || wh.branchId === branchFilter;
+      const matchesStatus =
+        statusFilter === "all" ||
+        (wh.status || "").toLowerCase() === statusFilter.toLowerCase();
 
       return matchesSearch && matchesBranch && matchesStatus;
     });
-  }, [warehouses, searchQuery, branchFilter, statusFilter]);
+  }, [safeWarehouses, searchQuery, branchFilter, statusFilter]);
 
   const totalPages = Math.ceil(filteredWarehouses?.length / itemsPerPage) || 1;
   const paginatedWarehouses = useMemo(() => {
@@ -135,7 +166,7 @@ export function WarehouseListTable({
   };
 
   const getStatusBadge = (status: string) => {
-    switch (status) {
+    switch ((status || "").toLowerCase()) {
       case "active":
         return (
           <Badge className="bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20 text-[10px] font-semibold px-2 py-0">
@@ -231,7 +262,11 @@ export function WarehouseListTable({
                 setSearchQuery(e.target.value);
                 setCurrentPage(1);
               }}
-              placeholder={isBangla ? "ওয়্যারহাউস কোড বা নাম দিয়ে খুঁজুন..." : "Search by code, warehouse name, location..."}
+              placeholder={
+                isBangla
+                  ? "ওয়্যারহাউস কোড বা নাম দিয়ে খুঁজুন..."
+                  : "Search by code, warehouse name, location..."
+              }
               className="pl-8 text-xs h-8 bg-background/50 border-input"
             />
           </div>
@@ -248,23 +283,42 @@ export function WarehouseListTable({
                     onCheckedChange={toggleSelectAll}
                   />
                 </th>
-                <th className="p-3 font-semibold">{isBangla ? "ওয়্যারহাউস ও কোড" : "Warehouse & Code"}</th>
-                <th className="p-3 font-semibold">{isBangla ? "অবস্থান" : "Location"}</th>
-                <th className="p-3 font-semibold">{isBangla ? "ম্যানেজার" : "Manager"}</th>
-                <th className="p-3 font-semibold text-right">{isBangla ? "প্রাপ্য স্টক" : "Available Items"}</th>
-                <th className="p-3 font-semibold text-right">{isBangla ? "স্টক মূল্য" : "Stock Value"}</th>
-                <th className="p-3 font-semibold">{isBangla ? "স্ট্যাটাস" : "Status"}</th>
-                <th className="p-3 font-semibold text-right">{isBangla ? "অ্যাকশন" : "Actions"}</th>
+                <th className="p-3 font-semibold">
+                  {isBangla ? "ওয়্যারহাউস ও কোড" : "Warehouse & Code"}
+                </th>
+                <th className="p-3 font-semibold">
+                  {isBangla ? "অবস্থান" : "Location"}
+                </th>
+                <th className="p-3 font-semibold">
+                  {isBangla ? "ম্যানেজার" : "Manager"}
+                </th>
+                <th className="p-3 font-semibold">
+                  {isBangla ? "ম্যানেজার ফোন" : "Manager Phone"}
+                </th>
+                <th className="p-3 font-semibold">
+                  {isBangla ? "স্ট্যাটাস" : "Status"}
+                </th>
+                <th className="p-3 font-semibold">
+                  {isBangla ? "তৈরির তারিখ" : "Created At"}
+                </th>
+                <th className="p-3 font-semibold text-right">
+                  {isBangla ? "অ্যাকশন" : "Actions"}
+                </th>
               </tr>
             </thead>
 
             <tbody className="divide-y divide-border/40">
               {paginatedWarehouses?.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="p-8 text-center text-muted-foreground space-y-3">
+                  <td
+                    colSpan={8}
+                    className="p-8 text-center text-muted-foreground space-y-3"
+                  >
                     <Building2 className="h-8 w-8 text-muted-foreground/40 mx-auto" />
                     <p className="font-semibold text-foreground text-xs">
-                      {isBangla ? "কোনো ওয়্যারহাউস পাওয়া যায়নি" : "No Warehouses Found"}
+                      {isBangla
+                        ? "কোনো ওয়্যারহাউস পাওয়া যায়নি"
+                        : "No Warehouses Found"}
                     </p>
                     {onOpenNewModal && (
                       <Button
@@ -273,7 +327,9 @@ export function WarehouseListTable({
                         onClick={onOpenNewModal}
                         className="mt-2 h-8 text-xs font-semibold cursor-pointer"
                       >
-                        {isBangla ? "নতুন ওয়্যারহাউস যোগ করুন" : "Create Warehouse"}
+                        {isBangla
+                          ? "নতুন ওয়্যারহাউস যোগ করুন"
+                          : "Create Warehouse"}
                       </Button>
                     )}
                   </td>
@@ -285,20 +341,25 @@ export function WarehouseListTable({
                   return (
                     <tr
                       key={wh.id}
-                      onClick={() => router.push(`/inventory/warehouse/${wh.id}`)}
+                      onClick={() =>
+                        router.push(`/inventory/warehouse/${wh.id}`)
+                      }
                       className={`hover:bg-muted/30 transition-colors cursor-pointer ${
                         isSelected ? "bg-primary/5" : ""
                       }`}
                     >
                       {/* Checkbox */}
-                      <td className="p-3 text-center" onClick={(e) => e.stopPropagation()}>
+                      <td
+                        className="p-3 text-center"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <Checkbox
                           checked={isSelected}
                           onCheckedChange={() =>
                             setSelectedIds((prev) =>
                               prev.includes(wh.id)
                                 ? prev.filter((i) => i !== wh.id)
-                                : [...prev, wh.id]
+                                : [...prev, wh.id],
                             )
                           }
                         />
@@ -310,44 +371,52 @@ export function WarehouseListTable({
                           <p className="font-bold text-foreground hover:text-primary transition-colors text-xs">
                             {wh.name}
                           </p>
-                          <Badge variant="outline" className="text-[9px] py-0 font-mono bg-muted text-muted-foreground mt-0.5">
+                          <Badge
+                            variant="outline"
+                            className="text-[9px] py-0 font-mono bg-muted text-muted-foreground mt-0.5"
+                          >
                             {wh.code}
                           </Badge>
                         </div>
                       </td>
 
-                      {/* Location (City, Branch) */}
+                      {/* Location */}
                       <td className="p-3 text-muted-foreground font-medium text-[11px]">
-                        {wh.city}, {wh.branchName}
+                        {wh.location ||
+                          [wh.city, wh.branchName].filter(Boolean).join(", ") ||
+                          "—"}
                       </td>
 
                       {/* Manager */}
                       <td className="p-3 font-medium text-foreground">
-                        {wh.managerName}
+                        {wh.managerName || "—"}
                       </td>
 
-                      {/* Available Qty */}
-                      <td className="p-3 text-right font-bold font-mono text-foreground">
-                        {(wh.availableUnits || wh?.totalStockUnits)?.toLocaleString()}
-                      </td>
-
-                      {/* Stock Value */}
-                      <td className="p-3 text-right font-bold font-mono text-emerald-600 dark:text-emerald-400">
-                        ৳{wh?.stockValue?.toLocaleString("en-IN")}
+                      {/* Manager Phone */}
+                      <td className="p-3 font-mono text-muted-foreground text-[11px]">
+                        {wh.managerPhone || "—"}
                       </td>
 
                       {/* Status */}
-                      <td className="p-3">
-                        {getStatusBadge(wh.status)}
+                      <td className="p-3">{getStatusBadge(wh.status)}</td>
+
+                      {/* Created At */}
+                      <td className="p-3 text-muted-foreground text-[11px] whitespace-nowrap">
+                        {wh.createdAt ? formatDate(wh.createdAt) : "—"}
                       </td>
 
                       {/* Actions */}
-                      <td className="p-3 text-right" onClick={(e) => e.stopPropagation()}>
+                      <td
+                        className="p-3 text-right"
+                        onClick={(e) => e.stopPropagation()}
+                      >
                         <div className="flex items-center justify-end gap-1">
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => router.push("/inventory/warehouse/transfers/new")}
+                            onClick={() =>
+                              router.push("/inventory/warehouse/transfers/new")
+                            }
                             className="h-7 text-xs px-2 font-semibold text-blue-600 dark:text-blue-400 hover:bg-blue-500/10 cursor-pointer gap-1"
                             title={isBangla ? "স্টক ট্রান্সফার" : "Transfer"}
                           >
@@ -355,7 +424,11 @@ export function WarehouseListTable({
                           </Button>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="sm" className="h-7 w-7 p-0 cursor-pointer">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                className="h-7 w-7 p-0 cursor-pointer"
+                              >
                                 <MoreHorizontal className="h-4 w-4 text-muted-foreground" />
                               </Button>
                             </DropdownMenuTrigger>
@@ -371,12 +444,18 @@ export function WarehouseListTable({
                               </DropdownMenuItem>
                               <DropdownMenuItem
                                 onClick={() => {
-                                  toast.success(isBangla ? "ওয়্যারহাউস মুছে ফেলা হয়েছে!" : "Warehouse deleted successfully!");
+                                  toast.success(
+                                    isBangla
+                                      ? "ওয়্যারহাউস মুছে ফেলা হয়েছে!"
+                                      : "Warehouse deleted successfully!",
+                                  );
                                 }}
                                 className="cursor-pointer gap-2 text-destructive focus:bg-destructive/10 focus:text-destructive"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
-                                <span>{isBangla ? "মুছে ফেলুন" : "Delete"}</span>
+                                <span>
+                                  {isBangla ? "মুছে ফেলুন" : "Delete"}
+                                </span>
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
@@ -396,11 +475,11 @@ export function WarehouseListTable({
             {isBangla
               ? `${filteredWarehouses?.length}টির মধ্যে ${(currentPage - 1) * itemsPerPage + 1}-${Math.min(
                   currentPage * itemsPerPage,
-                  filteredWarehouses?.length
+                  filteredWarehouses?.length,
                 )} দেখাচ্ছে`
               : `Showing ${(currentPage - 1) * itemsPerPage + 1}-${Math.min(
                   currentPage * itemsPerPage,
-                  filteredWarehouses?.length
+                  filteredWarehouses?.length,
                 )} of ${filteredWarehouses?.length} warehouses`}
           </p>
 

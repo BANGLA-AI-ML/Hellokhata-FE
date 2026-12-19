@@ -1,34 +1,43 @@
-import { WEB_API_ORIGIN } from "../lib/api-url";
-
-let refreshInFlight: Promise<boolean> | undefined;
+import {
+  performWebCookieRefresh,
+  runSharedWebSessionRefresh,
+} from "../lib/authRefreshCoordinator";
+import { useSessionStore } from "../stores/sessionStore";
 
 /**
- * Retries one ERP request after the cookie-backed session is refreshed.
- * The caller keeps its original idempotency key, so a retry cannot create a
- * second AI command or request.
+ * Retries one ERP request after the cookie-backed session is refreshed via
+ * the shared web refresh coordinator. Preserves the caller's idempotency key.
  */
 export async function fetchWithSessionRefresh(
   input: RequestInfo | URL,
   init: RequestInit,
   fetcher: typeof fetch = globalThis.fetch,
 ): Promise<Response> {
-  const request = () =>
-    fetcher(input, { ...init, credentials: "include" });
-  const response = await request();
+  const buildInit = (overrideToken?: string): RequestInit => {
+    if (!overrideToken) return { ...init, credentials: "include" };
+    const headers = new Headers(init.headers);
+    headers.set("Authorization", `Bearer ${overrideToken}`);
+    return { ...init, headers, credentials: "include" };
+  };
+
+  const response = await fetcher(input, buildInit());
   if (response.status !== 401 || init.signal?.aborted) return response;
 
-  if (!refreshInFlight) {
-    refreshInFlight = fetcher(WEB_API_ORIGIN + "/api/auth/refresh", {
-      method: "POST",
-      credentials: "include",
-      redirect: "error",
-    })
-      .then((refresh) => refresh.ok)
-      .catch(() => false)
-      .finally(() => {
-        refreshInFlight = undefined;
-      });
+  const stateBefore = useSessionStore.getState();
+  const sessionKey = `${stateBefore.user?.id ?? "anon"}:${stateBefore.business?.id ?? "none"}:${stateBefore.sessionEpoch ?? 0}`;
+
+  const refreshResult = await runSharedWebSessionRefresh(sessionKey, () =>
+    performWebCookieRefresh(fetcher),
+  );
+  if (!refreshResult.ok) return response;
+
+  const stateAfter = useSessionStore.getState();
+  const afterKey = `${stateAfter.user?.id ?? "anon"}:${stateAfter.business?.id ?? "none"}:${stateAfter.sessionEpoch ?? 0}`;
+  if (afterKey !== sessionKey) return response;
+
+  if (refreshResult.accessToken) {
+    useSessionStore.setState({ token: refreshResult.accessToken });
   }
-  if (!(await refreshInFlight)) return response;
-  return request();
+
+  return fetcher(input, buildInit(refreshResult.accessToken));
 }

@@ -18,6 +18,8 @@ export interface RecoveryTarget {
   requestId?: string;
   actionId?: string;
   clientRequestId?: string;
+  operationKey?: string;
+  pendingRequest?: PublicUserRequest;
 }
 /** Shared headless state for the canonical chat and all gated entry points.
  * Every callback captures a local generation; confirmations are never retried
@@ -34,6 +36,8 @@ export function createV2StateClient(
   let attempt = 0;
   let recovery: ({ requestKey: string } & RecoveryTarget) | undefined;
   let restoring = false;
+  let lastSubmittedRequest: PublicUserRequest | undefined;
+  let lastFailure: { code: string; status?: number; retryable: boolean } | undefined;
   const remember = () =>
     recoveryChanged?.(
       recovery
@@ -41,6 +45,12 @@ export function createV2StateClient(
             requestId: recovery.requestId,
             actionId: recovery.actionId,
             clientRequestId: recovery.clientRequestId,
+            ...(recovery.operationKey
+              ? { operationKey: recovery.operationKey }
+              : {}),
+            ...(recovery.pendingRequest
+              ? { pendingRequest: recovery.pendingRequest }
+              : {}),
           }
         : undefined,
     );
@@ -53,6 +63,7 @@ export function createV2StateClient(
   function deliver(result: V2Result, key: string) {
     if (!active(key)) return;
     if (result.status === 202) {
+      const pendingReq = recovery?.pendingRequest ?? lastSubmittedRequest;
       recovery = {
         requestKey: key,
         ...(recovery?.clientRequestId
@@ -64,6 +75,9 @@ export function createV2StateClient(
           : recovery?.actionId
             ? { actionId: recovery.actionId }
             : {}),
+        ...(pendingReq && !("action" in state) && !recovery?.actionId
+          ? { pendingRequest: pendingReq }
+          : {}),
       };
       remember();
       if (state.kind === "CONFIRMING")
@@ -84,8 +98,11 @@ export function createV2StateClient(
     if (
       state !== previous &&
       ["ANSWER", "COMPLETED", "ACTION_CLOSED"].includes(state.kind)
-    )
+    ) {
       recovery = undefined;
+      lastSubmittedRequest = undefined;
+      lastFailure = undefined;
+    }
     else if (state !== previous)
       recovery = {
         requestKey: key,
@@ -123,13 +140,20 @@ export function createV2StateClient(
         deliver(result, key);
       }
     } catch (error) {
-      if (generation === attempt && !signal.aborted && active(key))
+      if (generation === attempt && !signal.aborted && active(key)) {
+        const isTransport = error instanceof V2TransportError;
+        const code = isTransport ? error.code : "INVALID_RESPONSE";
+        const retryable = isTransport ? error.retryable : false;
+        const status = isTransport ? error.status : undefined;
+        lastFailure = { code, status, retryable };
         dispatch({
           kind: "FAIL",
           requestKey: key,
-          code:
-            error instanceof V2TransportError ? error.code : "INVALID_RESPONSE",
+          code,
+          retryable,
+          ...(status !== undefined ? { status } : {}),
         });
+      }
     }
   }
   async function reviewCommand(
@@ -184,15 +208,25 @@ export function createV2StateClient(
       if (restoring) return;
       const validId =
         /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      const { pendingRequest, ...idOnlyTarget } = target;
       if (
-        !Object.values(target)
+        !Object.values(idOnlyTarget)
           .filter(Boolean)
           .every((v) => typeof v === "string" && validId.test(v)) ||
-        ![target.actionId, target.requestId, target.clientRequestId].some(
-          Boolean,
-        )
+        ![
+          target.actionId,
+          target.requestId,
+          target.clientRequestId,
+          target.operationKey,
+        ].some(Boolean)
       )
         throw new Error("INVALID_RECOVERY_TARGET");
+      if (
+        pendingRequest &&
+        pendingRequest.clientRequestId === target.clientRequestId
+      ) {
+        lastSubmittedRequest = pendingRequest;
+      }
       restoring = true;
       const key = uuid(),
         generation = ++attempt;
@@ -205,15 +239,20 @@ export function createV2StateClient(
       try {
         const result = target.actionId
           ? await transport.recoverAction(target.actionId, controller.signal)
-          : target.requestId
-            ? await transport.recoverRequest(
-                target.requestId,
+          : target.operationKey
+            ? await transport.recoverOperationByKey(
+                target.operationKey,
                 controller.signal,
               )
-            : await transport.recoverClientRequest(
-                target.clientRequestId!,
-                controller.signal,
-              );
+            : target.requestId
+              ? await transport.recoverRequest(
+                  target.requestId,
+                  controller.signal,
+                )
+              : await transport.recoverClientRequest(
+                  target.clientRequestId!,
+                  controller.signal,
+                );
         if (generation !== attempt || controller.signal.aborted) return;
         if (result.status === 200) {
           if (target.actionId) {
@@ -248,9 +287,20 @@ export function createV2StateClient(
         } else deliver(result, key);
       } catch (error) {
         if (generation === attempt) {
+          const isTransport = error instanceof V2TransportError;
+          const code = isTransport
+            ? error.code
+            : error instanceof Error
+              ? error.message
+              : "RECOVERY_FAILED";
+          const retryable = isTransport ? error.retryable : false;
+          const status = isTransport ? error.status : undefined;
+          lastFailure = { code, status, retryable };
           state = {
             kind: "FAILED",
-            code: error instanceof Error ? error.message : "RECOVERY_FAILED",
+            code,
+            retryable,
+            ...(status !== undefined ? { status } : {}),
           };
           changed(state);
         }
@@ -294,7 +344,13 @@ export function createV2StateClient(
             },
       );
       if (!active(key)) throw new Error("SEND_TRANSITION_REJECTED");
-      recovery = { requestKey: key, clientRequestId: input.clientRequestId };
+      lastSubmittedRequest = input;
+      lastFailure = undefined;
+      recovery = {
+        requestKey: key,
+        clientRequestId: input.clientRequestId,
+        pendingRequest: input,
+      };
       remember();
       await perform(key, (signal) => transport.submit(input, signal));
     },
@@ -311,7 +367,11 @@ export function createV2StateClient(
         nowMs: Date.now(),
       });
       if (!active(key)) throw new Error("CONFIRM_TRANSITION_REJECTED");
-      recovery = { requestKey: key, actionId: action.actionId };
+      recovery = {
+        requestKey: key,
+        actionId: action.actionId,
+        operationKey: idempotencyKey,
+      };
       remember();
       await perform(key, (signal) =>
         transport.command(
@@ -327,11 +387,23 @@ export function createV2StateClient(
       );
     },
     async recover() {
+      // Logical retry: if the backend reported RETRYABLE or WORKER_LEASE_EXPIRED
+      // (409/503 with retryable=true) and we still hold the exact original request,
+      // re-submit POST /requests with the SAME clientRequestId instead of looping GET -> 409.
+      if (
+        recovery?.clientRequestId &&
+        !recovery.actionId &&
+        lastFailure?.retryable &&
+        lastSubmittedRequest?.clientRequestId === recovery.clientRequestId
+      ) {
+        return this.submit(lastSubmittedRequest);
+      }
       if (
         recovery &&
         (state.kind === "FAILED" ||
           (!recovery.requestId &&
             !recovery.actionId &&
+            !recovery.operationKey &&
             recovery.clientRequestId) ||
           (recovery.actionId && !("action" in state)))
       ) {

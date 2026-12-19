@@ -46,8 +46,6 @@ import { AddPaymentOutModal } from "./AddPaymentOutModal";
 import { AdjustBalanceModal } from "./AdjustBalanceModal";
 import { AddReminderModal } from "./AddReminderModal";
 import { PaginationHelper } from "@/components/shared/PaginationHelper";
-import { SaleDetailsModal } from "./SaleDetailsModal";
-import { PurchaseDetailsModal } from "./PurchaseDetailsModal";
 import { PaymentDetailsModal } from "./PaymentDetailsModal";
 import { AdjustmentDetailsModal } from "./AdjustmentDetailsModal";
 import { OpeningBalanceDetailsModal } from "./OpeningBalanceDetailsModal";
@@ -78,6 +76,24 @@ export function PartyDetailsAndTransactions({
     setCurrentPage(1);
     setSelectedTransaction(null);
   }, [partyId]);
+
+  const handleTransactionClick = (entry: any) => {
+    if (entry?.type === "sale" || entry?.referenceType === "sale") {
+      const targetId = entry.referenceId || entry.id;
+      if (targetId) {
+        router.push(`/sales/${targetId}`);
+        return;
+      }
+    }
+    if (entry?.type === "purchase" || entry?.referenceType === "purchase") {
+      const targetId = entry.referenceId || entry.id;
+      if (targetId) {
+        router.push(`/purchases/${targetId}`);
+        return;
+      }
+    }
+    setSelectedTransaction(entry);
+  };
 
   const {
     data: ledgerData,
@@ -525,7 +541,7 @@ export function PartyDetailsAndTransactions({
                         <tr
                           key={entry.id}
                           className="hover:bg-muted/50 transition-colors cursor-pointer"
-                          onClick={() => setSelectedTransaction(entry)}
+                          onClick={() => handleTransactionClick(entry)}
                         >
                           <td className="px-6 py-4 font-semibold text-foreground max-w-[180px] truncate text-xs">
                             {entry.description}
@@ -752,7 +768,7 @@ export function PartyDetailsAndTransactions({
                     return (
                       <div
                         key={entry.id}
-                        onClick={() => setSelectedTransaction(entry)}
+                        onClick={() => handleTransactionClick(entry)}
                         className="p-3 rounded-xl border border-border/70 bg-card/50 hover:bg-muted/30 active:scale-[0.99] transition-all cursor-pointer space-y-2 shadow-2xs"
                       >
                         {/* Top row: Description + Status Badge */}
@@ -885,22 +901,6 @@ export function PartyDetailsAndTransactions({
         }
       />
 
-      {selectedTransaction && selectedTransaction.type === "sale" && (
-        <SaleDetailsModal
-          isOpen={selectedTransaction !== null}
-          onClose={() => setSelectedTransaction(null)}
-          saleId = {selectedTransaction.referenceId }
-        />
-      )}
-
-      {selectedTransaction && (selectedTransaction.type === "purchase" || selectedTransaction.referenceType === "purchase") && (
-        <PurchaseDetailsModal
-          isOpen={selectedTransaction !== null}
-          onClose={() => setSelectedTransaction(null)}
-          purchaseId = {selectedTransaction.referenceId }
-        />
-      )}
-  
       {selectedTransaction && (
         selectedTransaction.type === "payment" 
       ) && (

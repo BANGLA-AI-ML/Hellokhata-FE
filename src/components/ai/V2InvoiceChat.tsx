@@ -30,7 +30,11 @@ import {
   Sparkles,
 } from "lucide-react";
 import { getReviewSchema } from "../../services/ai-v2.schema";
-import { loadRecovery, saveRecovery } from "../../services/ai-v2.recovery";
+import {
+  canStartNewV2Chat,
+  loadRecovery,
+  saveRecovery,
+} from "../../services/ai-v2.recovery";
 import type { RecoveryTarget } from "../../services/ai-v2.state-client";
 import type {
   PublicChatResponse,
@@ -38,7 +42,11 @@ import type {
 } from "../../types/ai-integration/generic-tool.contract";
 
 /** Canonical ERP assistant: voice is preview-only; all execution is ERP-authorized. */
-export function V2InvoiceChat() {
+export function V2InvoiceChat({
+  appMode = "ERP",
+}: {
+  appMode?: "BASIC_SHOP" | "ERP";
+} = {}) {
   const [state, setState] = useState<GenericChatState>({ kind: "IDLE" });
   const [text, setText] = useState("");
   const [error, setError] = useState("");
@@ -93,7 +101,7 @@ export function V2InvoiceChat() {
   const conversation = useRef<string | undefined>(undefined);
   useEffect(() => {
     mounted.current = true;
-    const transport = createErpV2Transport(compileBrowserContract);
+    const transport = createErpV2Transport(compileBrowserContract, { appMode });
     clientRef.current = createV2StateClient(
       transport,
       (next) => {
@@ -347,7 +355,12 @@ export function V2InvoiceChat() {
     if (!review || contextChanged) return;
     const abort = new AbortController(),
       timer = setTimeout(() => abort.abort(), 10000);
-    void getReviewSchema(review.call.name, review.call.version, abort.signal)
+    void getReviewSchema(
+      review.call.name,
+      review.call.version,
+      abort.signal,
+      appMode,
+    )
       .then((value) => {
         if (!abort.signal.aborted) setReviewSchema(value);
       })
@@ -359,7 +372,7 @@ export function V2InvoiceChat() {
       clearTimeout(timer);
       abort.abort();
     };
-  }, [review, contextChanged]);
+  }, [review, contextChanged, appMode]);
   const scrollToLatest = () => {
     if (scrollRef.current)
       scrollRef.current.scrollTo({
@@ -376,15 +389,14 @@ export function V2InvoiceChat() {
           ? scrollRef.current.scrollHeight
           : 0;
   }, [messages, state.kind, audioState, showEdit]);
-  const canNewChat =
-    !busy &&
-    !contextChanged &&
-    audioState === "IDLE" &&
-    ((["IDLE", "ANSWER", "COMPLETED", "ACTION_CLOSED", "FAILED"].includes(
-      state.kind,
-    ) &&
-      !recoveryTarget?.actionId) ||
-      (state.kind === "ACTION_REVIEW" && expired));
+  const canNewChat = canStartNewV2Chat({
+    busy,
+    contextChanged,
+    audioState,
+    state,
+    expired,
+    recoveryTarget,
+  });
   const newChat = () => {
     if (!canNewChat) return;
     clientRef.current?.cancel();
@@ -414,9 +426,9 @@ export function V2InvoiceChat() {
     newChat();
     const targetContext = session + ":" + assignedBranchId;
     const target = loadRecovery(targetContext);
-    // An unconfirmed request can be abandoned for a fresh chat. Preserve any
-    // action recovery target because its execution outcome may be uncertain.
-    if (!target?.actionId) saveRecovery(targetContext, undefined);
+    // Preserve any unresolved action, operation-key, or client-request recovery target.
+    if (!target?.actionId && !target?.operationKey && !target?.clientRequestId)
+      saveRecovery(targetContext, undefined);
     useBranchStore.getState().setCurrentBranch(assignedBranchId);
     useBranchStore.getState().setViewAllBranches(false);
   };
