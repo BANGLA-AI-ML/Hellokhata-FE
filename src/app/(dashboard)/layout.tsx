@@ -12,9 +12,10 @@ import { useRouter } from 'next/navigation';
 import { useNotifications } from '@/hooks/api/useNotifications';
 import NotificatoinProvider from '@/components/notifications/NotificatoinProvider';
 import { AI_UI_ENABLED } from '@/lib/ai/config';
+import { resolveDashboardAccessState } from '@/lib/dashboard-auth-guard';
 
 // Simple store subscription for hydration
-const emptySubscribe = () => () => { };
+const emptySubscribe = () => () => {};
 
 const DashboardLayout = ({ children }) => {
   const [voiceModalOpen, setVoiceModalOpen] = useState(false);
@@ -24,15 +25,26 @@ const DashboardLayout = ({ children }) => {
   const mounted = useSyncExternalStore(
     emptySubscribe,
     () => true,
-    () => false
+    () => false,
   );
 
   // Get state from stores after mount
   const isAuthenticated = useSessionStore((state) => state.isAuthenticated);
+  const isLoading = useSessionStore((state) => state.isLoading);
   const toggleAiDrawer = useUiStore((state) => state.toggleAiDrawer);
-  const currentPage = useUiStore((state) => state.currentPage);
+  const accessState = resolveDashboardAccessState({
+    mounted,
+    isLoading,
+    isAuthenticated,
+  });
 
   const router = useRouter()
+
+  useEffect(() => {
+    if (accessState === 'redirect_login') {
+      router.replace('/login');
+    }
+  }, [accessState, router]);
   // Listen for command palette open event
   useEffect(() => {
     const handleOpenCommandPalette = () => setCommandPaletteOpen(true);
@@ -40,64 +52,67 @@ const DashboardLayout = ({ children }) => {
       if (AI_UI_ENABLED) setVoiceModalOpen(true);
     };
 
-    window.addEventListener('openCommandPalette', handleOpenCommandPalette);
-    window.addEventListener('openVoiceModal', handleOpenVoiceModal);
+    window.addEventListener("openCommandPalette", handleOpenCommandPalette);
+    window.addEventListener("openVoiceModal", handleOpenVoiceModal);
     return () => {
-      window.removeEventListener('openCommandPalette', handleOpenCommandPalette);
-      window.removeEventListener('openVoiceModal', handleOpenVoiceModal);
+      window.removeEventListener(
+        "openCommandPalette",
+        handleOpenCommandPalette,
+      );
+      window.removeEventListener("openVoiceModal", handleOpenVoiceModal);
     };
   }, []);
 
   // Keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (AI_UI_ENABLED && e.ctrlKey && e.key === '\\') {
+      if (AI_UI_ENABLED && e.ctrlKey && e.key === "\\") {
         e.preventDefault();
         toggleAiDrawer();
       }
-      if (AI_UI_ENABLED && e.ctrlKey && e.key === 'm') {
+      if (AI_UI_ENABLED && e.ctrlKey && e.key === "m") {
         e.preventDefault();
         setVoiceModalOpen(true);
       }
     };
 
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
   }, [toggleAiDrawer]);
 
 
-  // Loading state - show while hydrating
-  if (!mounted) {
+  // Loading or redirecting state - never trigger router navigation during render
+  if (accessState !== 'authenticated') {
     return (
-      <div className="h-screen flex items-center justify-center" style={{ backgroundColor: '#0F141B' }}>
+      <div
+        className="h-screen flex items-center justify-center"
+        style={{ backgroundColor: "#0F141B" }}
+      >
         <motion.div
           initial={{ opacity: 0, scale: 0.9 }}
           animate={{ opacity: 1, scale: 1 }}
           className="flex flex-col items-center gap-4"
         >
           <div
-            className="h-12 w-12 rounded-2xl flex items-center justify-center"
-            style={{ background: 'linear-gradient(135deg, #4F5BFF 0%, #6366F1 50%, #0FBF9F 100%)' }}
+            className="h-12 w-12 rounded-2xl flex items-center justify-center shadow-lg"
+            style={{
+              background: "linear-gradient(135deg, #0E5B43 0%, #052B20 100%)",
+            }}
           >
             <Sparkles className="h-6 w-6 text-white animate-pulse" />
           </div>
-          <p style={{ color: '#9DA7B3' }} className="text-sm">Loading Hello Khata...</p>
+          <p style={{ color: "#9DA7B3" }} className="text-sm">
+            Loading Hello Khata...
+          </p>
         </motion.div>
       </div>
     );
   }
 
-  // Show login page if not authenticated
-  if (!isAuthenticated) {
-    return router.push('/login')
-  }
-
 
   return (
     <NotificatoinProvider>
-      <AppLayout>
-        {children}
-      </AppLayout>
+      <AppLayout>{children}</AppLayout>
 
       {/* Voice Modal */}
       <VoiceModal
@@ -111,7 +126,7 @@ const DashboardLayout = ({ children }) => {
         onClose={() => setCommandPaletteOpen(false)}
       />
     </NotificatoinProvider>
-  )
-}
+  );
+};
 
-export default DashboardLayout
+export default DashboardLayout;

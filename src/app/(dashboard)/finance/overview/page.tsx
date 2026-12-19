@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import React, { useState } from 'react';
-import Link from 'next/link';
+import React, { useState } from "react";
+import Link from "next/link";
 import {
   Wallet,
   Building2,
@@ -25,7 +25,7 @@ import {
   ArrowDownRight,
   Printer,
   FileSpreadsheet,
-} from 'lucide-react';
+} from "lucide-react";
 import {
   ResponsiveContainer,
   BarChart,
@@ -36,124 +36,220 @@ import {
   PieChart,
   Pie,
   Cell,
-} from 'recharts';
-import { useAppTranslation } from '@/hooks/useAppTranslation';
-import { BackButton } from '@/components/common';
-import { useCurrency } from '@/hooks/useAppTranslation';
+} from "recharts";
+import { useAppTranslation } from "@/hooks/useAppTranslation";
+import { BackButton, PageHeader } from "@/components/common";
+import { useCurrency } from "@/hooks/useAppTranslation";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+} from "@/components/ui/dropdown-menu";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
-} from '@/components/ui/tooltip';
-import { toast } from 'sonner';
+} from "@/components/ui/tooltip";
+import { toast } from "sonner";
 
 // --- DATA STRUCTURES & MOCK DATA ---
 
 const INCOME_EXPENSE_DATA = [
-  { date: 'Jul 23', dateBn: '২৩ জুলাই', income: 42000, expense: 28000 },
-  { date: 'Jul 28', dateBn: '২৮ জুলাই', income: 68000, expense: 34000 },
-  { date: 'Aug 02', dateBn: '০২ আগস্ট', income: 94000, expense: 45000 },
-  { date: 'Aug 07', dateBn: '০৭ আগস্ট', income: 48000, expense: 38000 },
-  { date: 'Aug 12', dateBn: '১২ আগস্ট', income: 58000, expense: 42000 },
-  { date: 'Aug 17', dateBn: '১৭ আগস্ট', income: 75000, expense: 39000 },
-  { date: 'Aug 22', dateBn: '২২ আগস্ট', income: 88000, expense: 52000 },
+  { date: "Jul 23", dateBn: "২৩ জুলাই", income: 42000, expense: 28000 },
+  { date: "Jul 28", dateBn: "২৮ জুলাই", income: 68000, expense: 34000 },
+  { date: "Aug 02", dateBn: "০২ আগস্ট", income: 94000, expense: 45000 },
+  { date: "Aug 07", dateBn: "০৭ আগস্ট", income: 48000, expense: 38000 },
+  { date: "Aug 12", dateBn: "১২ আগস্ট", income: 58000, expense: 42000 },
+  { date: "Aug 17", dateBn: "১৭ আগস্ট", income: 75000, expense: 39000 },
+  { date: "Aug 22", dateBn: "২২ আগস্ট", income: 88000, expense: 52000 },
 ];
 
 const CASH_FLOW_DATA = [
-  { name: 'Cash Inflow', nameBn: 'নগদ আগমন', value: 186340, percentage: '62%', colorHex: '#10b981' },
-  { name: 'Cash Outflow', nameBn: 'নগদ নির্গমন', value: 87720, percentage: '29%', colorHex: '#f43f5e' },
-  { name: 'Transfers In', nameBn: 'ট্রান্সফার ইন', value: 15000, percentage: '5%', colorHex: '#3b82f6' },
-  { name: 'Transfers Out', nameBn: 'ট্রান্সফার আউট', value: 5000, percentage: '4%', colorHex: '#f59e0b' },
+  {
+    name: "Cash Inflow",
+    nameBn: "নগদ আগমন",
+    value: 186340,
+    percentage: "62%",
+    colorHex: "#10b981",
+  },
+  {
+    name: "Cash Outflow",
+    nameBn: "নগদ নির্গমন",
+    value: 87720,
+    percentage: "29%",
+    colorHex: "#f43f5e",
+  },
+  {
+    name: "Transfers In",
+    nameBn: "ট্রান্সফার ইন",
+    value: 15000,
+    percentage: "5%",
+    colorHex: "#3b82f6",
+  },
+  {
+    name: "Transfers Out",
+    nameBn: "ট্রান্সফার আউট",
+    value: 5000,
+    percentage: "4%",
+    colorHex: "#f59e0b",
+  },
 ];
 
 const TOP_INCOME_CATEGORIES = [
-  { name: 'Sales Income', nameBn: 'বিক্রয় আয়', amount: 120700, percentage: 65, color: '#10b981', bg: 'bg-emerald-500/10 text-emerald-400' },
-  { name: 'Service Income', nameBn: 'সার্ভিস আয়', amount: 27900, percentage: 15, color: '#0FBF9F', bg: 'bg-teal-500/10 text-teal-400' },
-  { name: 'Other Income', nameBn: 'অন্যান্য আয়', amount: 18600, percentage: 10, color: '#06b6d4', bg: 'bg-cyan-500/10 text-cyan-400' },
-  { name: 'Interest Income', nameBn: 'সুদ আয়', amount: 9250, percentage: 5, color: '#3b82f6', bg: 'bg-blue-500/10 text-blue-400' },
-  { name: 'Discount Received', nameBn: 'প্রাপ্ত বাট্টা', amount: 3300, percentage: 5, color: '#10b981', bg: 'bg-emerald-500/10 text-emerald-400' },
+  {
+    name: "Sales Income",
+    nameBn: "বিক্রয় আয়",
+    amount: 120700,
+    percentage: 65,
+    color: "#10b981",
+    bg: "bg-emerald-500/10 text-emerald-400",
+  },
+  {
+    name: "Service Income",
+    nameBn: "সার্ভিস আয়",
+    amount: 27900,
+    percentage: 15,
+    color: "#0FBF9F",
+    bg: "bg-teal-500/10 text-teal-400",
+  },
+  {
+    name: "Other Income",
+    nameBn: "অন্যান্য আয়",
+    amount: 18600,
+    percentage: 10,
+    color: "#06b6d4",
+    bg: "bg-cyan-500/10 text-cyan-400",
+  },
+  {
+    name: "Interest Income",
+    nameBn: "সুদ আয়",
+    amount: 9250,
+    percentage: 5,
+    color: "#3b82f6",
+    bg: "bg-blue-500/10 text-blue-400",
+  },
+  {
+    name: "Discount Received",
+    nameBn: "প্রাপ্ত বাট্টা",
+    amount: 3300,
+    percentage: 5,
+    color: "#10b981",
+    bg: "bg-emerald-500/10 text-emerald-400",
+  },
 ];
 
 const TOP_EXPENSE_CATEGORIES = [
-  { name: 'Rent', nameBn: 'দোকান/অফিস ভাড়া', amount: 15800, percentage: 32, color: '#f43f5e', bg: 'bg-rose-500/10 text-rose-400' },
-  { name: 'Utilities', nameBn: 'ইউটিলিটি বিল', amount: 6860, percentage: 14, color: '#f97316', bg: 'bg-orange-500/10 text-orange-400' },
-  { name: 'Salary', nameBn: 'কর্মচারী বেতন', amount: 9800, percentage: 20, color: '#6366f1', bg: 'bg-indigo-500/10 text-indigo-400' },
-  { name: 'Inventory', nameBn: 'ইনভেন্টরি খরচ', amount: 8820, percentage: 18, color: '#a855f7', bg: 'bg-purple-500/10 text-purple-400' },
-  { name: 'Transport', nameBn: 'যাতায়াত ও পরিবহন', amount: 3900, percentage: 8, color: '#ec4899', bg: 'bg-pink-500/10 text-pink-400' },
+  {
+    name: "Rent",
+    nameBn: "দোকান/অফিস ভাড়া",
+    amount: 15800,
+    percentage: 32,
+    color: "#f43f5e",
+    bg: "bg-rose-500/10 text-rose-400",
+  },
+  {
+    name: "Utilities",
+    nameBn: "ইউটিলিটি বিল",
+    amount: 6860,
+    percentage: 14,
+    color: "#f97316",
+    bg: "bg-orange-500/10 text-orange-400",
+  },
+  {
+    name: "Salary",
+    nameBn: "কর্মচারী বেতন",
+    amount: 9800,
+    percentage: 20,
+    color: "#6366f1",
+    bg: "bg-indigo-500/10 text-indigo-400",
+  },
+  {
+    name: "Inventory",
+    nameBn: "ইনভেন্টরি খরচ",
+    amount: 8820,
+    percentage: 18,
+    color: "#a855f7",
+    bg: "bg-purple-500/10 text-purple-400",
+  },
+  {
+    name: "Transport",
+    nameBn: "যাতায়াত ও পরিবহন",
+    amount: 3900,
+    percentage: 8,
+    color: "#ec4899",
+    bg: "bg-pink-500/10 text-pink-400",
+  },
 ];
 
 const RECENT_TRANSACTIONS = [
   {
-    id: 'tx-1',
-    title: 'Sales Income',
-    titleBn: 'বিক্রয় আয়',
-    subtitle: 'Walk-in Customer',
-    subtitleBn: 'সরাসরি খদ্দের',
-    date: 'Aug 22, 2026',
-    dateBn: '২২ আগস্ট, ২০২৬',
+    id: "tx-1",
+    title: "Sales Income",
+    titleBn: "বিক্রয় আয়",
+    subtitle: "Walk-in Customer",
+    subtitleBn: "সরাসরি খদ্দের",
+    date: "Aug 22, 2026",
+    dateBn: "২২ আগস্ট, ২০২৬",
     amount: 850,
-    type: 'income',
+    type: "income",
   },
   {
-    id: 'tx-2',
-    title: 'Transport Expense',
-    titleBn: 'পরিবহন খরচ',
-    subtitle: 'Courier dispatch charges',
-    subtitleBn: 'কুরিয়ার ডেলিভারি চার্জ',
-    date: 'Aug 22, 2026',
-    dateBn: '২২ আগস্ট, ২০২৬',
+    id: "tx-2",
+    title: "Transport Expense",
+    titleBn: "পরিবহন খরচ",
+    subtitle: "Courier dispatch charges",
+    subtitleBn: "কুরিয়ার ডেলিভারি চার্জ",
+    date: "Aug 22, 2026",
+    dateBn: "২২ আগস্ট, ২০২৬",
     amount: -850,
-    type: 'expense',
+    type: "expense",
   },
   {
-    id: 'tx-3',
-    title: 'Service Income',
-    titleBn: 'সার্ভিস আয়',
-    subtitle: 'Showroom internet bill (July)',
-    subtitleBn: 'শোরুম ইন্টারনেট বিল (জুলাই)',
-    date: 'Aug 21, 2026',
-    dateBn: '২১ আগস্ট, ২০২৬',
+    id: "tx-3",
+    title: "Service Income",
+    titleBn: "সার্ভিস আয়",
+    subtitle: "Showroom internet bill (July)",
+    subtitleBn: "শোরুম ইন্টারনেট বিল (জুলাই)",
+    date: "Aug 21, 2026",
+    dateBn: "২১ আগস্ট, ২০২৬",
     amount: 2500,
-    type: 'income',
+    type: "income",
   },
   {
-    id: 'tx-4',
-    title: 'Rent Expense',
-    titleBn: 'ভাড়া খরচ',
-    subtitle: 'Gulshan showroom shop rent',
-    subtitleBn: 'গুলশান শোরুমের দোকান ভাড়া',
-    date: 'Aug 20, 2026',
-    dateBn: '২০ আগস্ট, ২০২৬',
+    id: "tx-4",
+    title: "Rent Expense",
+    titleBn: "ভাড়া খরচ",
+    subtitle: "Gulshan showroom shop rent",
+    subtitleBn: "গুলশান শোরুমের দোকান ভাড়া",
+    date: "Aug 20, 2026",
+    dateBn: "২০ আগস্ট, ২০২৬",
     amount: -15000,
-    type: 'expense',
+    type: "expense",
   },
   {
-    id: 'tx-5',
-    title: 'Interest Income',
-    titleBn: 'সুদ আয়',
-    subtitle: 'Savings account interest',
-    subtitleBn: 'সঞ্চয়ী হিসাবের অর্জিত সুদ',
-    date: 'Aug 19, 2026',
-    dateBn: '১৯ আগস্ট, ২০২৬',
+    id: "tx-5",
+    title: "Interest Income",
+    titleBn: "সুদ আয়",
+    subtitle: "Savings account interest",
+    subtitleBn: "সঞ্চয়ী হিসাবের অর্জিত সুদ",
+    date: "Aug 19, 2026",
+    dateBn: "১৯ আগস্ট, ২০২৬",
     amount: 1250,
-    type: 'income',
+    type: "income",
   },
 ];
 
 export default function FinanceOverviewPage() {
   const { isBangla } = useAppTranslation();
-  const [selectedPeriod, setSelectedPeriod] = useState<string>('Jul 23, 2026 - Aug 22, 2026');
-  const [periodLabel, setPeriodLabel] = useState<string>('This Month');
+  const [selectedPeriod, setSelectedPeriod] = useState<string>(
+    "Jul 23, 2026 - Aug 22, 2026",
+  );
+  const [periodLabel, setPeriodLabel] = useState<string>("This Month");
 
   const formatCurrency = (amount: number) => {
-    return new Intl.NumberFormat(isBangla ? 'bn-BD' : 'en-US', {
+    return new Intl.NumberFormat(isBangla ? "bn-BD" : "en-US", {
       minimumFractionDigits: 2,
       maximumFractionDigits: 2,
     }).format(amount);
@@ -163,7 +259,7 @@ export default function FinanceOverviewPage() {
     toast.success(
       isBangla
         ? `${type} ফরম্যাটে রিপোর্ট তৈরি হচ্ছে...`
-        : `Generating ${type} report export...`
+        : `Generating ${type} report export...`,
     );
   };
 
@@ -173,76 +269,123 @@ export default function FinanceOverviewPage() {
         {/* =========================================================================
             1. HEADER SECTION
            ========================================================================= */}
-        <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <BackButton />
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2.5">
-                <span>{isBangla ? 'অর্থায়ন ও হিসাববিজ্ঞান ওভারভিউ' : 'Finance & Accounting Overview'}</span>
-              </h1>
-              <p className="text-xs md:text-sm text-muted-foreground mt-0.5">
-                {isBangla
-                  ? 'আপনার ব্যবসায়ের আর্থিক অবস্থার রিয়েল-টাইম সামগ্রিক সারসংক্ষেপ'
-                  : 'Real-time summary of your business financial health'}
-              </p>
+        <PageHeader
+          title={
+            isBangla
+              ? "হিসাব-নিকাশ ও হিসাববিজ্ঞান ওভারভিউ"
+              : "Finance & Accounting Overview"
+          }
+          subtitle={
+            isBangla
+              ? "আপনার ব্যবসায়ের আর্থিক অবস্থার রিয়েল-টাইম সামগ্রিক সারসংক্ষেপ"
+              : "Real-time summary of your business financial health"
+          }
+          showBack
+          actions={
+            <div className="flex flex-wrap items-center gap-2.5">
+              {/* Date Range Picker Dropdown */}
+              <DropdownMenu>
+                <DropdownMenuTrigger className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium bg-card border border-white/10 hover:border-white/20 text-foreground transition-all shadow-sm">
+                  <Calendar className="h-3.5 w-3.5 text-primary" />
+                  <span>{selectedPeriod}</span>
+                  <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  className="w-56 bg-card border border-white/10 backdrop-blur-xl"
+                >
+                  <DropdownMenuItem
+                    onClick={() => {
+                      setSelectedPeriod("Today");
+                      setPeriodLabel("Today");
+                    }}
+                  >
+                    {isBangla ? "আজ" : "Today"}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      setSelectedPeriod("This Week");
+                      setPeriodLabel("This Week");
+                    }}
+                  >
+                    {isBangla ? "এই সপ্তাহ" : "This Week"}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      setSelectedPeriod("Jul 23, 2026 - Aug 22, 2026");
+                      setPeriodLabel("This Month");
+                    }}
+                  >
+                    {isBangla
+                      ? "এই মাস (গত ৩০ দিন)"
+                      : "Jul 23, 2026 - Aug 22, 2026 (This Month)"}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      setSelectedPeriod("Last 30 Days");
+                      setPeriodLabel("Last 30 Days");
+                    }}
+                  >
+                    {isBangla ? "গত ৩০ দিন" : "Last 30 Days"}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      setSelectedPeriod("This Quarter");
+                      setPeriodLabel("This Quarter");
+                    }}
+                  >
+                    {isBangla ? "এই কোয়ার্টার" : "This Quarter"}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      setSelectedPeriod("This Year (2026)");
+                      setPeriodLabel("This Year");
+                    }}
+                  >
+                    {isBangla ? "এই বছর (২০২৬)" : "This Year (2026)"}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              {/* Export Report Dropdown */}
+              <DropdownMenu>
+                <DropdownMenuTrigger className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium bg-card border border-white/10 hover:border-white/20 text-foreground transition-all shadow-sm">
+                  <Download className="h-3.5 w-3.5 text-muted-foreground" />
+                  <span>{isBangla ? "রিপোর্ট রপ্তানি" : "Export Report"}</span>
+                  <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  className="w-48 bg-card border border-white/10 backdrop-blur-xl"
+                >
+                  <DropdownMenuItem
+                    onClick={() => handleExport("PDF")}
+                    className="gap-2"
+                  >
+                    <FileText className="h-4 w-4 text-rose-400" />
+                    <span>{isBangla ? "পিডিএফ (PDF)" : "PDF Document"}</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => handleExport("Excel")}
+                    className="gap-2"
+                  >
+                    <FileSpreadsheet className="h-4 w-4 text-emerald-400" />
+                    <span>
+                      {isBangla ? "এক্সেল (Excel/CSV)" : "Excel Sheet (.xlsx)"}
+                    </span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => window.print()}
+                    className="gap-2"
+                  >
+                    <Printer className="h-4 w-4 text-blue-400" />
+                    <span>{isBangla ? "প্রিন্ট করুন" : "Print Overview"}</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
-          </div>
-
-          {/* Header Controls: Date Filter & Export Button */}
-          <div className="flex flex-wrap items-center gap-2.5">
-            {/* Date Range Picker Dropdown */}
-            <DropdownMenu>
-              <DropdownMenuTrigger className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium bg-card border border-white/10 hover:border-white/20 text-foreground transition-all shadow-sm">
-                <Calendar className="h-3.5 w-3.5 text-primary" />
-                <span>{selectedPeriod}</span>
-                <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56 bg-card border border-white/10 backdrop-blur-xl">
-                <DropdownMenuItem onClick={() => { setSelectedPeriod('Today'); setPeriodLabel('Today'); }}>
-                  {isBangla ? 'আজ' : 'Today'}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => { setSelectedPeriod('This Week'); setPeriodLabel('This Week'); }}>
-                  {isBangla ? 'এই সপ্তাহ' : 'This Week'}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => { setSelectedPeriod('Jul 23, 2026 - Aug 22, 2026'); setPeriodLabel('This Month'); }}>
-                  {isBangla ? 'এই মাস (গত ৩০ দিন)' : 'Jul 23, 2026 - Aug 22, 2026 (This Month)'}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => { setSelectedPeriod('Last 30 Days'); setPeriodLabel('Last 30 Days'); }}>
-                  {isBangla ? 'গত ৩০ দিন' : 'Last 30 Days'}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => { setSelectedPeriod('This Quarter'); setPeriodLabel('This Quarter'); }}>
-                  {isBangla ? 'এই কোয়ার্টার' : 'This Quarter'}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => { setSelectedPeriod('This Year (2026)'); setPeriodLabel('This Year'); }}>
-                  {isBangla ? 'এই বছর (২০২৬)' : 'This Year (2026)'}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            {/* Export Report Dropdown */}
-            <DropdownMenu>
-              <DropdownMenuTrigger className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium bg-card border border-white/10 hover:border-white/20 text-foreground transition-all shadow-sm">
-                <Download className="h-3.5 w-3.5 text-muted-foreground" />
-                <span>{isBangla ? 'রিপোর্ট রপ্তানি' : 'Export Report'}</span>
-                <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48 bg-card border border-white/10 backdrop-blur-xl">
-                <DropdownMenuItem onClick={() => handleExport('PDF')} className="gap-2">
-                  <FileText className="h-4 w-4 text-rose-400" />
-                  <span>{isBangla ? 'পিডিএফ (PDF)' : 'PDF Document'}</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => handleExport('Excel')} className="gap-2">
-                  <FileSpreadsheet className="h-4 w-4 text-emerald-400" />
-                  <span>{isBangla ? 'এক্সেল (Excel/CSV)' : 'Excel Sheet (.xlsx)'}</span>
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => window.print()} className="gap-2">
-                  <Printer className="h-4 w-4 text-blue-400" />
-                  <span>{isBangla ? 'প্রিন্ট করুন' : 'Print Overview'}</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        </div>
+          }
+        />
 
         {/* =========================================================================
             2. TOP KPI METRIC CARDS ROW (5 Cards)
@@ -250,8 +393,12 @@ export default function FinanceOverviewPage() {
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-4">
           {/* Card 1: Cash in Hand */}
           <TopKpiCard
-            title={isBangla ? 'হাতে নগদ' : 'Cash in Hand'}
-            infoTooltip={isBangla ? 'ক্যাশ বাক্সে এবং ড্রয়ারে বর্তমান নগদ অর্থ' : 'Physical cash available in cash register and vault'}
+            title={isBangla ? "হাতে নগদ" : "Cash in Hand"}
+            infoTooltip={
+              isBangla
+                ? "ক্যাশ বাক্সে এবং ড্রয়ারে বর্তমান নগদ অর্থ"
+                : "Physical cash available in cash register and vault"
+            }
             amount="৳125,430.00"
             trend="+8.12% vs last month"
             isPositive={true}
@@ -264,7 +411,7 @@ export default function FinanceOverviewPage() {
 
           {/* Card 2: Bank Balance */}
           <TopKpiCard
-            title={isBangla ? 'ব্যাংক ব্যালেন্স' : 'Bank Balance'}
+            title={isBangla ? "ব্যাংক ব্যালেন্স" : "Bank Balance"}
             amount="৳385,750.00"
             trend="+12.45% vs last month"
             isPositive={true}
@@ -277,8 +424,12 @@ export default function FinanceOverviewPage() {
 
           {/* Card 3: Total Receivables */}
           <TopKpiCard
-            title={isBangla ? 'মোট প্রাপ্য বকেয়া' : 'Total Receivables'}
-            infoTooltip={isBangla ? 'গ্রাহকদের কাছ থেকে মোট আদায়যোগ্য বকেয়া' : 'Outstanding dues to collect from customers'}
+            title={isBangla ? "মোট প্রাপ্য বকেয়া" : "Total Receivables"}
+            infoTooltip={
+              isBangla
+                ? "গ্রাহকদের কাছ থেকে মোট আদায়যোগ্য বকেয়া"
+                : "Outstanding dues to collect from customers"
+            }
             amount="৳256,800.00"
             trend="-5.32% vs last month"
             isPositive={false}
@@ -291,8 +442,12 @@ export default function FinanceOverviewPage() {
 
           {/* Card 4: Total Payables */}
           <TopKpiCard
-            title={isBangla ? 'মোট প্রদেয় দেনা' : 'Total Payables'}
-            infoTooltip={isBangla ? 'সরবরাহকারীদের পরিশোধযোগ্য মোট দেনা' : 'Outstanding bills due to suppliers & vendors'}
+            title={isBangla ? "মোট প্রদেয় দেনা" : "Total Payables"}
+            infoTooltip={
+              isBangla
+                ? "সরবরাহকারীদের পরিশোধযোগ্য মোট দেনা"
+                : "Outstanding bills due to suppliers & vendors"
+            }
             amount="৳148,950.00"
             trend="+3.25% vs last month"
             isPositive={true}
@@ -305,7 +460,7 @@ export default function FinanceOverviewPage() {
 
           {/* Card 5: Net Cash Flow */}
           <TopKpiCard
-            title={isBangla ? 'নিট ক্যাশ ফ্লো' : 'Net Cash Flow'}
+            title={isBangla ? "নিট ক্যাশ ফ্লো" : "Net Cash Flow"}
             amount="৳98,620.00"
             trend="+18.75% vs last month"
             isPositive={true}
@@ -327,16 +482,20 @@ export default function FinanceOverviewPage() {
             <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
               <div>
                 <h3 className="text-sm font-bold text-foreground">
-                  {isBangla ? 'আয় বনাম ব্যয়' : 'Income vs Expense'}
+                  {isBangla ? "আয় বনাম ব্যয়" : "Income vs Expense"}
                 </h3>
                 <div className="flex items-center gap-3 mt-1.5 text-xs text-muted-foreground">
                   <span className="flex items-center gap-1.5">
                     <span className="h-2.5 w-2.5 rounded-full bg-emerald-500 inline-block" />
-                    <span className="text-foreground/80 font-medium">{isBangla ? 'আয়' : 'Income'}</span>
+                    <span className="text-foreground/80 font-medium">
+                      {isBangla ? "আয়" : "Income"}
+                    </span>
                   </span>
                   <span className="flex items-center gap-1.5">
                     <span className="h-2.5 w-2.5 rounded-full bg-rose-500 inline-block" />
-                    <span className="text-foreground/80 font-medium">{isBangla ? 'ব্যয়' : 'Expense'}</span>
+                    <span className="text-foreground/80 font-medium">
+                      {isBangla ? "ব্যয়" : "Expense"}
+                    </span>
                   </span>
                 </div>
               </div>
@@ -344,18 +503,23 @@ export default function FinanceOverviewPage() {
               {/* Period Dropdown */}
               <DropdownMenu>
                 <DropdownMenuTrigger className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-muted/40 border border-white/5 text-muted-foreground hover:text-foreground transition-colors">
-                  <span>{isBangla ? 'এই মাস' : periodLabel}</span>
+                  <span>{isBangla ? "এই মাস" : periodLabel}</span>
                   <ChevronDown className="h-3 w-3" />
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-36 bg-card border border-white/10">
-                  <DropdownMenuItem onClick={() => setPeriodLabel('This Week')}>
-                    {isBangla ? 'এই সপ্তাহ' : 'This Week'}
+                <DropdownMenuContent
+                  align="end"
+                  className="w-36 bg-card border border-white/10"
+                >
+                  <DropdownMenuItem onClick={() => setPeriodLabel("This Week")}>
+                    {isBangla ? "এই সপ্তাহ" : "This Week"}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setPeriodLabel('This Month')}>
-                    {isBangla ? 'এই মাস' : 'This Month'}
+                  <DropdownMenuItem
+                    onClick={() => setPeriodLabel("This Month")}
+                  >
+                    {isBangla ? "এই মাস" : "This Month"}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setPeriodLabel('This Year')}>
-                    {isBangla ? 'এই বছর' : 'This Year'}
+                  <DropdownMenuItem onClick={() => setPeriodLabel("This Year")}>
+                    {isBangla ? "এই বছর" : "This Year"}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -370,20 +534,22 @@ export default function FinanceOverviewPage() {
                   barGap={3}
                 >
                   <XAxis
-                    dataKey={isBangla ? 'dateBn' : 'date'}
+                    dataKey={isBangla ? "dateBn" : "date"}
                     tickLine={false}
                     axisLine={false}
-                    tick={{ fill: '#8899A8', fontSize: 10.5 }}
+                    tick={{ fill: "#8899A8", fontSize: 10.5 }}
                   />
                   <YAxis
                     tickLine={false}
                     axisLine={false}
                     tickFormatter={(val) => `৳${val / 1000}K`}
-                    tick={{ fill: '#8899A8', fontSize: 10.5 }}
+                    tick={{ fill: "#8899A8", fontSize: 10.5 }}
                     domain={[0, 100000]}
                     ticks={[0, 20000, 40000, 60000, 80000, 100000]}
                   />
-                  <RechartsTooltip content={<CustomBarTooltip isBangla={isBangla} />} />
+                  <RechartsTooltip
+                    content={<CustomBarTooltip isBangla={isBangla} />}
+                  />
                   <Bar
                     dataKey="income"
                     fill="#10b981"
@@ -403,19 +569,37 @@ export default function FinanceOverviewPage() {
             {/* Bottom Summary Bar */}
             <div className="grid grid-cols-3 gap-2 pt-4 mt-2 border-t border-white/[0.06] text-center">
               <div>
-                <div className="text-[11px] text-muted-foreground">{isBangla ? 'মোট আয়' : 'Total Income'}</div>
-                <div className="text-xs sm:text-sm font-bold text-emerald-400 mt-0.5">৳185,750.00</div>
-                <div className="text-[10px] text-emerald-400 font-medium">+8.41%</div>
+                <div className="text-[11px] text-muted-foreground">
+                  {isBangla ? "মোট আয়" : "Total Income"}
+                </div>
+                <div className="text-xs sm:text-sm font-bold text-emerald-400 mt-0.5">
+                  ৳185,750.00
+                </div>
+                <div className="text-[10px] text-emerald-400 font-medium">
+                  +8.41%
+                </div>
               </div>
               <div className="border-x border-white/[0.06]">
-                <div className="text-[11px] text-muted-foreground">{isBangla ? 'মোট ব্যয়' : 'Total Expense'}</div>
-                <div className="text-xs sm:text-sm font-bold text-rose-400 mt-0.5">৳87,130.00</div>
-                <div className="text-[10px] text-rose-400 font-medium">-6.12%</div>
+                <div className="text-[11px] text-muted-foreground">
+                  {isBangla ? "মোট ব্যয়" : "Total Expense"}
+                </div>
+                <div className="text-xs sm:text-sm font-bold text-rose-400 mt-0.5">
+                  ৳87,130.00
+                </div>
+                <div className="text-[10px] text-rose-400 font-medium">
+                  -6.12%
+                </div>
               </div>
               <div>
-                <div className="text-[11px] text-muted-foreground">{isBangla ? 'নিট লাভ' : 'Net Profit'}</div>
-                <div className="text-xs sm:text-sm font-bold text-blue-400 mt-0.5">৳98,620.00</div>
-                <div className="text-[10px] text-emerald-400 font-medium">+18.75%</div>
+                <div className="text-[11px] text-muted-foreground">
+                  {isBangla ? "নিট লাভ" : "Net Profit"}
+                </div>
+                <div className="text-xs sm:text-sm font-bold text-blue-400 mt-0.5">
+                  ৳98,620.00
+                </div>
+                <div className="text-[10px] text-emerald-400 font-medium">
+                  +18.75%
+                </div>
               </div>
             </div>
           </div>
@@ -425,22 +609,27 @@ export default function FinanceOverviewPage() {
             {/* Header with Period Dropdown */}
             <div className="flex items-center justify-between mb-2">
               <h3 className="text-sm font-bold text-foreground">
-                {isBangla ? 'ক্যাশ ফ্লো সারাংশ' : 'Cash Flow Summary'}
+                {isBangla ? "ক্যাশ ফ্লো সারাংশ" : "Cash Flow Summary"}
               </h3>
               <DropdownMenu>
                 <DropdownMenuTrigger className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-muted/40 border border-white/5 text-muted-foreground hover:text-foreground transition-colors">
-                  <span>{isBangla ? 'এই মাস' : periodLabel}</span>
+                  <span>{isBangla ? "এই মাস" : periodLabel}</span>
                   <ChevronDown className="h-3 w-3" />
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-36 bg-card border border-white/10">
-                  <DropdownMenuItem onClick={() => setPeriodLabel('This Week')}>
-                    {isBangla ? 'এই সপ্তাহ' : 'This Week'}
+                <DropdownMenuContent
+                  align="end"
+                  className="w-36 bg-card border border-white/10"
+                >
+                  <DropdownMenuItem onClick={() => setPeriodLabel("This Week")}>
+                    {isBangla ? "এই সপ্তাহ" : "This Week"}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setPeriodLabel('This Month')}>
-                    {isBangla ? 'এই মাস' : 'This Month'}
+                  <DropdownMenuItem
+                    onClick={() => setPeriodLabel("This Month")}
+                  >
+                    {isBangla ? "এই মাস" : "This Month"}
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => setPeriodLabel('This Year')}>
-                    {isBangla ? 'এই বছর' : 'This Year'}
+                  <DropdownMenuItem onClick={() => setPeriodLabel("This Year")}>
+                    {isBangla ? "এই বছর" : "This Year"}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -472,7 +661,7 @@ export default function FinanceOverviewPage() {
                     ৳98,620
                   </span>
                   <span className="text-[10px] text-muted-foreground font-medium">
-                    {isBangla ? 'নিট ক্যাশ ফ্লো' : 'Net Cash Flow'}
+                    {isBangla ? "নিট ক্যাশ ফ্লো" : "Net Cash Flow"}
                   </span>
                 </div>
               </div>
@@ -480,7 +669,10 @@ export default function FinanceOverviewPage() {
               {/* Side Breakdown Legend */}
               <div className="space-y-2.5 w-full sm:w-auto flex-1 text-xs">
                 {CASH_FLOW_DATA.map((item, idx) => (
-                  <div key={idx} className="flex items-center justify-between gap-2">
+                  <div
+                    key={idx}
+                    className="flex items-center justify-between gap-2"
+                  >
                     <div className="flex items-center gap-1.5 min-w-0">
                       <span
                         className="h-2 w-2 rounded-full shrink-0"
@@ -491,8 +683,12 @@ export default function FinanceOverviewPage() {
                       </span>
                     </div>
                     <div className="text-right shrink-0 font-medium">
-                      <span className="text-foreground text-[11px]">৳{formatCurrency(item.value)}</span>
-                      <span className="text-[10px] text-muted-foreground ml-1.5">{item.percentage}</span>
+                      <span className="text-foreground text-[11px]">
+                        ৳{formatCurrency(item.value)}
+                      </span>
+                      <span className="text-[10px] text-muted-foreground ml-1.5">
+                        {item.percentage}
+                      </span>
                     </div>
                   </div>
                 ))}
@@ -505,7 +701,11 @@ export default function FinanceOverviewPage() {
                 href="/finance/reports"
                 className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline font-medium transition-colors"
               >
-                <span>{isBangla ? 'ক্যাশ ফ্লো রিপোর্ট দেখুন' : 'View cash flow report'}</span>
+                <span>
+                  {isBangla
+                    ? "ক্যাশ ফ্লো রিপোর্ট দেখুন"
+                    : "View cash flow report"}
+                </span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -516,27 +716,43 @@ export default function FinanceOverviewPage() {
             {/* Quick Summary Widget */}
             <div className="rounded-2xl border border-white/[0.06] bg-card p-4 shadow-sm space-y-2.5">
               <h3 className="text-sm font-bold text-foreground">
-                {isBangla ? 'দ্রুত সারসংক্ষেপ' : 'Quick Summary'}
+                {isBangla ? "দ্রুত সারসংক্ষেপ" : "Quick Summary"}
               </h3>
               <div className="space-y-2 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">{isBangla ? 'মোট আয়' : 'Total Income'}</span>
-                  <span className="font-semibold text-emerald-400">৳185,750.00</span>
+                  <span className="text-muted-foreground">
+                    {isBangla ? "মোট আয়" : "Total Income"}
+                  </span>
+                  <span className="font-semibold text-emerald-400">
+                    ৳185,750.00
+                  </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">{isBangla ? 'মোট ব্যয়' : 'Total Expense'}</span>
-                  <span className="font-semibold text-rose-400">৳87,130.00</span>
+                  <span className="text-muted-foreground">
+                    {isBangla ? "মোট ব্যয়" : "Total Expense"}
+                  </span>
+                  <span className="font-semibold text-rose-400">
+                    ৳87,130.00
+                  </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">{isBangla ? 'মোট লাভ' : 'Gross Profit'}</span>
-                  <span className="font-semibold text-blue-400">৳98,620.00</span>
+                  <span className="text-muted-foreground">
+                    {isBangla ? "মোট লাভ" : "Gross Profit"}
+                  </span>
+                  <span className="font-semibold text-blue-400">
+                    ৳98,620.00
+                  </span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">{isBangla ? 'ব্যয় অনুপাত' : 'Expense Ratio'}</span>
+                  <span className="text-muted-foreground">
+                    {isBangla ? "ব্যয় অনুপাত" : "Expense Ratio"}
+                  </span>
                   <span className="font-semibold text-foreground">46.93%</span>
                 </div>
                 <div className="flex items-center justify-between">
-                  <span className="text-muted-foreground">{isBangla ? 'নিট লাভ মার্জিন' : 'Net Profit Margin'}</span>
+                  <span className="text-muted-foreground">
+                    {isBangla ? "নিট লাভ মার্জিন" : "Net Profit Margin"}
+                  </span>
                   <span className="font-semibold text-foreground">53.07%</span>
                 </div>
               </div>
@@ -547,13 +763,13 @@ export default function FinanceOverviewPage() {
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <h3 className="text-sm font-bold text-foreground">
-                    {isBangla ? 'অ্যাকাউন্ট ব্যালেন্স' : 'Account Balances'}
+                    {isBangla ? "অ্যাকাউন্ট ব্যালেন্স" : "Account Balances"}
                   </h3>
                   <Link
                     href="/finance/bank-wallets"
                     className="text-[11px] text-muted-foreground hover:text-foreground transition-colors font-medium"
                   >
-                    {isBangla ? 'সব দেখুন' : 'View All'}
+                    {isBangla ? "সব দেখুন" : "View All"}
                   </Link>
                 </div>
 
@@ -565,10 +781,12 @@ export default function FinanceOverviewPage() {
                         <Wallet className="h-3.5 w-3.5" />
                       </div>
                       <span className="text-foreground/90 font-medium text-[11px]">
-                        {isBangla ? 'হাতে নগদ' : 'Cash in Hand'}
+                        {isBangla ? "হাতে নগদ" : "Cash in Hand"}
                       </span>
                     </div>
-                    <span className="font-semibold text-emerald-400 text-[11px]">৳125,430.00</span>
+                    <span className="font-semibold text-emerald-400 text-[11px]">
+                      ৳125,430.00
+                    </span>
                   </div>
 
                   {/* Bank Accounts */}
@@ -578,10 +796,12 @@ export default function FinanceOverviewPage() {
                         <Building2 className="h-3.5 w-3.5" />
                       </div>
                       <span className="text-foreground/90 font-medium text-[11px]">
-                        {isBangla ? 'ব্যাংক হিসাব' : 'Bank Accounts'}
+                        {isBangla ? "ব্যাংক হিসাব" : "Bank Accounts"}
                       </span>
                     </div>
-                    <span className="font-semibold text-teal-400 text-[11px]">৳385,750.00</span>
+                    <span className="font-semibold text-teal-400 text-[11px]">
+                      ৳385,750.00
+                    </span>
                   </div>
 
                   {/* Mobile Banking */}
@@ -591,10 +811,12 @@ export default function FinanceOverviewPage() {
                         <Smartphone className="h-3.5 w-3.5" />
                       </div>
                       <span className="text-foreground/90 font-medium text-[11px]">
-                        {isBangla ? 'মোবাইল ব্যাংকিং' : 'Mobile Banking'}
+                        {isBangla ? "মোবাইল ব্যাংকিং" : "Mobile Banking"}
                       </span>
                     </div>
-                    <span className="font-semibold text-purple-400 text-[11px]">৳12,430.00</span>
+                    <span className="font-semibold text-purple-400 text-[11px]">
+                      ৳12,430.00
+                    </span>
                   </div>
 
                   {/* Cards */}
@@ -604,10 +826,12 @@ export default function FinanceOverviewPage() {
                         <CreditCard className="h-3.5 w-3.5" />
                       </div>
                       <span className="text-foreground/90 font-medium text-[11px]">
-                        {isBangla ? 'কার্ড ব্যালেন্স' : 'Cards'}
+                        {isBangla ? "কার্ড ব্যালেন্স" : "Cards"}
                       </span>
                     </div>
-                    <span className="font-semibold text-muted-foreground text-[11px]">৳0.00</span>
+                    <span className="font-semibold text-muted-foreground text-[11px]">
+                      ৳0.00
+                    </span>
                   </div>
 
                   {/* Wallets */}
@@ -617,10 +841,12 @@ export default function FinanceOverviewPage() {
                         <Wallet className="h-3.5 w-3.5" />
                       </div>
                       <span className="text-foreground/90 font-medium text-[11px]">
-                        {isBangla ? 'ডিজিটাল ওয়ালেট' : 'Wallets'}
+                        {isBangla ? "ডিজিটাল ওয়ালেট" : "Wallets"}
                       </span>
                     </div>
-                    <span className="font-semibold text-emerald-400 text-[11px]">৳2,850.00</span>
+                    <span className="font-semibold text-emerald-400 text-[11px]">
+                      ৳2,850.00
+                    </span>
                   </div>
                 </div>
               </div>
@@ -637,19 +863,26 @@ export default function FinanceOverviewPage() {
             <div>
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-sm font-bold text-foreground">
-                  {isBangla ? 'শীর্ষ আয়ের ক্যাটাগরি' : 'Top Income Categories'}
+                  {isBangla ? "শীর্ষ আয়ের ক্যাটাগরি" : "Top Income Categories"}
                 </h3>
                 <DropdownMenu>
                   <DropdownMenuTrigger className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-muted/40 border border-white/5 text-muted-foreground hover:text-foreground transition-colors">
-                    <span>{isBangla ? 'এই মাস' : periodLabel}</span>
+                    <span>{isBangla ? "এই মাস" : periodLabel}</span>
                     <ChevronDown className="h-3 w-3" />
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-36 bg-card border border-white/10">
-                    <DropdownMenuItem onClick={() => setPeriodLabel('This Month')}>
-                      {isBangla ? 'এই মাস' : 'This Month'}
+                  <DropdownMenuContent
+                    align="end"
+                    className="w-36 bg-card border border-white/10"
+                  >
+                    <DropdownMenuItem
+                      onClick={() => setPeriodLabel("This Month")}
+                    >
+                      {isBangla ? "এই মাস" : "This Month"}
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setPeriodLabel('This Year')}>
-                      {isBangla ? 'এই বছর' : 'This Year'}
+                    <DropdownMenuItem
+                      onClick={() => setPeriodLabel("This Year")}
+                    >
+                      {isBangla ? "এই বছর" : "This Year"}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -660,7 +893,9 @@ export default function FinanceOverviewPage() {
                   <div key={i} className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
                       <div className="flex items-center gap-2">
-                        <div className={`h-6 w-6 rounded-md flex items-center justify-center shrink-0 ${cat.bg}`}>
+                        <div
+                          className={`h-6 w-6 rounded-md flex items-center justify-center shrink-0 ${cat.bg}`}
+                        >
                           <DollarSign className="h-3 w-3" />
                         </div>
                         <span className="font-medium text-foreground/90 text-[11.5px]">
@@ -696,7 +931,11 @@ export default function FinanceOverviewPage() {
                 href="/finance/income"
                 className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline font-medium transition-colors"
               >
-                <span>{isBangla ? 'সব আয়ের ক্যাটাগরি দেখুন' : 'View all income categories'}</span>
+                <span>
+                  {isBangla
+                    ? "সব আয়ের ক্যাটাগরি দেখুন"
+                    : "View all income categories"}
+                </span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -707,19 +946,28 @@ export default function FinanceOverviewPage() {
             <div>
               <div className="flex items-center justify-between mb-4">
                 <h3 className="text-sm font-bold text-foreground">
-                  {isBangla ? 'শীর্ষ ব্যয়ের ক্যাটাগরি' : 'Top Expense Categories'}
+                  {isBangla
+                    ? "শীর্ষ ব্যয়ের ক্যাটাগরি"
+                    : "Top Expense Categories"}
                 </h3>
                 <DropdownMenu>
                   <DropdownMenuTrigger className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-medium bg-muted/40 border border-white/5 text-muted-foreground hover:text-foreground transition-colors">
-                    <span>{isBangla ? 'এই মাস' : periodLabel}</span>
+                    <span>{isBangla ? "এই মাস" : periodLabel}</span>
                     <ChevronDown className="h-3 w-3" />
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-36 bg-card border border-white/10">
-                    <DropdownMenuItem onClick={() => setPeriodLabel('This Month')}>
-                      {isBangla ? 'এই মাস' : 'This Month'}
+                  <DropdownMenuContent
+                    align="end"
+                    className="w-36 bg-card border border-white/10"
+                  >
+                    <DropdownMenuItem
+                      onClick={() => setPeriodLabel("This Month")}
+                    >
+                      {isBangla ? "এই মাস" : "This Month"}
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => setPeriodLabel('This Year')}>
-                      {isBangla ? 'এই বছর' : 'This Year'}
+                    <DropdownMenuItem
+                      onClick={() => setPeriodLabel("This Year")}
+                    >
+                      {isBangla ? "এই বছর" : "This Year"}
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -730,7 +978,9 @@ export default function FinanceOverviewPage() {
                   <div key={i} className="space-y-1.5">
                     <div className="flex items-center justify-between text-xs">
                       <div className="flex items-center gap-2">
-                        <div className={`h-6 w-6 rounded-md flex items-center justify-center shrink-0 ${cat.bg}`}>
+                        <div
+                          className={`h-6 w-6 rounded-md flex items-center justify-center shrink-0 ${cat.bg}`}
+                        >
                           <Receipt className="h-3 w-3" />
                         </div>
                         <span className="font-medium text-foreground/90 text-[11.5px]">
@@ -766,7 +1016,11 @@ export default function FinanceOverviewPage() {
                 href="/finance/expenses"
                 className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline font-medium transition-colors"
               >
-                <span>{isBangla ? 'সব ব্যয়ের ক্যাটাগরি দেখুন' : 'View all expense categories'}</span>
+                <span>
+                  {isBangla
+                    ? "সব ব্যয়ের ক্যাটাগরি দেখুন"
+                    : "View all expense categories"}
+                </span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -777,27 +1031,30 @@ export default function FinanceOverviewPage() {
             <div>
               <div className="flex items-center justify-between mb-3">
                 <h3 className="text-sm font-bold text-foreground">
-                  {isBangla ? 'সাম্প্রতিক লেনদেন' : 'Recent Transactions'}
+                  {isBangla ? "সাম্প্রতিক লেনদেন" : "Recent Transactions"}
                 </h3>
                 <Link
                   href="/finance/transactions"
                   className="text-[11px] text-muted-foreground hover:text-foreground transition-colors font-medium"
                 >
-                  {isBangla ? 'সব দেখুন' : 'View All'}
+                  {isBangla ? "সব দেখুন" : "View All"}
                 </Link>
               </div>
 
               <div className="space-y-3">
                 {RECENT_TRANSACTIONS.map((tx) => {
-                  const isIncome = tx.type === 'income';
+                  const isIncome = tx.type === "income";
                   return (
-                    <div key={tx.id} className="flex items-center justify-between text-xs">
+                    <div
+                      key={tx.id}
+                      className="flex items-center justify-between text-xs"
+                    >
                       <div className="flex items-center gap-2.5 min-w-0">
                         <div
                           className={`h-7 w-7 rounded-full flex items-center justify-center shrink-0 ${
                             isIncome
-                              ? 'bg-emerald-500/10 text-emerald-400'
-                              : 'bg-rose-500/10 text-rose-400'
+                              ? "bg-emerald-500/10 text-emerald-400"
+                              : "bg-rose-500/10 text-rose-400"
                           }`}
                         >
                           {isIncome ? (
@@ -811,16 +1068,19 @@ export default function FinanceOverviewPage() {
                             {isBangla ? tx.titleBn : tx.title}
                           </div>
                           <div className="text-[10px] text-muted-foreground truncate">
-                            {isBangla ? tx.subtitleBn : tx.subtitle} • {isBangla ? tx.dateBn : tx.date}
+                            {isBangla ? tx.subtitleBn : tx.subtitle} •{" "}
+                            {isBangla ? tx.dateBn : tx.date}
                           </div>
                         </div>
                       </div>
                       <div
                         className={`font-semibold text-[11.5px] shrink-0 ${
-                          isIncome ? 'text-emerald-400' : 'text-rose-400'
+                          isIncome ? "text-emerald-400" : "text-rose-400"
                         }`}
                       >
-                        {isIncome ? `+৳${formatCurrency(tx.amount)}` : `-৳${formatCurrency(Math.abs(tx.amount))}`}
+                        {isIncome
+                          ? `+৳${formatCurrency(tx.amount)}`
+                          : `-৳${formatCurrency(Math.abs(tx.amount))}`}
                       </div>
                     </div>
                   );
@@ -833,7 +1093,9 @@ export default function FinanceOverviewPage() {
                 href="/finance/transactions"
                 className="inline-flex items-center gap-1.5 text-xs text-primary hover:underline font-medium transition-colors"
               >
-                <span>{isBangla ? 'সব লেনদেন দেখুন' : 'View all transactions'}</span>
+                <span>
+                  {isBangla ? "সব লেনদেন দেখুন" : "View all transactions"}
+                </span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -854,11 +1116,13 @@ export default function FinanceOverviewPage() {
             </div>
             <div>
               <div className="text-xs text-muted-foreground font-medium">
-                {isBangla ? 'মেয়াদোত্তীর্ণ প্রাপ্য' : 'Overdue Receivables'}
+                {isBangla ? "মেয়াদোত্তীর্ণ প্রাপ্য" : "Overdue Receivables"}
               </div>
-              <div className="text-sm font-bold text-amber-400 mt-0.5">৳48,600.00</div>
+              <div className="text-sm font-bold text-amber-400 mt-0.5">
+                ৳48,600.00
+              </div>
               <div className="text-[10px] text-muted-foreground">
-                {isBangla ? '৮টি চালান' : '8 Invoices'}
+                {isBangla ? "৮টি চালান" : "8 Invoices"}
               </div>
             </div>
           </Link>
@@ -873,11 +1137,13 @@ export default function FinanceOverviewPage() {
             </div>
             <div>
               <div className="text-xs text-muted-foreground font-medium">
-                {isBangla ? 'মেয়াদোত্তীর্ণ প্রদেয়' : 'Overdue Payables'}
+                {isBangla ? "মেয়াদোত্তীর্ণ প্রদেয়" : "Overdue Payables"}
               </div>
-              <div className="text-sm font-bold text-rose-400 mt-0.5">৳32,400.00</div>
+              <div className="text-sm font-bold text-rose-400 mt-0.5">
+                ৳32,400.00
+              </div>
               <div className="text-[10px] text-muted-foreground">
-                {isBangla ? '৫টি বিল' : '5 Bills'}
+                {isBangla ? "৫টি বিল" : "5 Bills"}
               </div>
             </div>
           </Link>
@@ -892,11 +1158,13 @@ export default function FinanceOverviewPage() {
             </div>
             <div>
               <div className="text-xs text-muted-foreground font-medium">
-                {isBangla ? 'আজকের প্রাপ্য' : 'Due Today (Receivable)'}
+                {isBangla ? "আজকের প্রাপ্য" : "Due Today (Receivable)"}
               </div>
-              <div className="text-sm font-bold text-cyan-400 mt-0.5">৳18,200.00</div>
+              <div className="text-sm font-bold text-cyan-400 mt-0.5">
+                ৳18,200.00
+              </div>
               <div className="text-[10px] text-muted-foreground">
-                {isBangla ? '৩টি চালান' : '3 Invoices'}
+                {isBangla ? "৩টি চালান" : "3 Invoices"}
               </div>
             </div>
           </Link>
@@ -911,11 +1179,13 @@ export default function FinanceOverviewPage() {
             </div>
             <div>
               <div className="text-xs text-muted-foreground font-medium">
-                {isBangla ? 'আজকের প্রদেয়' : 'Due Today (Payable)'}
+                {isBangla ? "আজকের প্রদেয়" : "Due Today (Payable)"}
               </div>
-              <div className="text-sm font-bold text-purple-400 mt-0.5">৳7,800.00</div>
+              <div className="text-sm font-bold text-purple-400 mt-0.5">
+                ৳7,800.00
+              </div>
               <div className="text-[10px] text-muted-foreground">
-                {isBangla ? '২টি বিল' : '2 Bills'}
+                {isBangla ? "২টি বিল" : "2 Bills"}
               </div>
             </div>
           </Link>
@@ -930,11 +1200,11 @@ export default function FinanceOverviewPage() {
             </div>
             <div>
               <div className="text-xs text-muted-foreground font-medium">
-                {isBangla ? 'অমিমাংসিত লেনদেন' : 'Unreconciled Transactions'}
+                {isBangla ? "অমিমাংসিত লেনদেন" : "Unreconciled Transactions"}
               </div>
               <div className="text-sm font-bold text-amber-400 mt-0.5">12</div>
               <div className="text-[10px] text-muted-foreground">
-                {isBangla ? 'ব্যাংক / ক্যাশ' : 'Bank / Cash'}
+                {isBangla ? "ব্যাংক / ক্যাশ" : "Bank / Cash"}
               </div>
             </div>
           </Link>
@@ -975,7 +1245,9 @@ function TopKpiCard({
     <div className="rounded-2xl border border-white/[0.06] bg-card p-4 flex flex-col justify-between shadow-sm relative overflow-hidden group hover:border-white/10 transition-all">
       {/* Header of KPI card: Icon & Title */}
       <div className="flex items-center gap-2.5">
-        <div className={`h-8 w-8 rounded-lg border flex items-center justify-center shrink-0 ${iconBg}`}>
+        <div
+          className={`h-8 w-8 rounded-lg border flex items-center justify-center shrink-0 ${iconBg}`}
+        >
           <Icon className="h-4 w-4" />
         </div>
         <div className="flex items-center gap-1 min-w-0">
@@ -985,7 +1257,10 @@ function TopKpiCard({
           {infoTooltip && (
             <Tooltip>
               <TooltipTrigger asChild>
-                <button type="button" className="text-muted-foreground/60 hover:text-foreground transition-colors">
+                <button
+                  type="button"
+                  className="text-muted-foreground/60 hover:text-foreground transition-colors"
+                >
                   <Info className="h-3 w-3" />
                 </button>
               </TooltipTrigger>
@@ -1006,12 +1281,18 @@ function TopKpiCard({
 
       {/* Footer: Trend and SVG Sparkline */}
       <div className="flex items-center justify-between mt-2 pt-1">
-        <div className={`text-[11px] font-semibold flex items-center gap-1 ${trendColor}`}>
+        {/* <div
+          className={`text-[11px] font-semibold flex items-center gap-1 ${trendColor}`}
+        >
           <span>{trend}</span>
-        </div>
+        </div> */}
         {/* Curved Sparkline */}
         <div className="w-16 h-6 shrink-0 opacity-80 group-hover:opacity-100 transition-opacity">
-          <svg viewBox="0 0 96 28" className="w-full h-full overflow-visible" fill="none">
+          <svg
+            viewBox="0 0 96 28"
+            className="w-full h-full overflow-visible"
+            fill="none"
+          >
             <path
               d={sparklinePath}
               stroke={sparklineColor}
@@ -1035,12 +1316,16 @@ function CustomBarTooltip({ active, payload, label, isBangla }: any) {
           {label}
         </div>
         <div className="flex items-center justify-between gap-4 text-emerald-400">
-          <span>{isBangla ? 'আয়' : 'Income'}:</span>
-          <span className="font-bold">৳{payload[0]?.value?.toLocaleString()}</span>
+          <span>{isBangla ? "আয়" : "Income"}:</span>
+          <span className="font-bold">
+            ৳{payload[0]?.value?.toLocaleString()}
+          </span>
         </div>
         <div className="flex items-center justify-between gap-4 text-rose-400">
-          <span>{isBangla ? 'ব্যয়' : 'Expense'}:</span>
-          <span className="font-bold">৳{payload[1]?.value?.toLocaleString()}</span>
+          <span>{isBangla ? "ব্যয়" : "Expense"}:</span>
+          <span className="font-bold">
+            ৳{payload[1]?.value?.toLocaleString()}
+          </span>
         </div>
       </div>
     );

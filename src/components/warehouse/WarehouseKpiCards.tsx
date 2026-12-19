@@ -9,6 +9,7 @@ import {
   AlertTriangle,
 } from "lucide-react";
 import { Warehouse, WarehouseTransfer } from "./WarehouseMockData";
+import { formatMoney } from "@/utils/formatters";
 
 interface WarehouseKpiCardsProps {
   warehouses: Warehouse[];
@@ -26,7 +27,7 @@ export function WarehouseKpiCards({
   const stockValue = warehouses?.reduce((sum, w) => sum + (w.stockValue || 0), 0);
   const lowStockCount = warehouses?.reduce((sum, w) => sum + Math.max(1, Math.round((w.productsCount || 0) * 0.015)), 0);
 
-  const formatCurrency = (val: number) => `৳${val?.toLocaleString("en-BD")}`;
+  const formatCurrency = (val: number) => formatMoney(val, isBangla);
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">

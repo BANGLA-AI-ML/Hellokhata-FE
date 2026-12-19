@@ -75,7 +75,7 @@ export function HrmStatCard({
             {suffix && <span className="text-sm font-medium text-muted-foreground">{suffix}</span>}
           </div>
           <div className="flex items-center gap-1.5 mt-2">
-            {trend && (
+            {/* {trend && (
               <span
                 className={cn(
                   'inline-flex items-center gap-1 text-[11px] font-semibold',
@@ -91,7 +91,7 @@ export function HrmStatCard({
                 )}
                 {Math.abs(trend.value).toFixed(1)}%
               </span>
-            )}
+            )} */}
             {(caption || captionBn) && (
               <span className="text-[11px] text-muted-foreground truncate">
                 {isBangla && captionBn ? captionBn : caption}

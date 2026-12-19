@@ -2,6 +2,10 @@
 
 import React, { useMemo } from "react";
 import {
+  formatMoney as formatCurrency,
+  formatNumber,
+} from "@/utils/formatters";
+import {
   ResponsiveContainer,
   AreaChart,
   Area,
@@ -88,13 +92,7 @@ export function getPeriodData(
   return dataset[period] || [];
 }
 
-const formatCurrency = (amount: number): string => {
-  return `৳${amount.toLocaleString("en-US")}`;
-};
 
-const formatNumber = (num: number): string => {
-  return num.toLocaleString("en-US");
-};
 
 export function computeKPIMetrics(
   chartData: ChartDataPoint[],

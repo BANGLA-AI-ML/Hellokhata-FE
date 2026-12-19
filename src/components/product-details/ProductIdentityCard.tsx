@@ -54,15 +54,17 @@ export function ProductIdentityCard({
         <div className="flex flex-col md:flex-row items-stretch gap-6">
           {/* Left Side: Product Image (Top to Bottom height) */}
           <div className="relative group w-full md:w-36 lg:w-44 min-h-[140px] md:min-h-0 self-stretch rounded-2xl overflow-hidden border border-border bg-muted flex items-center justify-center shrink-0 shadow-inner transition-all hover:border-primary/50">
-            {product.imageUrl ? (
-              <img
-                src={product.imageUrl}
-                alt={product.name}
-                className="h-full w-full object-cover rounded-2xl animate-fade-in"
-              />
-            ) : (
-              <Package className="h-12 w-12 text-muted-foreground/60" />
-            )}
+            <img
+              src={product.imageUrl || "/images/image.png"}
+              alt={product.name}
+              onError={(e) => {
+                const target = e.currentTarget;
+                if (!target.src.endsWith("/images/image.png")) {
+                  target.src = "/images/image.png";
+                }
+              }}
+              className="h-full w-full object-cover rounded-2xl animate-fade-in"
+            />
             {/* Change Image Button Overlay */}
             <button
               type="button"

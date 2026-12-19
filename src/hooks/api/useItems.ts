@@ -1,9 +1,10 @@
 import {
+  bulkUploadItems,
   createItem,
   deleteItem,
+  exportItem,
   getItemBatches,
   getItems,
-  getItemsCategories,
   getItemsStatus,
   getSingleItem,
   transferItem,
@@ -91,3 +92,19 @@ export const useTransferItem = () => {
     mutationFn: transferItem,
   });
 };
+
+export const useExportItems = (options?: { enabled?: boolean }) => {
+  return useQuery({
+    queryKey: ['export-items'],
+    queryFn: exportItem,
+    enabled: options?.enabled ?? false,
+    ...options,
+  });
+};
+
+export const useBulkUploadItems = () =>{
+  return useMutation({
+    mutationKey:['items'],
+    mutationFn: bulkUploadItems,
+  })
+}

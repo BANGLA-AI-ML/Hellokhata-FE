@@ -1005,7 +1005,6 @@ export default function EmployeeReportsDashboard() {
         titleBn="কর্মচারী রিপোর্ট"
         subtitle="Track staff productivity, sales contributions, attendance, commissions, and activity audit logs."
         subtitleBn="কর্মচারীদের উৎপাদনশীলতা, বিক্রয় অবদান, উপস্থিতি, কমিশন এবং কার্যকলাপ অডিট লগ মনিটর করুন।"
-        icon={Users}
         isBangla={isBangla}
       >
         <div className="flex gap-2 flex-wrap justify-end">
@@ -1801,7 +1800,7 @@ export default function EmployeeReportsDashboard() {
         businessName={business?.name || 'HelloKhata Business'}
         branchName={selectedBranchId === 'all' ? (isBangla ? 'সকল শাখা' : 'All Branches') : getBranchName(branches, selectedBranchId)}
         businessAddress={(business as any)?.address || (isBangla ? 'ঢাকা, বাংলাদেশ' : 'Dhaka, Bangladesh')}
-        contactInfo={business?.phone || '+৮৮০ ১৭০০০-০০০০০'}
+        contactInfo={'+৮৮০ ১৭০০০-০০০০০'}
         userName={user?.name || 'Owner'}
         dateRange={{
           start: activeFilters.dateRange.from ? format(activeFilters.dateRange.from, 'dd MMM yyyy') : undefined,

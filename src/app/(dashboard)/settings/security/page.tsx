@@ -413,7 +413,7 @@ export default function SecurityPage() {
       </div>
 
       {/* SECTION 3: RECENT LOGIN ACTIVITY */}
-      <div className="rounded-2xl border border-border/60 bg-card p-6 shadow-sm space-y-4">
+      {/* <div className="rounded-2xl border border-border/60 bg-card p-6 shadow-sm space-y-4">
         <div className="flex items-center justify-between pb-4 border-b border-border/40">
           <div className="flex items-center gap-3">
             <div className="h-10 w-10 rounded-xl bg-blue-500/10 flex items-center justify-center text-blue-500">
@@ -488,7 +488,7 @@ export default function SecurityPage() {
             </TableBody>
           </Table>
         </div>
-      </div>
+      </div> */}
     </div>
   );
 }

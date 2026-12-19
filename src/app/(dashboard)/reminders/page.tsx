@@ -15,7 +15,8 @@ import {
   Bell,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { BackButton } from "@/components/common";
+import { PageHeader } from "@/components/common";
+import { KPICard } from "@/components/ui/premium";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent } from "@/components/ui/card";
 import {
@@ -76,7 +77,6 @@ export default function RemindersPage() {
   const { mutate: deleteReminder, isPending: isDeleting } = useDeleteReminder();
   // Helper to determine if a reminder is completed (past date or explicit property)
 
-  console.log("reminders", reminders);
   const isCompleted = (r: any) => {
     if (r.completed === true || r.status === "completed") return true;
     return new Date(r.dateTime) <= new Date();
@@ -120,23 +120,76 @@ export default function RemindersPage() {
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
       {/* Top Header */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border/40 pb-4">
-        <div className="flex items-center gap-3">
-          <BackButton fallbackHref="/" />
-          <h1 className="text-xl md:text-2xl font-bold text-foreground tracking-tight">
-            {isBangla ? "রিমাইন্ডারসমূহ" : "Reminders"}
-          </h1>
-        </div>
-        <Button
-          onClick={() => {
-            setSelectedReminder(null);
-            setAddModalOpen(true);
-          }}
-          className="bg-primary hover:bg-primary/60 text-white font-semibold flex items-center gap-2 rounded-lg px-4 h-10 border-none shadow-sm cursor-pointer transition-colors"
-        >
-          <Plus className="h-4 w-4" />
-          {isBangla ? "নতুন রিমাইন্ডার" : "Add New Reminder"}
-        </Button>
+      <PageHeader
+        showBack
+        fallbackHref="/"
+        title="Reminders"
+        titleBn="রিমাইন্ডারসমূহ"
+        subtitle="Manage upcoming reminders and payment schedules"
+        subtitleBn="আসন্ন রিমাইন্ডার ও পেমেন্টের সময়সূচি পরিচালনা করুন"
+        actions={
+          <Button
+            onClick={() => {
+              setSelectedReminder(null);
+              setAddModalOpen(true);
+            }}
+            className="bg-primary hover:bg-primary/90 text-primary-foreground font-semibold flex items-center gap-2 rounded-lg px-4 h-9 shadow-xs cursor-pointer transition-colors"
+          >
+            <Plus className="h-4 w-4" />
+            <span>{isBangla ? "নতুন রিমাইন্ডার" : "Add New Reminder"}</span>
+          </Button>
+        }
+      />
+
+      {/* KPI Cards Overview */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        {isLoading ? (
+          Array.from({ length: 4 }).map((_, i) => (
+            <div
+              key={i}
+              className="h-28 rounded-2xl bg-muted/30 animate-pulse border border-border/40"
+            />
+          ))
+        ) : (
+          <>
+            <KPICard
+              title="Total Reminders"
+              titleBn="মোট রিমাইন্ডার"
+              value={reminders.length}
+              icon={<Bell className="h-5 w-5" />}
+              iconColor="indigo"
+              isBangla={isBangla}
+            />
+            <KPICard
+              title="Upcoming"
+              titleBn="আসন্ন"
+              value={upcomingCount}
+              icon={<Calendar className="h-5 w-5" />}
+              iconColor="warning"
+              isBangla={isBangla}
+              onClick={() => setActiveTab("upcoming")}
+              className={cn("cursor-pointer", activeTab === "upcoming" && "ring-1 ring-primary/40")}
+            />
+            <KPICard
+              title="Completed"
+              titleBn="সম্পন্ন"
+              value={completedCount}
+              icon={<CheckCircle className="h-5 w-5" />}
+              iconColor="emerald"
+              isBangla={isBangla}
+              onClick={() => setActiveTab("completed")}
+              className={cn("cursor-pointer", activeTab === "completed" && "ring-1 ring-primary/40")}
+            />
+            <KPICard
+              title="Payment Due"
+              titleBn="পেমেন্ট রিমাইন্ডার"
+              value={reminders.filter((r: any) => r.type === "payment reminder").length}
+              icon={<CreditCard className="h-5 w-5" />}
+              iconColor="emerald"
+              isBangla={isBangla}
+            />
+          </>
+        )}
       </div>
 
       {/* Tabs Layout */}
@@ -191,11 +244,11 @@ export default function RemindersPage() {
         </div>
 
         {/* Reminders Table */}
-        <Card className="bg-[#131A22] border-border/40 overflow-hidden rounded-xl">
+        <Card className="bg-card border-border/60 overflow-hidden rounded-xl shadow-xs">
           <CardContent className="p-0">
             {isLoading ? (
               <div className="flex items-center justify-center h-48">
-                <Loader2 className="animate-spin h-8 w-8 text-emerald-600" />
+                <Loader2 className="animate-spin h-8 w-8 text-primary" />
               </div>
             ) : filteredReminders.length === 0 ? (
               <div className="py-12">
@@ -215,7 +268,7 @@ export default function RemindersPage() {
               </div>
             ) : (
               <Table>
-                <TableHeader className="bg-background/20 border-b border-border/40">
+                <TableHeader className="bg-muted/40 border-b border-border/40">
                   <TableRow className="border-b border-border/40 hover:bg-transparent">
                     <TableHead className="w-1/4 text-muted-foreground font-semibold py-4 px-6">
                       {isBangla ? "ধরণ" : "Type"}
@@ -243,11 +296,11 @@ export default function RemindersPage() {
                     return (
                       <TableRow
                         key={reminder.id}
-                        className="border-b border-border/40 hover:bg-muted/10 transition-colors"
+                        className="border-b border-border/40 hover:bg-muted/30 transition-colors"
                       >
                         <TableCell className="py-4 px-6">
                           <div className="flex items-center gap-3">
-                            <div className="h-8 w-8 rounded-lg bg-muted/40 flex items-center justify-center text-muted-foreground shrink-0">
+                            <div className="h-8 w-8 rounded-lg bg-muted flex items-center justify-center text-muted-foreground shrink-0">
                               <IconComponent className="h-4 w-4" />
                             </div>
                             <span className="text-sm font-medium text-foreground">

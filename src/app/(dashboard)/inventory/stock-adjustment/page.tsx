@@ -6,7 +6,7 @@
 
 import { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle, Badge, Button, Divider, EmptyState } from '@/components/ui/premium';
-import { BackButton } from '@/components/common';
+import { PageHeader } from '@/components/common';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -39,15 +39,15 @@ import { useRouter } from 'next/navigation';
 type AdjustmentType = 'increase' | 'decrease';
 
 const STATIC_PRODUCTS = [
-  { id: 'item-1', name: 'PRAN Frooto 250ml', code: 'ITM001', currentStock: 120, unit: 'pcs', purchasePrice: 25 },
-  { id: 'item-2', name: 'Miniket Rice 50kg', code: 'ITM002', currentStock: 45, unit: 'bag', purchasePrice: 3200 },
-  { id: 'item-3', name: 'Rupchanda Soyabean Oil 5L', code: 'ITM003', currentStock: 80, unit: 'can', purchasePrice: 850 },
+  { id: 'item-1', name: 'PRAN Frooto 250ml', code: 'ITM001', currentStock: 120, unit: 'pcs', purchasePrice: 25, minStock: 20 },
+  { id: 'item-2', name: 'Miniket Rice 50kg', code: 'ITM002', currentStock: 45, unit: 'bag', purchasePrice: 3200, minStock: 10 },
+  { id: 'item-3', name: 'Rupchanda Soyabean Oil 5L', code: 'ITM003', currentStock: 80, unit: 'can', purchasePrice: 850, minStock: 15 },
 ];
 
 const STATIC_BRANCHES = [
-  { id: 'main', name: 'Main Branch', code: 'MAIN', isMain: true },
-  { id: 'branch-2', name: 'Dhanmondi Branch', code: 'DHN', isMain: false },
-  { id: 'branch-3', name: 'Uttara Outlet', code: 'UTT', isMain: false },
+  { id: 'main', name: 'Main Branch', nameBn: 'প্রধান শাখা', code: 'MAIN', isMain: true },
+  { id: 'branch-2', name: 'Dhanmondi Branch', nameBn: 'ধানমন্ডি শাখা', code: 'DHN', isMain: false },
+  { id: 'branch-3', name: 'Uttara Outlet', nameBn: 'উত্তরা আউটলেট', code: 'UTT', isMain: false },
 ];
 
 export default function StockAdjustmentPage() {
@@ -166,24 +166,12 @@ export default function StockAdjustmentPage() {
   return (
     <div className="space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <BackButton fallbackHref="/inventory" />
-            <div>
-              <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
-                {adjustmentType === 'increase' ? (
-                  <ArrowUpCircle className="h-6 w-6 text-emerald" />
-                ) : (
-                  <ArrowDownCircle className="h-6 w-6 text-warning" />
-                )}
-                {isBangla ? 'স্টক সংশোধন' : 'Stock Adjustment'}
-              </h1>
-              <p className="text-sm text-muted-foreground mt-0.5 whitespace-nowrap">
-                {isBangla ? 'স্টক ম্যানুয়ালি বাড়ান বা কমান' : 'Manually increase or decrease stock'}
-              </p>
-            </div>
-          </div>
-        </div>
+        <PageHeader
+          title={isBangla ? 'স্টক সংশোধন' : 'Stock Adjustment'}
+          subtitle={isBangla ? 'স্টক ম্যানুয়ালি বাড়ান বা কমান' : 'Manually increase or decrease stock'}
+          showBack
+          fallbackHref="/inventory"
+        />
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Left Column - Adjustment Form */}
@@ -281,7 +269,7 @@ export default function StockAdjustmentPage() {
                       <SelectContent>
                         {products.map((product) => (
                           <SelectItem key={product.id} value={product.id}>
-                            {product.name} {product.sku && `(${product.sku})`}
+                            {product.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -444,7 +432,7 @@ export default function StockAdjustmentPage() {
               className="w-full h-12 text-base"
               onClick={handleSubmit}
               disabled={isSubmitting || !itemId || !quantity || !reason}
-              variant={adjustmentType === 'decrease' ? 'warning' : 'default'}
+              variant={adjustmentType === 'decrease' ? 'destructive' : 'default'}
             >
               {isSubmitting ? (
                 <>

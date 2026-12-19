@@ -1,44 +1,19 @@
-// Hello Khata OS - HRM Employees Page
-// হ্যালো খাতা - এইচআরএম কর্মচারী তালিকা পেজ
-
 'use client';
 
-import { useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
+import { useState } from 'react';
 import {
   Users,
   UserPlus,
   Search,
-  Download,
   Eye,
   Pencil,
   Archive,
   KeyRound,
   MoreHorizontal,
-  Filter,
-  Mail,
-  Phone,
-  MapPin,
-  Droplets,
   FileText,
-  Baby,
-  User,
-  Building2,
-  Banknote,
-  ShieldCheck,
-  CalendarDays,
-  BadgeCheck,
-  ChevronRight,
 } from 'lucide-react';
-import { Button, Input, Card } from '@/components/ui/premium';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
-import { Label } from '@/components/ui/label';
+import { Button } from '@/components/ui/button';
+import { PageHeader } from '@/components/common';
 import {
   Dialog,
   DialogContent,
@@ -47,14 +22,6 @@ import {
   DialogFooter,
   DialogClose,
 } from '@/components/ui/dialog';
-import {
-  Drawer,
-  DrawerContent,
-  DrawerHeader,
-  DrawerTitle,
-  DrawerClose,
-  DrawerFooter,
-} from '@/components/ui/drawer';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -65,17 +32,15 @@ import {
 import { toast } from 'sonner';
 import { useAppTranslation, useCurrency, useDateFormat } from '@/hooks/useAppTranslation';
 import { useRouter } from 'next/navigation';
-import { HrmPageHeader } from '@/components/hrm/shared/HrmPageHeader';
-import { HrmStatCard } from '@/components/hrm/shared/HrmStatCard';
 import { HrmDataTable, type HrmColumn } from '@/components/hrm/shared/HrmDataTable';
 import { HrmPagination } from '@/components/hrm/shared/HrmPagination';
 import { HrmAvatar } from '@/components/hrm/shared/HrmAvatar';
 import { EmployeeStatusBadge } from '@/components/hrm/shared/HrmStatusBadge';
-import { HRM_EMPLOYEES, HRM_BRANCHES, branchName } from '@/components/hrm/mock-data';
 import type { Employee } from '@/components/hrm/types';
-import { DEPARTMENTS, DESIGNATIONS } from '@/components/hrm/types';
+import { useGetEmployes } from '@/hooks/api/useEmployes';
+import { useGetBranches } from '@/hooks/api/useBranches';
 
-const PAGE_SIZE = 8;
+const PAGE_SIZE = 10;
 
 export default function EmployeesPage() {
   const { isBangla } = useAppTranslation();
@@ -83,133 +48,138 @@ export default function EmployeesPage() {
   const { formatDate } = useDateFormat();
   const router = useRouter();
 
-  const [searchTerm, setSearchTerm] = useState('');
-  const [branchFilter, setBranchFilter] = useState('all');
-  const [deptFilter, setDeptFilter] = useState('all');
-  const [designationFilter, setDesignationFilter] = useState('all');
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [currentPage, setCurrentPage] = useState(1);
-  const [loading, setLoading] = useState(false);
-  const [showFilters, setShowFilters] = useState(false);
+  // 100% Real-time server data
+  const { data: apiEmployees, isLoading: isLoadingEmployee } = useGetEmployes();
+  const { data: branchesData = [] } = useGetBranches();
 
-  const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const [formOpen, setFormOpen] = useState(false);
-  const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
   const [archiveTarget, setArchiveTarget] = useState<Employee | null>(null);
   const [resetTarget, setResetTarget] = useState<Employee | null>(null);
 
-  const filtered = useMemo(() => {
-    const q = searchTerm.toLowerCase();
-    return HRM_EMPLOYEES.filter((e) => {
-      if (q && !`${e.name} ${e.employeeId} ${e.phone} ${e.email}`.toLowerCase().includes(q)) return false;
-      if (branchFilter !== 'all' && e.branchId !== branchFilter) return false;
-      if (deptFilter !== 'all' && e.department !== deptFilter) return false;
-      if (designationFilter !== 'all' && e.designation !== designationFilter) return false;
-      if (statusFilter !== 'all' && e.status !== statusFilter) return false;
-      return true;
-    });
-  }, [searchTerm, branchFilter, deptFilter, designationFilter, statusFilter]);
+  // Real-time employees & branches
+  const employees: Employee[] = Array.isArray(apiEmployees)
+    ? apiEmployees
+    : (apiEmployees?.data || []);
+
+  const branches: any[] = Array.isArray(branchesData)
+    ? branchesData
+    : (branchesData?.data || []);
+
+  const getBranchLabel = (bId?: string) => {
+    if (!bId) return isBangla ? 'মূল শাখা' : 'Main Branch';
+    const found = branches.find((b: any) => b.id === bId);
+    if (found) return isBangla ? found.nameBn || found.name : found.name;
+    return isBangla ? 'শাখা' : 'Branch';
+  };
+
+  // Search filtering
+  const q = searchTerm.toLowerCase().trim();
+  const filtered = q
+    ? employees.filter((e) => {
+        const nameStr = `${e.fullName || ''} ${e.name || ''} ${e.nameBn || ''}`.toLowerCase();
+        const idStr = `${e.employeeId || ''}`.toLowerCase();
+        const contactStr = `${e.phoneNumber || ''} ${e.phone || ''} ${e.emailAddress || ''} ${e.email || ''}`.toLowerCase();
+        const deptStr = `${e.department || ''} ${e.designation || ''}`.toLowerCase();
+        return `${nameStr} ${idStr} ${contactStr} ${deptStr}`.includes(q);
+      })
+    : employees;
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const safePage = Math.min(currentPage, totalPages);
   const paged = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
-  const refresh = (fn: () => void) => {
-    setLoading(true);
-    setTimeout(() => {
-      fn();
-      setLoading(false);
-    }, 500);
-  };
-
-  const openDrawer = (e: Employee) => {
-    setSelectedEmployee(e);
-    setDrawerOpen(true);
-  };
-
   const openAdd = () => {
     router.push('/hrm/employees/new');
   };
 
-  const openEdit = (e: Employee) => {
-    setEditingEmployee(e);
-    setFormOpen(true);
+  const openEdit = (id) => {
+    router.push(`/hrm/employees/edit/${id}`);
   };
 
   const handleArchive = () => {
     if (!archiveTarget) return;
+    const name = archiveTarget.fullName || archiveTarget.name || 'Employee';
     setArchiveTarget(null);
     toast.success(
       isBangla
-        ? `${archiveTarget.name} কে আর্কাইভ করা হয়েছে`
-        : `${archiveTarget.name} has been archived`
+        ? `${name} কে আর্কাইভ করা হয়েছে`
+        : `${name} has been archived`
     );
   };
 
   const handleResetPassword = () => {
     if (!resetTarget) return;
+    const name = resetTarget.fullName || resetTarget.name || 'Employee';
     setResetTarget(null);
     toast.success(
       isBangla
-        ? `${resetTarget.name} এর পাসওয়ার্ড রিসেট করা হয়েছে`
-        : `Password reset link sent to ${resetTarget.name}`
+        ? `${name} এর পাসওয়ার্ড রিসেট করা হয়েছে`
+        : `Password reset link sent to ${name}`
     );
   };
-
-  const stats = useMemo(() => {
-    const active = HRM_EMPLOYEES.filter((e) => e.status === 'Active').length;
-    const onLeave = HRM_EMPLOYEES.filter((e) => e.status === 'On Leave').length;
-    const probation = HRM_EMPLOYEES.filter((e) => e.status === 'Probation').length;
-    const payroll = HRM_EMPLOYEES.reduce((s, e) => s + e.salary, 0);
-    return { active, onLeave, probation, payroll };
-  }, []);
 
   const columns: HrmColumn<Employee>[] = [
     {
       key: 'employee',
       header: isBangla ? 'কর্মচারী' : 'Employee',
-      render: (e) => (
-        <div className="flex items-center gap-3">
-          <HrmAvatar name={e.name} size="sm" />
-          <div className="min-w-0">
-            <p className="font-medium text-foreground text-sm truncate max-w-[160px]">{e.name}</p>
-            <p className="text-xs text-muted-foreground">{e.employeeId}</p>
+      render: (e) => {
+        const empName = e.fullName || e.name || 'Unnamed Employee';
+        return (
+          <div className="flex items-center gap-3">
+            <HrmAvatar
+              name={empName}
+              imageUrl={e.imageUrl}
+              size="sm"
+              className="ring-1 ring-slate-700/60 shadow-sm"
+            />
+            <div className="min-w-0">
+              <p className="font-semibold text-foreground text-sm truncate max-w-[170px] hover:text-primary transition-colors">
+                {isBangla ? e.nameBn || empName : empName}
+              </p>
+              <p className="text-xs text-muted-foreground font-mono mt-0.5">{e.employeeId}</p>
+            </div>
           </div>
-        </div>
-      ),
+        );
+      },
     },
     {
       key: 'contact',
       header: isBangla ? 'যোগাযোগ' : 'Contact',
-      render: (e) => (
-        <div className="min-w-0">
-          <p className="text-sm text-foreground tabular-nums">{e.phone}</p>
-          <p className="text-xs text-muted-foreground truncate max-w-[180px]">{e.email}</p>
-        </div>
-      ),
+      render: (e) => {
+        const phone = e.phoneNumber || e.phone || '-';
+        const email = e.emailAddress || e.email || '-';
+        return (
+          <div className="min-w-0">
+            <p className="text-sm text-foreground font-medium tabular-nums">{phone}</p>
+            <p className="text-xs text-muted-foreground truncate max-w-[180px] mt-0.5">{email}</p>
+          </div>
+        );
+      },
     },
     {
       key: 'department',
-      header: isBangla ? 'বিভাগ' : 'Department',
+      header: isBangla ? 'বিভাগ ও পদবি' : 'Department & Role',
       render: (e) => (
         <div>
-          <p className="text-sm text-foreground whitespace-nowrap">{e.department}</p>
-          <p className="text-xs text-muted-foreground whitespace-nowrap">{e.designation}</p>
+          <p className="text-sm text-foreground font-medium whitespace-nowrap">{e.department || '-'}</p>
+          <p className="text-xs text-muted-foreground whitespace-nowrap mt-0.5">{e.designation || '-'}</p>
         </div>
       ),
     },
     {
       key: 'branch',
       header: isBangla ? 'শাখা' : 'Branch',
-      render: (e) => <span className="text-sm text-muted-foreground whitespace-nowrap">{branchName(e.branchId)}</span>,
+      render: (e) => (
+        <span className="text-sm text-foreground/90 whitespace-nowrap">{getBranchLabel(e.branchId)}</span>
+      ),
     },
     {
       key: 'joining',
       header: isBangla ? 'যোগদান' : 'Joined',
       render: (e) => (
         <span className="text-sm text-muted-foreground whitespace-nowrap tabular-nums">
-          {formatDate(e.joiningDate)}
+          {e.joiningDate ? formatDate(e.joiningDate) : '-'}
         </span>
       ),
     },
@@ -217,49 +187,87 @@ export default function EmployeesPage() {
       key: 'salary',
       header: isBangla ? 'বেতন' : 'Salary',
       align: 'right',
-      render: (e) => (
-        <span className="text-sm font-medium text-foreground whitespace-nowrap tabular-nums">
-          {formatCurrency(e.salary)}
-        </span>
-      ),
+      render: (e) => {
+        const salaryVal = e.basicSalary ?? e.salary ?? 0;
+        return (
+          <div className="text-right">
+            <span className="text-sm font-bold text-emerald-500 whitespace-nowrap tabular-nums">
+              {formatCurrency(salaryVal)}
+            </span>
+            {e.salaryCycle && (
+              <span className="text-[10px] text-muted-foreground block font-normal capitalize">
+                /{e.salaryCycle.toLowerCase()}
+              </span>
+            )}
+          </div>
+        );
+      },
     },
     {
       key: 'status',
       header: isBangla ? 'স্ট্যাটাস' : 'Status',
       align: 'center',
-      render: (e) => <EmployeeStatusBadge status={e.status} />,
+      render: (e) => (
+        <EmployeeStatusBadge status={e.status || (e.isProbation ? 'Probation' : 'Active')} />
+      ),
     },
     {
       key: 'actions',
       header: '',
       align: 'right',
       render: (e) => (
-        <div className="flex items-center justify-end gap-1" onClick={(ev) => ev.stopPropagation()}>
-          <Button variant="ghost" size="icon-sm" onClick={() => openDrawer(e)} aria-label="View">
+        <div className="flex items-center justify-end gap-1.5" onClick={(ev) => ev.stopPropagation()}>
+          <button
+            type="button"
+            onClick={() => router.push(`/hrm/employees/${e.id}`)}
+            aria-label="View"
+            className="h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-all cursor-pointer"
+          >
             <Eye className="h-4 w-4" />
+          </button>
+
+          <Button
+            variant="outline"
+            onClick={() => openEdit(e.id)}
+            className="hover:bg-muted hover:text-foreground cursor-pointer rounded-lg text-xs font-medium px-2.5 py-2 border-border"
+          >
+            <Pencil className="h-4 w-4 mr-2 text-primary" />
           </Button>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <Button variant="ghost" size="icon-sm" aria-label="More">
+              <button
+                type="button"
+                aria-label="More"
+                className="h-8 w-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-all cursor-pointer"
+              >
                 <MoreHorizontal className="h-4 w-4" />
-              </Button>
+              </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48">
-              <DropdownMenuItem onClick={() => openEdit(e)}>
-                <Pencil className="h-4 w-4" /> {isBangla ? 'সম্পাদনা' : 'Edit'}
+            <DropdownMenuContent align="end" className="w-48 bg-popover border-border text-popover-foreground shadow-xl rounded-xl p-1.5">
+              <DropdownMenuItem
+                onClick={() => openEdit(e.id)}
+                className="hover:bg-muted hover:text-foreground cursor-pointer rounded-lg text-xs font-medium px-2.5 py-2"
+              >
+                <Pencil className="h-4 w-4 mr-2 text-primary" /> {isBangla ? 'সম্পাদনা' : 'Edit'}
               </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => router.push(`/hrm/employees/${e.id}`)}>
-                <FileText className="h-4 w-4" /> {isBangla ? 'প্রোফাইল' : 'Profile'}
+              <DropdownMenuItem
+                onClick={() => router.push(`/hrm/employees/${e.id}`)}
+                className="hover:bg-muted hover:text-foreground cursor-pointer rounded-lg text-xs font-medium px-2.5 py-2"
+              >
+                <FileText className="h-4 w-4 mr-2 text-sky-500" /> {isBangla ? 'প্রোফাইল' : 'Profile'}
               </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={() => setResetTarget(e)}>
-                <KeyRound className="h-4 w-4" /> {isBangla ? 'পাসওয়ার্ড রিসেট' : 'Reset Password'}
+              <DropdownMenuSeparator className="bg-border my-1" />
+              <DropdownMenuItem
+                onClick={() => setResetTarget(e)}
+                className="hover:bg-muted hover:text-foreground cursor-pointer rounded-lg text-xs font-medium px-2.5 py-2"
+              >
+                <KeyRound className="h-4 w-4 mr-2 text-amber-500" /> {isBangla ? 'পাসওয়ার্ড রিসেট' : 'Reset Password'}
               </DropdownMenuItem>
               <DropdownMenuItem
                 onClick={() => setArchiveTarget(e)}
-                className="text-destructive focus:text-destructive"
+                className="text-rose-500 hover:bg-rose-500/10 hover:text-rose-600 focus:bg-rose-500/10 focus:text-rose-600 cursor-pointer rounded-lg text-xs font-medium px-2.5 py-2"
               >
-                <Archive className="h-4 w-4" /> {isBangla ? 'আর্কাইভ' : 'Archive'}
+                <Archive className="h-4 w-4 mr-2" /> {isBangla ? 'আর্কাইভ' : 'Archive'}
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -269,218 +277,210 @@ export default function EmployeesPage() {
   ];
 
   return (
-    <div className="space-y-6">
-      <HrmPageHeader
+    <div className="w-full space-y-6 pb-12 px-1 sm:px-2">
+      {/* 1. TOP HEADER */}
+      <PageHeader
         title={isBangla ? 'কর্মচারী ব্যবস্থাপনা' : 'Employee Management'}
-        titleBn="কর্মচারী ব্যবস্থাপনা"
-        subtitle={isBangla ? 'কর্মচারী তালিকা পরিচালনা করুন — যোগ, সম্পাদনা ও প্রোফাইল দেখুন।' : 'Manage your workforce — add, edit and view employee profiles.'}
-        subtitleBn="কর্মচারী তালিকা পরিচালনা করুন — যোগ, সম্পাদনা ও প্রোফাইল দেখুন।"
-        icon={Users}
-        // breadcrumbs={[{ label: isBangla ? 'কর্মচারী' : 'Employees', labelBn: 'কর্মচারী' }]}
+        subtitle={isBangla
+          ? 'কর্মচারী তালিকা পরিচালনা করুন — যোগ, সম্পাদনা ও প্রোফাইল দেখুন।'
+          : 'Manage your workforce — add, edit and view employee profiles.'}
+        showBack
         actions={
-          <>
-            {/* <Button
-              variant="outline"
-              size="default"
-              leftIcon={<Download className="h-4 w-4" />}
-              onClick={() => toast.success(isBangla ? 'রপ্তানি শুরু হয়েছে' : 'Export started')}
-            >
-              <span className="hidden sm:inline">{isBangla ? 'রপ্তানি' : 'Export'}</span>
-            </Button> */}
-            <Button leftIcon={<UserPlus className="h-4 w-4" />} onClick={openAdd}>
-              {isBangla ? 'কর্মচারী যোগ করুন' : 'Add Employee'}
-            </Button>
-          </>
+          <Button
+            onClick={openAdd}
+            className="cursor-pointer font-semibold bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs h-10 px-5 rounded-lg transition-all flex items-center gap-2 text-xs sm:text-sm"
+          >
+            <UserPlus className="h-4 w-4" />
+            <span>{isBangla ? 'কর্মচারী যোগ করুন' : 'Add Employee'}</span>
+          </Button>
         }
       />
 
-      {/* Stats */}
-      {/* <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <HrmStatCard
-          title="Total Employees"
-          titleBn="মোট কর্মচারী"
-          value={String(HRM_EMPLOYEES.length)}
-          icon={Users}
-          tone="indigo"
-          caption="across 5 branches"
-          captionBn="৫টি শাখায়"
-          index={0}
-        />
-        <HrmStatCard
-          title="Active"
-          titleBn="সক্রিয়"
-          value={String(stats.active)}
-          icon={BadgeCheck}
-          tone="emerald"
-          trend={{ value: 2.5, isPositive: true }}
-          caption="working now"
-          captionBn="কর্মরত"
-          index={1}
-        />
-        <HrmStatCard
-          title="On Leave"
-          titleBn="ছুটিতে"
-          value={String(stats.onLeave)}
-          icon={CalendarDays}
-          tone="warning"
-          caption="currently away"
-          captionBn="বর্তমানে ছুটিতে"
-          index={2}
-        />
-        <HrmStatCard
-          title="Probation"
-          titleBn="পরীক্ষামূলক"
-          value={String(stats.probation)}
-          icon={ShieldCheck}
-          tone="sky"
-          caption="in probation"
-          captionBn="পরীক্ষামূলক সময়ে"
-          index={3}
-        />
-      </div> */}
-
-      {/* Toolbar */}
-      <Card padding="lg">
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col md:flex-row md:items-center gap-3">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                className="pl-10"
-                placeholder={isBangla ? 'নাম, আইডি, ফোন বা ইমেইল খুঁজুন…' : 'Search name, ID, phone or email…'}
-                value={searchTerm}
-                onChange={(e) => {
-                  setSearchTerm(e.target.value);
-                  setCurrentPage(1);
-                }}
-              />
-            </div>
-            <div className="flex items-center gap-2">
-              <Button
-                variant={showFilters ? 'secondary' : 'outline'}
-                size="default"
-                leftIcon={<Filter className="h-4 w-4" />}
-                onClick={() => setShowFilters((v) => !v)}
-              >
-                {isBangla ? 'ফিল্টার' : 'Filters'}
-                {branchFilter !== 'all' || deptFilter !== 'all' || statusFilter !== 'all' || designationFilter !== 'all' ? (
-                  <span className="ml-0.5 h-1.5 w-1.5 rounded-full bg-primary" />
-                ) : null}
-              </Button>
-              <span className="text-xs text-muted-foreground whitespace-nowrap">
-                {isBangla
-                  ? `${filtered.length} জন ফলাফল`
-                  : `${filtered.length} result${filtered.length === 1 ? '' : 's'}`}
-              </span>
-            </div>
+      {/* 2. SEARCH TOOLBAR */}
+      <div className="rounded-2xl border border-border bg-card shadow-sm p-4 sm:p-5 transition-all">
+        <div className="flex flex-col md:flex-row md:items-center gap-3">
+          <div className="relative flex-1">
+            <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground pointer-events-none" />
+            <input
+              className="w-full h-10.5 pl-10 pr-4 bg-background border border-input text-foreground placeholder:text-muted-foreground/60 rounded-lg text-xs focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary/20 transition-all"
+              placeholder={isBangla ? 'নাম, আইডি, ফোন বা ইমেইল খুঁজুন…' : 'Search name, ID, phone or email…'}
+              value={searchTerm}
+              onChange={(e) => {
+                setSearchTerm(e.target.value);
+                setCurrentPage(1);
+              }}
+            />
           </div>
-
-          {showFilters && (
-            <motion.div
-              initial={{ opacity: 0, height: 0 }}
-              animate={{ opacity: 1, height: 'auto' }}
-              exit={{ opacity: 0, height: 0 }}
-              transition={{ duration: 0.2 }}
-              className="grid grid-cols-2 lg:grid-cols-4 gap-3 pt-1"
-            >
-              <Select
-                value={branchFilter}
-                onValueChange={(v) => {
-                  setBranchFilter(v);
-                  setCurrentPage(1);
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder={isBangla ? 'শাখা' : 'Branch'} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{isBangla ? 'সব শাখা' : 'All branches'}</SelectItem>
-                  {HRM_BRANCHES.map((b) => (
-                    <SelectItem key={b.id} value={b.id}>
-                      {b.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select
-                value={deptFilter}
-                onValueChange={(v) => {
-                  setDeptFilter(v);
-                  setCurrentPage(1);
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder={isBangla ? 'বিভাগ' : 'Department'} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{isBangla ? 'সব বিভাগ' : 'All departments'}</SelectItem>
-                  {DEPARTMENTS.map((d) => (
-                    <SelectItem key={d} value={d}>
-                      {d}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select
-                value={designationFilter}
-                onValueChange={(v) => {
-                  setDesignationFilter(v);
-                  setCurrentPage(1);
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder={isBangla ? 'পদবি' : 'Designation'} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{isBangla ? 'সব পদবি' : 'All designations'}</SelectItem>
-                  {DESIGNATIONS.map((d) => (
-                    <SelectItem key={d} value={d}>
-                      {d}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select
-                value={statusFilter}
-                onValueChange={(v) => {
-                  setStatusFilter(v);
-                  setCurrentPage(1);
-                }}
-              >
-                <SelectTrigger>
-                  <SelectValue placeholder={isBangla ? 'স্ট্যাটাস' : 'Status'} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">{isBangla ? 'সব স্ট্যাটাস' : 'All statuses'}</SelectItem>
-                  <SelectItem value="Active">Active</SelectItem>
-                  <SelectItem value="On Leave">On Leave</SelectItem>
-                  <SelectItem value="Probation">Probation</SelectItem>
-                  <SelectItem value="Inactive">Inactive</SelectItem>
-                </SelectContent>
-              </Select>
-            </motion.div>
-          )}
+          <div className="h-10.5 px-3.5 rounded-lg bg-muted/60 border border-border text-xs text-muted-foreground flex items-center justify-center whitespace-nowrap font-medium self-end md:self-auto">
+            {isBangla
+              ? `${filtered.length} জন ফলাফল`
+              : `${filtered.length} result${filtered.length === 1 ? '' : 's'}`}
+          </div>
         </div>
-      </Card>
+      </div>
 
-      {/* Table */}
+      {/* 3. TABLE */}
       <HrmDataTable
         columns={columns}
         data={paged}
         keyField={(e) => e.id}
-        loading={loading}
+        loading={isLoadingEmployee}
         skeletonRows={6}
         emptyIcon={Users}
         emptyTitle={isBangla ? 'কোনো কর্মচারী পাওয়া যায়নি' : 'No employees found'}
         emptyTitleBn="কোনো কর্মচারী পাওয়া যায়নি"
-        emptyDescription={isBangla ? 'অন্য ফিল্টার ব্যবহার করে দেখুন বা নতুন কর্মচারী যোগ করুন।' : 'Try different filters or add a new employee.'}
-        emptyDescriptionBn="অন্য ফিল্টার ব্যবহার করে দেখুন বা নতুন কর্মচারী যোগ করুন।"
+        emptyDescription={isBangla ? 'অনুসন্ধান পরিবর্তন করুন বা নতুন কর্মচারী যোগ করুন।' : 'Try a different search or add a new employee.'}
+        emptyDescriptionBn="অনুসন্ধান পরিবর্তন করুন বা নতুন কর্মচারী যোগ করুন।"
         emptyAction={
-          <Button leftIcon={<UserPlus className="h-4 w-4" />} onClick={openAdd}>
-            {isBangla ? 'কর্মচারী যোগ করুন' : 'Add Employee'}
+          <Button
+            onClick={openAdd}
+            className="cursor-pointer font-semibold bg-primary hover:bg-primary/90 text-primary-foreground shadow-xs h-10 px-5 rounded-lg transition-all flex items-center gap-2 text-xs sm:text-sm mt-3"
+          >
+            <UserPlus className="h-4 w-4" />
+            <span>{isBangla ? 'কর্মচারী যোগ করুন' : 'Add Employee'}</span>
           </Button>
         }
-        onRowClick={openDrawer}
+        onRowClick={(e) => router.push(`/hrm/employees/${e.id}`)}
+        renderCard={(e) => {
+          const empName = e.fullName || e.name || 'Unnamed Employee';
+          const phone = e.phoneNumber || e.phone;
+          const email = e.emailAddress || e.email;
+          const salaryVal = e.basicSalary ?? e.salary ?? 0;
+
+          return (
+            <div
+              onClick={() => router.push(`/hrm/employees/${e.id}`)}
+              className="bg-card border border-border/70 dark:border-border/50 hover:border-border rounded-xl p-3.5 shadow-2xs space-y-3 transition-all cursor-pointer"
+            >
+              {/* Top Row: Avatar + Name + ID & Status Badge */}
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                  <HrmAvatar
+                    name={empName}
+                    imageUrl={e.imageUrl}
+                    size="sm"
+                    className="ring-1 ring-slate-700/60 shadow-sm shrink-0"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <p className="font-bold text-foreground text-xs truncate">
+                      {isBangla ? e.nameBn || empName : empName}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground font-mono mt-0.5">
+                      {e.employeeId}
+                    </p>
+                  </div>
+                </div>
+                <div className="shrink-0" onClick={(ev) => ev.stopPropagation()}>
+                  <EmployeeStatusBadge status={e.status || (e.isProbation ? 'Probation' : 'Active')} />
+                </div>
+              </div>
+
+              {/* Department, Designation & Branch */}
+              <div className="grid grid-cols-2 gap-2 text-xs py-1.5 border-t border-b border-border/20">
+                <div>
+                  <span className="text-[10px] text-muted-foreground block">
+                    {isBangla ? 'বিভাগ ও পদবি' : 'Dept & Role'}
+                  </span>
+                  <span className="font-semibold text-foreground text-xs truncate block mt-0.5">
+                    {e.department || e.designation || '—'}
+                  </span>
+                  {e.department && e.designation && (
+                    <span className="text-[10px] text-muted-foreground truncate block">
+                      {e.designation}
+                    </span>
+                  )}
+                </div>
+                <div className="text-right">
+                  <span className="text-[10px] text-muted-foreground block">
+                    {isBangla ? 'শাখা' : 'Branch'}
+                  </span>
+                  <span className="font-medium text-foreground text-xs truncate block mt-0.5">
+                    {getBranchLabel(e.branchId)}
+                  </span>
+                </div>
+              </div>
+
+              {/* Contact info & Salary */}
+              <div className="flex items-center justify-between text-xs gap-2">
+                <div className="min-w-0">
+                  {phone && (
+                    <p className="text-[11px] font-mono font-medium text-foreground truncate">
+                      {phone}
+                    </p>
+                  )}
+                  {email && (
+                    <p className="text-[10px] text-muted-foreground truncate mt-0.5 max-w-[150px]">
+                      {email}
+                    </p>
+                  )}
+                </div>
+                <div className="text-right shrink-0">
+                  <span className="text-[10px] text-muted-foreground block">
+                    {isBangla ? 'বেতন' : 'Salary'}
+                  </span>
+                  <span className="text-xs font-bold text-emerald-500 font-mono">
+                    {formatCurrency(salaryVal)}
+                  </span>
+                  {e.salaryCycle && (
+                    <span className="text-[9px] text-muted-foreground block font-normal capitalize">
+                      /{e.salaryCycle.toLowerCase()}
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              {/* Bottom Actions Row */}
+              <div
+                className="flex items-center justify-end gap-1.5 pt-1.5 border-t border-border/20"
+                onClick={(ev) => ev.stopPropagation()}
+              >
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => router.push(`/hrm/employees/${e.id}`)}
+                  className="h-7 px-2.5 text-xs rounded-lg gap-1 border-border cursor-pointer"
+                >
+                  <Eye className="h-3.5 w-3.5 text-primary" />
+                  <span>{isBangla ? 'প্রোফাইল' : 'Profile'}</span>
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => openEdit(e.id)}
+                  className="h-7 px-2.5 text-xs rounded-lg gap-1 border-border cursor-pointer"
+                >
+                  <Pencil className="h-3.5 w-3.5 text-primary" />
+                  <span>{isBangla ? 'সম্পাদনা' : 'Edit'}</span>
+                </Button>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <button
+                      type="button"
+                      aria-label="More"
+                      className="h-7 w-7 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-all cursor-pointer"
+                    >
+                      <MoreHorizontal className="h-4 w-4" />
+                    </button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-48 bg-popover border-border text-popover-foreground shadow-xl rounded-xl p-1.5">
+                    <DropdownMenuItem
+                      onClick={() => setResetTarget(e)}
+                      className="hover:bg-muted hover:text-foreground cursor-pointer rounded-lg text-xs font-medium px-2.5 py-2"
+                    >
+                      <KeyRound className="h-4 w-4 mr-2 text-amber-500" /> {isBangla ? 'পাসওয়ার্ড রিসেট' : 'Reset Password'}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      onClick={() => setArchiveTarget(e)}
+                      className="text-rose-500 hover:bg-rose-500/10 hover:text-rose-600 focus:bg-rose-500/10 focus:text-rose-600 cursor-pointer rounded-lg text-xs font-medium px-2.5 py-2"
+                    >
+                      <Archive className="h-4 w-4 mr-2" /> {isBangla ? 'আর্কাইভ' : 'Archive'}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+            </div>
+          );
+        }}
         isBangla={isBangla}
         footer={
           <HrmPagination
@@ -488,315 +488,78 @@ export default function EmployeesPage() {
             totalPages={totalPages}
             totalItems={filtered.length}
             pageSize={PAGE_SIZE}
-            onPageChange={(p) => {
-              setCurrentPage(p);
-              refresh(() => {});
-            }}
+            onPageChange={(p) => setCurrentPage(p)}
           />
         }
       />
 
-      {/* Details Drawer */}
-      <Drawer direction="right" open={drawerOpen} onOpenChange={setDrawerOpen}>
-        <DrawerContent className="w-full max-w-md">
-          {selectedEmployee && (
-            <>
-              <DrawerHeader className="border-b border-border px-5 pb-4">
-                <div className="flex items-center gap-3">
-                  <HrmAvatar name={selectedEmployee.name} size="lg" />
-                  <div className="min-w-0 flex-1">
-                    <DrawerTitle className="text-lg font-semibold text-foreground truncate">
-                      {selectedEmployee.name}
-                    </DrawerTitle>
-                    <p className="text-sm text-muted-foreground">
-                      {selectedEmployee.employeeId} · {selectedEmployee.designation}
-                    </p>
-                    <div className="mt-1.5">
-                      <EmployeeStatusBadge status={selectedEmployee.status} />
-                    </div>
-                  </div>
-                  <DrawerClose asChild>
-                    <Button variant="ghost" size="icon-sm">
-                      <ChevronRight className="h-4 w-4 rotate-180" />
-                    </Button>
-                  </DrawerClose>
-                </div>
-              </DrawerHeader>
-
-              <div className="flex-1 overflow-y-auto px-5 py-4 space-y-5">
-                <div className="grid grid-cols-2 gap-3">
-                  <DetailChip icon={Building2} label={isBangla ? 'বিভাগ' : 'Department'} value={selectedEmployee.department} />
-                  <DetailChip icon={ShieldCheck} label={isBangla ? 'শিফট' : 'Shift'} value={selectedEmployee.shift} />
-                  <DetailChip icon={MapPin} label={isBangla ? 'শাখা' : 'Branch'} value={branchName(selectedEmployee.branchId)} />
-                  <DetailChip icon={CalendarDays} label={isBangla ? 'যোগদান' : 'Joined'} value={formatDate(selectedEmployee.joiningDate)} />
-                  <DetailChip icon={Banknote} label={isBangla ? 'বেতন' : 'Salary'} value={formatCurrency(selectedEmployee.salary)} />
-                  <DetailChip icon={User} label={isBangla ? 'লিঙ্গ' : 'Gender'} value={selectedEmployee.gender} />
-                  <DetailChip icon={Droplets} label="Blood" value={selectedEmployee.bloodGroup} />
-                  <DetailChip icon={Baby} label="NID" value={selectedEmployee.nid} />
-                </div>
-
-                <Divider />
-
-                <div>
-                  <h4 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3">
-                    {isBangla ? 'যোগাযোগ' : 'Contact'}
-                  </h4>
-                  <div className="space-y-2.5">
-                    <ContactRow icon={Phone} label={isBangla ? 'মোবাইল' : 'Phone'} value={selectedEmployee.phone} />
-                    <ContactRow icon={Mail} label="Email" value={selectedEmployee.email} />
-                    <ContactRow icon={MapPin} label={isBangla ? 'ঠিকানা' : 'Address'} value={selectedEmployee.address} />
-                    <ContactRow icon={BadgeCheck} label={isBangla ? 'জরুরি যোগাযোগ' : 'Emergency'} value={selectedEmployee.emergencyContact} />
-                  </div>
-                </div>
-              </div>
-
-              <DrawerFooter className="border-t border-border px-5 py-4 flex-row gap-2">
-                <Button
-                  variant="outline"
-                  className="flex-1"
-                  leftIcon={<Pencil className="h-4 w-4" />}
-                  onClick={() => {
-                    setDrawerOpen(false);
-                    openEdit(selectedEmployee);
-                  }}
-                >
-                  {isBangla ? 'সম্পাদনা' : 'Edit'}
-                </Button>
-                <Button
-                  className="flex-1"
-                  leftIcon={<FileText className="h-4 w-4" />}
-                  onClick={() => {
-                    setDrawerOpen(false);
-                    router.push(`/hrm/employees/${selectedEmployee.id}`);
-                  }}
-                >
-                  {isBangla ? 'প্রোফাইল' : 'Profile'}
-                </Button>
-              </DrawerFooter>
-            </>
-          )}
-        </DrawerContent>
-      </Drawer>
-
-      {/* Add / Edit Dialog */}
-      <Dialog open={formOpen} onOpenChange={setFormOpen}>
-        <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-xl">
+      {/* 4. ARCHIVE CONFIRM DIALOG */}
+      <Dialog open={!!archiveTarget} onOpenChange={(o) => !o && setArchiveTarget(null)}>
+        <DialogContent className="sm:max-w-md bg-card border border-border text-foreground shadow-2xl rounded-2xl p-6">
           <DialogHeader>
-            <DialogTitle>
-              {editingEmployee
-                ? isBangla
-                  ? 'কর্মচারী সম্পাদনা'
-                  : `Edit ${editingEmployee.name}`
-                : isBangla
-                  ? 'নতুন কর্মচারী যোগ করুন'
-                  : 'Add New Employee'}
+            <DialogTitle className="text-lg font-bold text-foreground">
+              {isBangla ? 'কর্মচারী আর্কাইভ করুন?' : 'Archive employee?'}
             </DialogTitle>
           </DialogHeader>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 py-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="emp-name">{isBangla ? 'পুরো নাম *' : 'Full Name *'}</Label>
-              <Input id="emp-name" placeholder="e.g. Abdur Rahman" defaultValue={editingEmployee?.name} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="emp-phone">{isBangla ? 'মোবাইল *' : 'Phone *'}</Label>
-              <Input id="emp-phone" placeholder="01XXXXXXXXX" defaultValue={editingEmployee?.phone} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="emp-email">{isBangla ? 'ইমেইল' : 'Email'}</Label>
-              <Input id="emp-email" type="email" placeholder="name@hellokhata.com" defaultValue={editingEmployee?.email} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="emp-salary">{isBangla ? 'বেতন (৳) *' : 'Salary (৳) *'}</Label>
-              <Input id="emp-salary" type="number" placeholder="30000" defaultValue={editingEmployee?.salary} />
-            </div>
-            <div className="space-y-1.5">
-              <Label>{isBangla ? 'শাখা *' : 'Branch *'}</Label>
-              <Select defaultValue={editingEmployee?.branchId || HRM_BRANCHES[0].id}>
-                <SelectTrigger>
-                  <SelectValue placeholder={isBangla ? 'শাখা নির্বাচন' : 'Select branch'} />
-                </SelectTrigger>
-                <SelectContent>
-                  {HRM_BRANCHES.map((b) => (
-                    <SelectItem key={b.id} value={b.id}>
-                      {b.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label>{isBangla ? 'বিভাগ *' : 'Department *'}</Label>
-              <Select defaultValue={editingEmployee?.department || DEPARTMENTS[1]}>
-                <SelectTrigger>
-                  <SelectValue placeholder={isBangla ? 'বিভাগ নির্বাচন' : 'Select department'} />
-                </SelectTrigger>
-                <SelectContent>
-                  {DEPARTMENTS.map((d) => (
-                    <SelectItem key={d} value={d}>
-                      {d}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label>{isBangla ? 'পদবি *' : 'Designation *'}</Label>
-              <Select defaultValue={editingEmployee?.designation || DESIGNATIONS[2]}>
-                <SelectTrigger>
-                  <SelectValue placeholder={isBangla ? 'পদবি নির্বাচন' : 'Select designation'} />
-                </SelectTrigger>
-                <SelectContent>
-                  {DESIGNATIONS.map((d) => (
-                    <SelectItem key={d} value={d}>
-                      {d}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5">
-              <Label>{isBangla ? 'স্ট্যাটাস' : 'Status'}</Label>
-              <Select defaultValue={editingEmployee?.status || 'Active'}>
-                <SelectTrigger>
-                  <SelectValue placeholder={isBangla ? 'স্ট্যাটাস' : 'Status'} />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Active">Active</SelectItem>
-                  <SelectItem value="On Leave">On Leave</SelectItem>
-                  <SelectItem value="Probation">Probation</SelectItem>
-                  <SelectItem value="Inactive">Inactive</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="space-y-1.5 sm:col-span-2">
-              <Label htmlFor="emp-address">{isBangla ? 'ঠিকানা' : 'Address'}</Label>
-              <Input id="emp-address" placeholder={isBangla ? 'বাড়ি, রোড, এলাকা, ঢাকা' : 'House, Road, Area, Dhaka'} defaultValue={editingEmployee?.address} />
-            </div>
-          </div>
-
-          <DialogFooter className="gap-2 sm:gap-0">
-            <DialogClose asChild>
-              <Button variant="outline">{isBangla ? 'বাতিল' : 'Cancel'}</Button>
-            </DialogClose>
-            <Button
-              onClick={() => {
-                setFormOpen(false);
-                toast.success(
-                  editingEmployee
-                    ? isBangla
-                      ? 'কর্মচারী আপডেট হয়েছে'
-                      : 'Employee updated successfully'
-                    : isBangla
-                      ? 'নতুন কর্মচারী যোগ হয়েছে'
-                      : 'Employee added successfully'
-                );
-              }}
-            >
-              {editingEmployee ? (isBangla ? 'আপডেট করুন' : 'Save Changes') : (isBangla ? 'যোগ করুন' : 'Add Employee')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* Archive Confirm */}
-      <Dialog open={!!archiveTarget} onOpenChange={(o) => !o && setArchiveTarget(null)}>
-        <DialogContent className="sm:max-w-md">
-          <DialogHeader>
-            <DialogTitle>{isBangla ? 'কর্মচারী আর্কাইভ করুন?' : 'Archive employee?'}</DialogTitle>
-          </DialogHeader>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-xs sm:text-sm text-muted-foreground py-2 leading-relaxed">
             {archiveTarget
               ? isBangla
-                ? `${archiveTarget.name} কে আর্কাইভ করলে তিনি আর সক্রিয় কর্মচারী তালিকায় থাকবেন না।`
-                : `${archiveTarget.name} will no longer appear in the active employee list. You can restore anytime.`
+                ? `${archiveTarget.fullName || archiveTarget.name} কে আর্কাইভ করলে তিনি আর সক্রিয় কর্মচারী তালিকায় থাকবেন না।`
+                : `${archiveTarget.fullName || archiveTarget.name} will no longer appear in the active employee list.`
               : ''}
           </p>
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className="gap-2 sm:gap-3 pt-3 border-t border-border">
             <DialogClose asChild>
-              <Button variant="outline">{isBangla ? 'বাতিল' : 'Cancel'}</Button>
+              <Button variant="outline" className="border-border bg-background hover:bg-muted text-foreground rounded-lg text-xs h-10 cursor-pointer">
+                {isBangla ? 'বাতিল' : 'Cancel'}
+              </Button>
             </DialogClose>
-            <Button variant="destructive" onClick={handleArchive}>
+            <Button
+              variant="destructive"
+              onClick={handleArchive}
+              className="bg-rose-600 hover:bg-rose-500 text-white font-bold shadow-lg shadow-rose-600/30 rounded-lg text-xs h-10 px-4 cursor-pointer flex items-center gap-1.5"
+            >
               <Archive className="h-4 w-4" />
-              {isBangla ? 'আর্কাইভ করুন' : 'Archive'}
+              <span>{isBangla ? 'আর্কাইভ করুন' : 'Archive'}</span>
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      {/* Reset Password */}
+      {/* 5. RESET PASSWORD DIALOG */}
       <Dialog open={!!resetTarget} onOpenChange={(o) => !o && setResetTarget(null)}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md bg-card border border-border text-foreground shadow-2xl rounded-2xl p-6">
           <DialogHeader>
-            <DialogTitle>{isBangla ? 'পাসওয়ার্ড রিসেট' : 'Reset password'}</DialogTitle>
+            <DialogTitle className="text-lg font-bold text-foreground">
+              {isBangla ? 'পাসওয়ার্ড রিসেট' : 'Reset password'}
+            </DialogTitle>
           </DialogHeader>
-          <div className="flex items-start gap-3 rounded-xl border border-[rgba(255,255,255,0.04)] bg-muted/30 p-3">
-            <KeyRound className="h-5 w-5 text-warning shrink-0 mt-0.5" />
-            <p className="text-sm text-muted-foreground">
+          <div className="flex items-start gap-3 rounded-xl border border-amber-500/20 bg-amber-500/10 p-3.5 my-2">
+            <KeyRound className="h-5 w-5 text-amber-500 shrink-0 mt-0.5" />
+            <p className="text-xs text-foreground/90 leading-relaxed">
               {resetTarget
                 ? isBangla
-                  ? `${resetTarget.name} এর লগইন পাসওয়ার্ড রিসেট করতে একটি লিংক পাঠানো হবে।`
-                  : `A password reset link will be sent to ${resetTarget.email || resetTarget.phone}.`
+                  ? `${resetTarget.fullName || resetTarget.name} এর লগইন পাসওয়ার্ড রিসেট করতে একটি লিংক পাঠানো হবে।`
+                  : `A password reset link will be sent to ${resetTarget.emailAddress || resetTarget.email || resetTarget.phoneNumber || resetTarget.phone}.`
                 : ''}
             </p>
           </div>
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className="gap-2 sm:gap-3 pt-3 border-t border-border">
             <DialogClose asChild>
-              <Button variant="outline">{isBangla ? 'বাতিল' : 'Cancel'}</Button>
+              <Button variant="outline" className="border-border bg-background hover:bg-muted text-foreground rounded-lg text-xs h-10 cursor-pointer">
+                {isBangla ? 'বাতিল' : 'Cancel'}
+              </Button>
             </DialogClose>
-            <Button onClick={handleResetPassword}>
+            <Button
+              onClick={handleResetPassword}
+              className="bg-primary hover:bg-primary/90 text-primary-foreground font-bold shadow-md rounded-lg text-xs h-10 px-5 cursor-pointer flex items-center gap-1.5"
+            >
               <KeyRound className="h-4 w-4" />
-              {isBangla ? 'লিংক পাঠান' : 'Send Link'}
+              <span>{isBangla ? 'লিংক পাঠান' : 'Send Link'}</span>
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
     </div>
   );
-}
-
-function DetailChip({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="rounded-xl border border-[rgba(255,255,255,0.04)] bg-muted/20 p-3">
-      <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground mb-1">
-        <Icon className="h-3.5 w-3.5" />
-        {label}
-      </div>
-      <p className="text-sm font-medium text-foreground truncate">{value}</p>
-    </div>
-  );
-}
-
-function ContactRow({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: React.ComponentType<{ className?: string }>;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="flex items-center gap-3">
-      <div className="h-8 w-8 rounded-lg bg-muted/30 flex items-center justify-center shrink-0">
-        <Icon className="h-4 w-4 text-primary" />
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="text-[11px] text-muted-foreground">{label}</p>
-        <p className="text-sm text-foreground truncate">{value}</p>
-      </div>
-    </div>
-  );
-}
-
-function Divider() {
-  return <div className="h-px w-full bg-gradient-to-r from-transparent via-border to-transparent" />;
 }
