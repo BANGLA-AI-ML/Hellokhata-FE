@@ -193,6 +193,13 @@ export function createRecordedAudio(
     stop() {
       if (recorder?.state === "recording") recorder.stop();
     },
+    cancel() {
+      generation++;
+      const activeRecorder = recorder;
+      recorder = undefined;
+      if (activeRecorder?.state === "recording") activeRecorder.stop();
+      cleanup();
+    },
     dispose() {
       disposed = true;
       generation++;

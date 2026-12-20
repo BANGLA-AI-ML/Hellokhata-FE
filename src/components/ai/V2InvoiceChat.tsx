@@ -418,7 +418,7 @@ export function V2InvoiceChat({
     livePcmBacklogRef.current = [];
     liveAudioRef.current?.cancel();
     if (appMode !== "BASIC_SHOP") {
-      audioRef.current?.stop();
+      audioRef.current?.cancel();
     }
     setLiveInterim("");
     setAudioState("IDLE");
