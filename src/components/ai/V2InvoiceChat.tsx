@@ -6,8 +6,11 @@ import { createErpV2Transport } from "../../services/ai-v2.services";
 import { createV2StateClient } from "../../services/ai-v2.state-client";
 import {
   compileBrowserContract,
+  createLivePcmAudio,
   createRecordedAudio,
+  openWebSpeechStream,
   transcribeRecordedAudio,
+  type WebLiveSpeechStream,
 } from "../../services/ai-v2.browser";
 import { useSessionStore } from "../../stores/sessionStore";
 import { useBranchStore } from "../../stores/branchStore";
@@ -64,6 +67,7 @@ export function V2InvoiceChat({
   const [busy, setBusy] = useState(false);
   const operationBusy = useRef(false);
   const [transcriptReady, setTranscriptReady] = useState(false);
+  const [liveInterim, setLiveInterim] = useState("");
   const recordingDraft = useRef("");
   const recordingStarted = useRef(0);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -93,6 +97,11 @@ export function V2InvoiceChat({
   const recordingContext = useRef<string | undefined>(undefined);
   const clientRef = useRef<ReturnType<typeof createV2StateClient> | null>(null);
   const audioRef = useRef<ReturnType<typeof createRecordedAudio> | null>(null);
+  const liveAudioRef = useRef<ReturnType<typeof createLivePcmAudio> | null>(null);
+  const liveStreamRef = useRef<WebLiveSpeechStream | null>(null);
+  const liveAbortRef = useRef<AbortController | null>(null);
+  const liveFinalRef = useRef<string | null>(null);
+  const livePcmBacklogRef = useRef<ArrayBuffer[]>([]);
   const audioAbort = useRef<AbortController | null>(null);
   const mounted = useRef(true);
   const sequence = useRef(0);
@@ -158,51 +167,118 @@ export function V2InvoiceChat({
         saveRecovery(requestContext.current ?? contextRef.current, target);
       },
     );
-    audioRef.current = createRecordedAudio(
-      async (audio) => {
-        const attempt = ++sequence.current,
-          capturedContext = recordingContext.current;
-        if (capturedContext !== contextRef.current) {
-          setAudioState("IDLE");
-          setError("RECORDING_CONTEXT_CHANGED");
-          return;
-        }
-        audioAbort.current?.abort();
-        audioAbort.current = new AbortController();
-        const controller = audioAbort.current;
-        const timeout = setTimeout(() => controller.abort(), 45000);
-        setAudioState("TRANSCRIBING");
-        try {
-          const transcript = await transcribeRecordedAudio(
-            audio,
-            controller.signal,
-          );
+    const finalizeAudioBlob = async (audio: Blob) => {
+      const attempt = ++sequence.current,
+        capturedContext = recordingContext.current;
+      if (capturedContext !== contextRef.current) {
+        setAudioState("IDLE");
+        setLiveInterim("");
+        setError("RECORDING_CONTEXT_CHANGED");
+        return;
+      }
+      const activeLive = liveStreamRef.current;
+      const preCapturedFinal = liveFinalRef.current;
+      liveStreamRef.current = null;
+      liveFinalRef.current = null;
+      liveAbortRef.current?.abort();
+      liveAbortRef.current = null;
+      livePcmBacklogRef.current = [];
+      setAudioState("TRANSCRIBING");
+      try {
+        if (activeLive || preCapturedFinal) {
+          let liveFinal: string | null = preCapturedFinal || null;
+          if (!liveFinal && activeLive) {
+            try {
+              activeLive.finish();
+              liveFinal = await activeLive.waitForFinal(2500);
+            } catch {
+              liveFinal = null;
+            }
+          }
+          try {
+            activeLive?.close();
+          } catch {}
           if (
             mounted.current &&
             attempt === sequence.current &&
-            capturedContext === contextRef.current
+            capturedContext === contextRef.current &&
+            liveFinal &&
+            liveFinal.trim()
           ) {
+            setLiveInterim("");
             setText(
-              [recordingDraft.current, transcript].filter(Boolean).join("\n"),
+              [recordingDraft.current, liveFinal.trim()]
+                .filter(Boolean)
+                .join("\n"),
             );
             setTranscriptReady(true);
-          }
-        } catch (failure) {
-          if (mounted.current && attempt === sequence.current)
-            setError(
-              failure instanceof Error
-                ? failure.message
-                : "TRANSCRIPTION_FAILED",
-            );
-        } finally {
-          clearTimeout(timeout);
-          if (mounted.current && attempt === sequence.current)
             setAudioState("IDLE");
+            return;
+          }
+        }
+      } catch {
+        try {
+          activeLive?.close();
+        } catch {}
+      }
+      setLiveInterim("");
+      audioAbort.current?.abort();
+      audioAbort.current = new AbortController();
+      const controller = audioAbort.current;
+      const timeout = setTimeout(() => controller.abort(), 45000);
+      try {
+        const transcript = await transcribeRecordedAudio(
+          audio,
+          controller.signal,
+          appMode,
+        );
+        if (
+          mounted.current &&
+          attempt === sequence.current &&
+          capturedContext === contextRef.current
+        ) {
+          setText(
+            [recordingDraft.current, transcript].filter(Boolean).join("\n"),
+          );
+          setTranscriptReady(true);
+        }
+      } catch (failure) {
+        if (mounted.current && attempt === sequence.current)
+          setError(
+            failure instanceof Error
+              ? failure.message
+              : "TRANSCRIPTION_FAILED",
+          );
+      } finally {
+        clearTimeout(timeout);
+        if (mounted.current && attempt === sequence.current)
+          setAudioState("IDLE");
+      }
+    };
+    audioRef.current = createRecordedAudio(finalizeAudioBlob, (code) => {
+      if (mounted.current) {
+        setError(code);
+        setLiveInterim("");
+        setAudioState("IDLE");
+      }
+    });
+    liveAudioRef.current = createLivePcmAudio(
+      (frame) => {
+        const activeLive = liveStreamRef.current;
+        if (activeLive) {
+          activeLive.sendPcmChunk(frame);
+        } else {
+          livePcmBacklogRef.current.push(frame);
+          if (livePcmBacklogRef.current.length > 20) {
+            livePcmBacklogRef.current.shift();
+          }
         }
       },
+      finalizeAudioBlob,
       (code) => {
         if (mounted.current) {
           setError(code);
+          setLiveInterim("");
           setAudioState("IDLE");
         }
       },
@@ -214,10 +290,14 @@ export function V2InvoiceChat({
       sequence.current++;
       clearInterval(clock);
       audioAbort.current?.abort();
+      liveAbortRef.current?.abort();
+      liveStreamRef.current?.close();
+      liveStreamRef.current = null;
+      liveAudioRef.current?.dispose();
       audioRef.current?.dispose();
       clientRef.current?.cancel();
     };
-  }, []);
+  }, [appMode]);
   useEffect(() => {
     if (session.includes("undefined")) return;
     const previousContext = requestContext.current;
@@ -326,17 +406,84 @@ export function V2InvoiceChat({
         setTranscriptReady(false);
       }
     });
+  const cancelVoice = () => {
+    sequence.current++;
+    audioAbort.current?.abort();
+    liveAbortRef.current?.abort();
+    liveAbortRef.current = null;
+    const activeLive = liveStreamRef.current;
+    liveStreamRef.current = null;
+    if (activeLive) activeLive.cancel();
+    liveFinalRef.current = null;
+    livePcmBacklogRef.current = [];
+    liveAudioRef.current?.cancel();
+    if (appMode !== "BASIC_SHOP") {
+      audioRef.current?.stop();
+    }
+    setLiveInterim("");
+    setAudioState("IDLE");
+  };
   const start = () =>
     run(async () => {
       if (!idle || audioState !== "IDLE" || contextChanged) return;
       setAudioState("STARTING");
+      setLiveInterim("");
+      liveFinalRef.current = null;
+      livePcmBacklogRef.current = [];
       recordingContext.current = context;
       recordingDraft.current = text;
+      const attempt = ++sequence.current;
       try {
-        await audioRef.current?.start();
-        if (mounted.current) {
-          recordingStarted.current = Date.now();
-          setAudioState("RECORDING");
+        if (appMode === "BASIC_SHOP" && liveAudioRef.current) {
+          await liveAudioRef.current.start();
+          if (mounted.current) {
+            recordingStarted.current = Date.now();
+            setAudioState("RECORDING");
+            const liveAbort = new AbortController();
+            liveAbortRef.current = liveAbort;
+            void openWebSpeechStream(
+              "bn",
+              (event) => {
+                if (!mounted.current || attempt !== sequence.current) return;
+                if (event.type === "interim") {
+                  setLiveInterim(event.text);
+                } else if (event.type === "final") {
+                  liveFinalRef.current = event.text;
+                  setLiveInterim(event.text);
+                } else if (event.type === "error") {
+                  liveFinalRef.current = null;
+                  liveStreamRef.current = null;
+                  setLiveInterim("");
+                }
+              },
+              liveAbort.signal,
+            )
+              .then((ws) => {
+                if (
+                  !mounted.current ||
+                  attempt !== sequence.current ||
+                  liveAbort.signal.aborted
+                ) {
+                  ws.close();
+                  return;
+                }
+                liveStreamRef.current = ws;
+                const backlog = livePcmBacklogRef.current;
+                livePcmBacklogRef.current = [];
+                for (const frame of backlog) {
+                  ws.sendPcmChunk(frame);
+                }
+              })
+              .catch(() => {
+                // Graceful fallback to batch WAV upload on stop.
+              });
+          }
+        } else {
+          await audioRef.current?.start();
+          if (mounted.current) {
+            recordingStarted.current = Date.now();
+            setAudioState("RECORDING");
+          }
         }
       } catch (failure) {
         setAudioState("IDLE");
@@ -718,7 +865,14 @@ export function V2InvoiceChat({
         }}
         onSend={submit}
         onRecord={start}
-        onStop={() => audioRef.current?.stop()}
+        onStop={() => {
+          if (appMode === "BASIC_SHOP") {
+            liveAudioRef.current?.stop();
+          } else {
+            audioRef.current?.stop();
+          }
+        }}
+        onCancel={cancelVoice}
         disabled={!idle || busy || contextChanged}
         audioState={audioState}
         recordingSeconds={Math.max(
@@ -726,6 +880,7 @@ export function V2InvoiceChat({
           Math.floor((now - recordingStarted.current) / 1000),
         )}
         transcript={transcriptReady}
+        liveInterim={liveInterim}
       />
     </section>
   );

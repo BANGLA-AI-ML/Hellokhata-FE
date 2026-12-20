@@ -18,20 +18,24 @@ export function ChatComposer({
   onSend,
   onRecord,
   onStop,
+  onCancel,
   disabled,
   audioState,
   recordingSeconds,
   transcript,
+  liveInterim,
 }: {
   text: string;
   onChange: (text: string) => void;
   onSend: () => void;
   onRecord: () => void;
   onStop: () => void;
+  onCancel?: () => void;
   disabled: boolean;
   audioState: "IDLE" | "STARTING" | "RECORDING" | "TRANSCRIBING";
   recordingSeconds: number;
   transcript: boolean;
+  liveInterim?: string;
 }) {
   const input = useRef<HTMLTextAreaElement>(null);
 
@@ -53,7 +57,8 @@ export function ChatComposer({
         {audioState !== "IDLE" && (
           <div
             role="status"
-            className="mb-2 flex items-center justify-center animate-in fade-in slide-in-from-bottom-1 duration-200"
+            aria-live="polite"
+            className="mb-2 flex flex-col items-center gap-1.5 animate-in fade-in slide-in-from-bottom-1 duration-200"
           >
             <div className="inline-flex items-center gap-2 rounded-full border border-border/80 bg-card px-3.5 py-1.5 text-xs font-medium text-foreground shadow-xs">
               {recording ? (
@@ -68,6 +73,16 @@ export function ChatComposer({
                     {String(Math.floor(recordingSeconds / 60)).padStart(2, "0")}
                     :{String(recordingSeconds % 60).padStart(2, "0")}
                   </span>
+                  {onCancel && (
+                    <button
+                      type="button"
+                      onClick={onCancel}
+                      className="ml-1 rounded-full px-2 py-0.5 text-[11px] font-medium text-muted-foreground hover:bg-muted hover:text-foreground transition-colors cursor-pointer"
+                      aria-label="Cancel voice recording"
+                    >
+                      Cancel
+                    </button>
+                  )}
                 </>
               ) : (
                 <>
@@ -80,6 +95,11 @@ export function ChatComposer({
                 </>
               )}
             </div>
+            {recording && liveInterim && (
+              <div className="w-full max-w-[680px] rounded-xl border border-primary/20 bg-primary/5 px-3 py-1.5 text-xs text-foreground break-words">
+                {liveInterim}
+              </div>
+            )}
           </div>
         )}
 
