@@ -204,3 +204,92 @@ test("DEF-FE-005: pending command queue is strictly scoped by businessId", () =>
   savePendingBasicShopCommands("biz-a", []);
   assert.equal(loadPendingBasicShopCommands("biz-a").length, 0);
 });
+
+test("WEB-P0-02: originalSaleId round-trips through snapshot mapping and mutation serialization", () => {
+  const db = mapSnapshotToSmeDatabase({
+    businessId: "biz-1",
+    fetchedAt: "2026-12-23T00:00:00.000Z",
+    settings: { shop: "ERP Shop", openingCash: 0 },
+    products: [],
+    parties: [],
+    transactions: [
+      {
+        id: "ret-1",
+        type: "return",
+        date: "2026-12-23",
+        partyId: "c1",
+        total: 100,
+        paid: null,
+        amount: 100,
+        method: "cash",
+        discount: null,
+        note: "Damaged item",
+        category: null,
+        opening: false,
+        quick: false,
+        refund: "cash",
+        restock: true,
+        dir: null,
+        expected: null,
+        counted: null,
+        reason: null,
+        originalSaleId: "sale-orig-1",
+        sourceOperationKey: "txn:ret-1",
+        syncStatus: "synced",
+        createdAt: "2026-12-23T00:00:00.000Z",
+        updatedAt: "2026-12-23T00:00:00.000Z",
+        lines: [{ pid: "p1", qty: 1, price: 100, cost: null, delta: null }],
+      },
+      {
+        id: "ret-2",
+        type: "return",
+        date: "2026-12-23",
+        partyId: null,
+        total: 50,
+        paid: null,
+        amount: 50,
+        method: "cash",
+        discount: null,
+        note: null,
+        category: null,
+        opening: false,
+        quick: false,
+        refund: "cash",
+        restock: false,
+        dir: null,
+        expected: null,
+        counted: null,
+        reason: null,
+        originalSaleId: "sale-orig-2",
+        sourceOperationKey: "txn:ret-2",
+        syncStatus: "synced",
+        createdAt: "2026-12-23T00:00:00.000Z",
+        updatedAt: "2026-12-23T00:00:00.000Z",
+        lines: [],
+      },
+    ],
+  });
+
+  assert.equal(db.txns[0].originalSaleId, "sale-orig-1");
+  assert.equal(db.txns[0].restock, true);
+  assert.equal(db.txns[1].originalSaleId, "sale-orig-2");
+  assert.equal(db.txns[1].restock, false);
+
+  let seq = 0;
+  const retBatch = buildTransactionUpsertBatch(
+    db.txns[0],
+    "txn:ret-1",
+    () => `ret-line-${++seq}`,
+  );
+  assert.equal(retBatch[0].table, "transactions");
+  assert.equal(retBatch[0].data?.original_sale_id, "sale-orig-1");
+  assert.equal(retBatch[0].data?.restock, 1);
+
+  const nonRestockBatch = buildTransactionUpsertBatch(
+    db.txns[1],
+    "txn:ret-2",
+    () => `ret-line-${++seq}`,
+  );
+  assert.equal(nonRestockBatch[0].data?.original_sale_id, "sale-orig-2");
+  assert.equal(nonRestockBatch[0].data?.restock, 0);
+});

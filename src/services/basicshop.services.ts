@@ -188,6 +188,7 @@ export function mapSnapshotToSmeDatabase(
     expected: t.expected ?? undefined,
     counted: t.counted ?? undefined,
     reason: t.reason ?? undefined,
+    originalSaleId: t.originalSaleId ?? undefined,
     lines: t.lines.map((l) => ({
       pid: l.pid,
       qty: l.qty,
@@ -294,6 +295,7 @@ export function buildTransactionUpsertBatch(
         expected: t.expected ?? null,
         counted: t.counted ?? null,
         reason: t.reason ?? null,
+        original_sale_id: t.originalSaleId ?? null,
         source_operation_key: idempotencyKey,
       },
     },

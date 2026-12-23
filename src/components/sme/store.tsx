@@ -73,8 +73,37 @@ const erpSync = (
   onResult?: (res: { accepted: boolean; pending: boolean; rejected: boolean; error?: string }) => void,
 ) => {
   void dispatchBasicShopCommand(scopeId, batch, opKey).then((res) => {
+    const remaining = loadPendingBasicShopCommands(scopeId).length;
+    useSmeStore.setState({
+      pendingCount: remaining,
+      syncState: res.accepted
+        ? remaining > 0
+          ? 'pending'
+          : 'synced'
+        : res.rejected
+          ? 'error'
+          : 'pending',
+      syncError: res.accepted ? null : res.error ?? null,
+    });
     onResult?.(res);
   });
+};
+
+const prepareParty = (
+  db: SmeDatabase,
+  name: string,
+  type: 'customer' | 'supplier',
+): { partyId: string; newParty: SmeParty | null; party: SmeParty } => {
+  const trimmed = name.trim();
+  const n = norm(trimmed);
+  const existing = db.parties.find(
+    (p) => p.type === type && (norm(p.name) === n || norm(p.name).startsWith(n)),
+  );
+  if (existing) {
+    return { partyId: existing.id, newParty: null, party: existing };
+  }
+  const newParty: SmeParty = { id: uid(), type, name: trimmed, phone: '' };
+  return { partyId: newParty.id, newParty, party: newParty };
 };
 
 const getActiveScope = () => useSessionStore.getState().business?.id ?? null;
@@ -765,17 +794,32 @@ export const useSmeStore = create<SmeStoreState>((set, get) => ({
       partyId: null,
       discount,
     };
-    sqliteInsertTxn(t);
-    set((prev) => ({
-      db: { ...prev.db, txns: [...prev.db.txns, t] },
-      cart: [],
-      discount: 0,
-      activeSheet: null,
-      bakiMode: false,
-      bakiFor: null,
-      bakiNew: null,
-    }));
-    get().showToast(`${money(tot)} বিক্রি হলো`, { txns: [t.id], created: [] });
+    const opKey = `txn:${t.id}`;
+    const batch = buildTransactionUpsertBatch(t, opKey, makeOpKey);
+    erpSync(getActiveScope(), batch, opKey, (res) => {
+      if (res.accepted) {
+        set((prev) => ({
+          db: {
+            ...prev.db,
+            txns: prev.db.txns.some((x) => x.id === t.id) ? prev.db.txns : [...prev.db.txns, t],
+          },
+          cart: [],
+          discount: 0,
+          activeSheet: null,
+          bakiMode: false,
+          bakiFor: null,
+          bakiNew: null,
+        }));
+        get().showToast(`${money(tot)} বিক্রি হলো`, { txns: [t.id], created: [] });
+      } else if (res.pending) {
+        get().showToast('নেটওয়ার্ক নেই — বিক্রি অপেক্ষমাণ আছে', null);
+      } else {
+        get().showToast(
+          res.error ? `বিক্রি সেভ হয়নি: ${res.error}` : 'বিক্রি সেভ হয়নি। অনুগ্রহ করে আবার চেষ্টা করুন।',
+          null,
+        );
+      }
+    });
   },
 
   doCheckout: (
@@ -877,17 +921,31 @@ export const useSmeStore = create<SmeStoreState>((set, get) => ({
       partyId: null,
       quick: true,
     };
-    sqliteInsertTxn(t);
-    set((prev) => ({
-      db: { ...prev.db, txns: [...prev.db.txns, t] },
-      activeSheet: null,
-    }));
-    get().showToast(`${money(amount)} দ্রুত বিক্রি রাখলাম`, { txns: [t.id], created: [] });
+    const opKey = `txn:${t.id}`;
+    erpSync(getActiveScope(), buildTransactionUpsertBatch(t, opKey, makeOpKey), opKey, (res) => {
+      if (res.accepted) {
+        set((prev) => ({
+          db: {
+            ...prev.db,
+            txns: prev.db.txns.some((x) => x.id === t.id) ? prev.db.txns : [...prev.db.txns, t],
+          },
+          activeSheet: null,
+        }));
+        get().showToast(`${money(amount)} দ্রুত বিক্রি রাখলাম`, { txns: [t.id], created: [] });
+      } else if (res.pending) {
+        get().showToast('নেটওয়ার্ক নেই — দ্রুত বিক্রি অপেক্ষমাণ আছে', null);
+      } else {
+        get().showToast(
+          res.error ? `দ্রুত বিক্রি সেভ হয়নি: ${res.error}` : 'দ্রুত বিক্রি সেভ হয়নি।',
+          null,
+        );
+      }
+    });
   },
 
   doGiveDue: (name: string, amount: number, note: string = '') => {
-    const { findOrCreateParty, db, balance, smsFill, sendSms } = get();
-    const pid = findOrCreateParty(name, 'customer');
+    const { db, balance, smsFill, sendSms } = get();
+    const { partyId: pid, newParty, party: p } = prepareParty(db, name, 'customer');
     const t: SmeTransaction = {
       id: uid(),
       type: 'due',
@@ -896,26 +954,48 @@ export const useSmeStore = create<SmeStoreState>((set, get) => ({
       amount,
       note: note.trim(),
     };
-    sqliteInsertTxn(t);
-    const p = db.parties.find((x) => x.id === pid) || { name };
-    set((prev) => ({
-      db: { ...prev.db, txns: [...prev.db.txns, t] },
-      activeSheet: null,
-    }));
-    get().showToast(`${poss(p.name)} বাকি এখন ${money(balance(pid) + amount)}`, {
-      txns: [t.id],
-      created: [],
+    const opKey = `txn:${t.id}`;
+    const batch: BasicShopMutationEntry[] = [
+      ...(newParty ? [buildPartyUpsertMutation(newParty)] : []),
+      ...buildTransactionUpsertBatch(t, opKey, makeOpKey),
+    ];
+    const nextBalance = (newParty ? 0 : balance(pid)) + amount;
+    erpSync(getActiveScope(), batch, opKey, (res) => {
+      if (res.accepted) {
+        set((prev) => ({
+          db: {
+            ...prev.db,
+            parties:
+              newParty && !prev.db.parties.some((x) => x.id === newParty.id)
+                ? [...prev.db.parties, newParty]
+                : prev.db.parties,
+            txns: prev.db.txns.some((x) => x.id === t.id) ? prev.db.txns : [...prev.db.txns, t],
+          },
+          activeSheet: null,
+        }));
+        get().showToast(`${poss(p.name)} বাকি এখন ${money(nextBalance)}`, {
+          txns: [t.id],
+          created: newParty ? [{ kind: 'party', id: newParty.id }] : [],
+        });
+        if (db.sms.autoDue) {
+          const text = smsFill('due', p, { amount });
+          sendSms(pid, 'due', text, { txnId: t.id, delayMs: 8000 });
+        }
+      } else if (res.pending) {
+        get().showToast('নেটওয়ার্ক নেই — বাকি এন্ট্রি অপেক্ষমাণ আছে', null);
+      } else {
+        get().showToast(
+          res.error ? `বাকি সেভ হয়নি: ${res.error}` : 'বাকি সেভ হয়নি। আবার চেষ্টা করুন।',
+          null,
+        );
+      }
     });
-    if (db.sms.autoDue && p) {
-      const text = smsFill('due', p as SmeParty, { amount });
-      sendSms(pid, 'due', text, { txnId: t.id, delayMs: 8000 });
-    }
     return pid;
   },
 
   doReceivePayment: (name: string, amount: number, method: SmePaymentMethod) => {
-    const { findOrCreateParty, db, balance, smsFill, sendSms } = get();
-    const pid = findOrCreateParty(name, 'customer');
+    const { db, balance, smsFill, sendSms } = get();
+    const { partyId: pid, newParty, party: p } = prepareParty(db, name, 'customer');
     const t: SmeTransaction = {
       id: uid(),
       type: 'payin',
@@ -924,29 +1004,53 @@ export const useSmeStore = create<SmeStoreState>((set, get) => ({
       amount,
       method,
     };
-    sqliteInsertTxn(t);
-    const p = db.parties.find((x) => x.id === pid) || { name };
-    const newBal = balance(pid) - amount;
+    const opKey = `txn:${t.id}`;
+    const batch: BasicShopMutationEntry[] = [
+      ...(newParty ? [buildPartyUpsertMutation(newParty)] : []),
+      ...buildTransactionUpsertBatch(t, opKey, makeOpKey),
+    ];
+    const newBal = (newParty ? 0 : balance(pid)) - amount;
     let msg = 'জমা নিলাম। ';
     if (newBal > 0) msg += `বাকি থাকলো ${money(newBal)}`;
     else if (newBal < 0) msg += `${money(-newBal)} অগ্রিম জমা থাকলো`;
     else msg += 'বাকি শোধ হয়ে গেছে';
 
-    set((prev) => ({
-      db: { ...prev.db, txns: [...prev.db.txns, t] },
-      activeSheet: null,
-    }));
-    get().showToast(msg, { txns: [t.id], created: [] });
-    if (db.sms.autoPay && p) {
-      const text = smsFill('payment', p as SmeParty, { amount });
-      sendSms(pid, 'payment', text, { txnId: t.id, delayMs: 8000 });
-    }
+    erpSync(getActiveScope(), batch, opKey, (res) => {
+      if (res.accepted) {
+        set((prev) => ({
+          db: {
+            ...prev.db,
+            parties:
+              newParty && !prev.db.parties.some((x) => x.id === newParty.id)
+                ? [...prev.db.parties, newParty]
+                : prev.db.parties,
+            txns: prev.db.txns.some((x) => x.id === t.id) ? prev.db.txns : [...prev.db.txns, t],
+          },
+          activeSheet: null,
+        }));
+        get().showToast(msg, {
+          txns: [t.id],
+          created: newParty ? [{ kind: 'party', id: newParty.id }] : [],
+        });
+        if (db.sms.autoPay) {
+          const text = smsFill('payment', p, { amount });
+          sendSms(pid, 'payment', text, { txnId: t.id, delayMs: 8000 });
+        }
+      } else if (res.pending) {
+        get().showToast('নেটওয়ার্ক নেই — জমা এন্ট্রি অপেক্ষমাণ আছে', null);
+      } else {
+        get().showToast(
+          res.error ? `জমা সেভ হয়নি: ${res.error}` : 'জমা সেভ হয়নি। আবার চেষ্টা করুন।',
+          null,
+        );
+      }
+    });
     return pid;
   },
 
   doPaySupplier: (name: string, amount: number, method: SmePaymentMethod) => {
-    const { findOrCreateParty, db, balance } = get();
-    const pid = findOrCreateParty(name, 'supplier');
+    const { db, balance } = get();
+    const { partyId: pid, newParty, party: p } = prepareParty(db, name, 'supplier');
     const t: SmeTransaction = {
       id: uid(),
       type: 'payout',
@@ -955,15 +1059,37 @@ export const useSmeStore = create<SmeStoreState>((set, get) => ({
       amount,
       method,
     };
-    sqliteInsertTxn(t);
-    const p = db.parties.find((x) => x.id === pid) || { name };
-    set((prev) => ({
-      db: { ...prev.db, txns: [...prev.db.txns, t] },
-      activeSheet: null,
-    }));
-    get().showToast(`${poss(p.name)} কাছে দেনা ${money(Math.max(0, balance(pid) - amount))}`, {
-      txns: [t.id],
-      created: [],
+    const opKey = `txn:${t.id}`;
+    const batch: BasicShopMutationEntry[] = [
+      ...(newParty ? [buildPartyUpsertMutation(newParty)] : []),
+      ...buildTransactionUpsertBatch(t, opKey, makeOpKey),
+    ];
+    const nextDue = Math.max(0, (newParty ? 0 : balance(pid)) - amount);
+    erpSync(getActiveScope(), batch, opKey, (res) => {
+      if (res.accepted) {
+        set((prev) => ({
+          db: {
+            ...prev.db,
+            parties:
+              newParty && !prev.db.parties.some((x) => x.id === newParty.id)
+                ? [...prev.db.parties, newParty]
+                : prev.db.parties,
+            txns: prev.db.txns.some((x) => x.id === t.id) ? prev.db.txns : [...prev.db.txns, t],
+          },
+          activeSheet: null,
+        }));
+        get().showToast(`${poss(p.name)} কাছে দেনা ${money(nextDue)}`, {
+          txns: [t.id],
+          created: newParty ? [{ kind: 'party', id: newParty.id }] : [],
+        });
+      } else if (res.pending) {
+        get().showToast('নেটওয়ার্ক নেই — পরিশোধ অপেক্ষমাণ আছে', null);
+      } else {
+        get().showToast(
+          res.error ? `পরিশোধ সেভ হয়নি: ${res.error}` : 'পরিশোধ সেভ হয়নি। আবার চেষ্টা করুন।',
+          null,
+        );
+      }
     });
   },
 
@@ -978,12 +1104,26 @@ export const useSmeStore = create<SmeStoreState>((set, get) => ({
       category: cat,
       method,
     };
-    sqliteInsertTxn(t);
-    set((prev) => ({
-      db: { ...prev.db, txns: [...prev.db.txns, t] },
-      activeSheet: null,
-    }));
-    get().showToast(`${cat} খরচে ${money(amount)} যোগ হলো`, { txns: [t.id], created: [] });
+    const opKey = `txn:${t.id}`;
+    erpSync(getActiveScope(), buildTransactionUpsertBatch(t, opKey, makeOpKey), opKey, (res) => {
+      if (res.accepted) {
+        set((prev) => ({
+          db: {
+            ...prev.db,
+            txns: prev.db.txns.some((x) => x.id === t.id) ? prev.db.txns : [...prev.db.txns, t],
+          },
+          activeSheet: null,
+        }));
+        get().showToast(`${cat} খরচে ${money(amount)} যোগ হলো`, { txns: [t.id], created: [] });
+      } else if (res.pending) {
+        get().showToast('নেটওয়ার্ক নেই — খরচ অপেক্ষমাণ আছে', null);
+      } else {
+        get().showToast(
+          res.error ? `খরচ সেভ হয়নি: ${res.error}` : 'খরচ সেভ হয়নি। আবার চেষ্টা করুন।',
+          null,
+        );
+      }
+    });
   },
 
   doOwnerDraw: (amount: number, dir: 'in' | 'out', method: SmePaymentMethod) => {
@@ -995,27 +1135,42 @@ export const useSmeStore = create<SmeStoreState>((set, get) => ({
       dir,
       method,
     };
-    sqliteInsertTxn(t);
-    set((prev) => ({
-      db: { ...prev.db, txns: [...prev.db.txns, t] },
-      activeSheet: null,
-    }));
-    get().showToast(
-      dir === 'out'
-        ? `নিজে নিলেন ${money(amount)}। লাভ থেকে কাটা হয়নি।`
-        : `দোকানে ${money(amount)} দিলেন`,
-      { txns: [t.id], created: [] }
-    );
+    const opKey = `txn:${t.id}`;
+    erpSync(getActiveScope(), buildTransactionUpsertBatch(t, opKey, makeOpKey), opKey, (res) => {
+      if (res.accepted) {
+        set((prev) => ({
+          db: {
+            ...prev.db,
+            txns: prev.db.txns.some((x) => x.id === t.id) ? prev.db.txns : [...prev.db.txns, t],
+          },
+          activeSheet: null,
+        }));
+        get().showToast(
+          dir === 'out'
+            ? `নিজে নিলেন ${money(amount)}। লাভ থেকে কাটা হয়নি।`
+            : `দোকানে ${money(amount)} দিলেন`,
+          { txns: [t.id], created: [] },
+        );
+      } else if (res.pending) {
+        get().showToast('নেটওয়ার্ক নেই — লেনদেন অপেক্ষমাণ আছে', null);
+      } else {
+        get().showToast(
+          res.error ? `লেনদেন সেভ হয়নি: ${res.error}` : 'লেনদেন সেভ হয়নি।',
+          null,
+        );
+      }
+    });
   },
 
   doRecordPurchase: (data) => {
     const validLines = data.lines.filter((l) => l.n.trim());
     if (!validLines.length) return false;
 
-    const { db, findOrCreateParty } = get();
+    const { db } = get();
     const created: Array<{ kind: 'party' | 'product'; id: string }> = [];
+    const productMutations: BasicShopMutationEntry[] = [];
     const processedLines: any[] = [];
-    const updatedProducts = [...db.products];
+    const updatedProducts = db.products.map((p) => ({ ...p }));
 
     for (const l of validLines) {
       const q = num(l.q);
@@ -1032,14 +1187,13 @@ export const useSmeStore = create<SmeStoreState>((set, get) => ({
           cost: c > 0 ? c : null,
           low: 5,
         };
-        sqliteInsertProduct(existing);
         updatedProducts.push(existing);
         created.push({ kind: 'product', id: existing.id });
       } else {
         if (c > 0) existing.cost = c;
         if (s > 0) existing.price = s;
-        sqliteInsertProduct(existing);
       }
+      productMutations.push(buildProductUpsertMutation(existing));
 
       processedLines.push({
         pid: existing.id,
@@ -1053,7 +1207,11 @@ export const useSmeStore = create<SmeStoreState>((set, get) => ({
     if (isNaN(paidAmount) || paidAmount < 0) paidAmount = 0;
     if (paidAmount > total) paidAmount = total;
 
-    const pid = data.sup.trim() ? findOrCreateParty(data.sup.trim(), 'supplier') : null;
+    const supPrepared = data.sup.trim() ? prepareParty(db, data.sup.trim(), 'supplier') : null;
+    if (supPrepared?.newParty) {
+      created.push({ kind: 'party', id: supPrepared.newParty.id });
+    }
+    const pid = supPrepared ? supPrepared.partyId : null;
     const t: SmeTransaction = {
       id: uid(),
       type: 'purchase',
@@ -1064,24 +1222,44 @@ export const useSmeStore = create<SmeStoreState>((set, get) => ({
       paid: paidAmount,
       method: data.method || 'cash',
     };
-    sqliteInsertTxn(t);
-
-    set((prev) => ({
-      db: {
-        ...prev.db,
-        products: updatedProducts,
-        txns: [...prev.db.txns, t],
-      },
-      activeSheet: null,
-    }));
+    const opKey = `txn:${t.id}`;
+    const batch: BasicShopMutationEntry[] = [
+      ...productMutations,
+      ...(supPrepared?.newParty ? [buildPartyUpsertMutation(supPrepared.newParty)] : []),
+      ...buildTransactionUpsertBatch(t, opKey, makeOpKey),
+    ];
 
     const dueAmount = total - paidAmount;
-    const supplierName = pid ? db.parties.find((x) => x.id === pid)?.name : '';
+    const supplierName = supPrepared ? supPrepared.party.name : '';
     let msg = `কেনা সেভ হলো: ${money(total)}`;
     if (dueAmount > 0) {
       msg += `, ${supplierName ? poss(supplierName) : ''} কাছে দেনা ${money(dueAmount)}`;
     }
-    get().showToast(msg, { txns: [t.id], created });
+
+    erpSync(getActiveScope(), batch, opKey, (res) => {
+      if (res.accepted) {
+        set((prev) => ({
+          db: {
+            ...prev.db,
+            products: updatedProducts,
+            parties:
+              supPrepared?.newParty && !prev.db.parties.some((x) => x.id === supPrepared.newParty!.id)
+                ? [...prev.db.parties, supPrepared.newParty!]
+                : prev.db.parties,
+            txns: prev.db.txns.some((x) => x.id === t.id) ? prev.db.txns : [...prev.db.txns, t],
+          },
+          activeSheet: null,
+        }));
+        get().showToast(msg, { txns: [t.id], created });
+      } else if (res.pending) {
+        get().showToast('নেটওয়ার্ক নেই — কেনা অপেক্ষমাণ আছে', null);
+      } else {
+        get().showToast(
+          res.error ? `কেনা সেভ হয়নি: ${res.error}` : 'কেনা সেভ হয়নি। আবার চেষ্টা করুন।',
+          null,
+        );
+      }
+    });
     return true;
   },
 
@@ -1096,28 +1274,57 @@ export const useSmeStore = create<SmeStoreState>((set, get) => ({
       counted,
       reason,
     };
-    sqliteInsertTxn(t);
-    set((prev) => ({
-      db: { ...prev.db, txns: [...prev.db.txns, t] },
-      activeSheet: null,
-    }));
-    get().showToast(
-      Math.round(diff) === 0
-        ? 'দিন শেষ। ক্যাশ মিলে গেছে।'
-        : `দিন শেষ। ${money(Math.abs(diff))} ${diff < 0 ? 'কম' : 'বেশি'} লিখে রাখলাম।`,
-      { txns: [t.id], created: [] }
-    );
+    const opKey = `txn:${t.id}`;
+    erpSync(getActiveScope(), buildTransactionUpsertBatch(t, opKey, makeOpKey), opKey, (res) => {
+      if (res.accepted) {
+        set((prev) => ({
+          db: {
+            ...prev.db,
+            txns: prev.db.txns.some((x) => x.id === t.id) ? prev.db.txns : [...prev.db.txns, t],
+          },
+          activeSheet: null,
+        }));
+        get().showToast(
+          Math.round(diff) === 0
+            ? 'দিন শেষ। ক্যাশ মিলে গেছে।'
+            : `দিন শেষ। ${money(Math.abs(diff))} ${diff < 0 ? 'কম' : 'বেশি'} লিখে রাখলাম।`,
+          { txns: [t.id], created: [] },
+        );
+      } else if (res.pending) {
+        get().showToast('নেটওয়ার্ক নেই — দিন শেষ অপেক্ষমাণ আছে', null);
+      } else {
+        get().showToast(
+          res.error ? `দিন শেষ সেভ হয়নি: ${res.error}` : 'দিন শেষ সেভ হয়নি।',
+          null,
+        );
+      }
+    });
   },
 
   doDeleteTxn: (id: string) => {
     const txn = get().db.txns.find((x) => x.id === id);
     if (!txn) return;
-    sqliteDeleteTxn(id);
-    set((prev) => ({
-      db: { ...prev.db, txns: prev.db.txns.filter((t) => t.id !== id) },
-      activeSheet: null,
-    }));
-    get().showToast('এন্ট্রি বাতিল হলো', { txns: [], created: [], restore: txn });
+    erpSync(
+      getActiveScope(),
+      [{ op: 'DELETE', table: 'transactions', id }],
+      `txn-del:${id}`,
+      (res) => {
+        if (res.accepted) {
+          set((prev) => ({
+            db: { ...prev.db, txns: prev.db.txns.filter((t) => t.id !== id) },
+            activeSheet: null,
+          }));
+          get().showToast('এন্ট্রি বাতিল হলো', { txns: [], created: [], restore: txn });
+        } else if (res.pending) {
+          get().showToast('নেটওয়ার্ক নেই — বাতিল অপেক্ষমাণ আছে', null);
+        } else {
+          get().showToast(
+            res.error ? `বাতিল হয়নি: ${res.error}` : 'বাতিল হয়নি। আবার চেষ্টা করুন।',
+            null,
+          );
+        }
+      },
+    );
   },
 
   createProduct: (product) => {
@@ -1129,38 +1336,74 @@ export const useSmeStore = create<SmeStoreState>((set, get) => ({
       cost: product.cost ?? null,
       low: product.low || 5,
     };
-    sqliteInsertProduct(newP);
-    set((prev) => ({
-      db: { ...prev.db, products: [...prev.db.products, newP] },
-    }));
+    erpSync(getActiveScope(), [buildProductUpsertMutation(newP)], `prod:${newP.id}`, (res) => {
+      if (res.accepted) {
+        set((prev) => ({
+          db: {
+            ...prev.db,
+            products: prev.db.products.some((p) => p.id === newP.id)
+              ? prev.db.products
+              : [...prev.db.products, newP],
+          },
+        }));
+      } else if (res.pending) {
+        get().showToast('নেটওয়ার্ক নেই — পণ্য সেভ অপেক্ষমাণ আছে', null);
+      } else {
+        get().showToast(
+          res.error ? `পণ্য সেভ হয়নি: ${res.error}` : 'পণ্য সেভ হয়নি।',
+          null,
+        );
+      }
+    });
     return newP;
   },
 
   updateProduct: (id: string, updates: Partial<SmeProduct>, countAdjust?: number) => {
-    set((prev) => {
-      const updated = prev.db.products.map((p) => (p.id === id ? { ...p, ...updates } : p));
-      const target = updated.find((p) => p.id === id);
-      if (target) sqliteInsertProduct(target);
-      return { db: { ...prev.db, products: updated } };
-    });
-
+    const current = get().db.products.find((p) => p.id === id);
+    if (!current) return;
+    const updatedProduct = { ...current, ...updates };
+    let adjustTxn: SmeTransaction | null = null;
     if (countAdjust !== undefined && !isNaN(countAdjust)) {
       const curStock = get().stockOf(id).qty;
       const delta = countAdjust - curStock;
       if (delta !== 0) {
-        const adjustTxn: SmeTransaction = {
+        adjustTxn = {
           id: uid(),
           type: 'adjust',
           date: new Date().toISOString(),
           lines: [{ pid: id, qty: 0, delta }],
         };
-        sqliteInsertTxn(adjustTxn);
-        set((prev) => ({
-          db: { ...prev.db, txns: [...prev.db.txns, adjustTxn] },
-        }));
-        get().showToast('স্টক ঠিক করলাম', { txns: [adjustTxn.id], created: [] });
       }
     }
+    const opKey = adjustTxn ? `txn:${adjustTxn.id}` : `prod:${id}:${Date.now()}`;
+    const batch: BasicShopMutationEntry[] = [
+      buildProductUpsertMutation(updatedProduct),
+      ...(adjustTxn ? buildTransactionUpsertBatch(adjustTxn, opKey, makeOpKey) : []),
+    ];
+    erpSync(getActiveScope(), batch, opKey, (res) => {
+      if (res.accepted) {
+        set((prev) => ({
+          db: {
+            ...prev.db,
+            products: prev.db.products.map((p) => (p.id === id ? updatedProduct : p)),
+            txns:
+              adjustTxn && !prev.db.txns.some((t) => t.id === adjustTxn!.id)
+                ? [...prev.db.txns, adjustTxn!]
+                : prev.db.txns,
+          },
+        }));
+        if (adjustTxn) {
+          get().showToast('স্টক ঠিক করলাম', { txns: [adjustTxn.id], created: [] });
+        }
+      } else if (res.pending) {
+        get().showToast('নেটওয়ার্ক নেই — পণ্য আপডেট অপেক্ষমাণ আছে', null);
+      } else {
+        get().showToast(
+          res.error ? `পণ্য আপডেট হয়নি: ${res.error}` : 'পণ্য আপডেট হয়নি।',
+          null,
+        );
+      }
+    });
   },
 
   updateParty: (id: string, name: string, phone: string) => {
@@ -1423,7 +1666,8 @@ export const useSmeStore = create<SmeStoreState>((set, get) => ({
     const days = { m1: 10, m3: 60, m6: 120, unk: 30 }[since] || 30;
     const dt = new Date(Date.now() - days * 864e5);
     dt.setHours(10, 0, 0, 0);
-    const pid = get().findOrCreateParty(name, side);
+    const { db } = get();
+    const { partyId: pid, newParty, party: p } = prepareParty(db, name, side);
     const t: SmeTransaction = {
       id: uid(),
       type: 'due',
@@ -1433,16 +1677,37 @@ export const useSmeStore = create<SmeStoreState>((set, get) => ({
       note: 'কাগজের খাতা থেকে',
       opening: true,
     };
-    sqliteInsertTxn(t);
-    const p = get().db.parties.find((x) => x.id === pid) || { name };
-    set((prev) => ({
-      db: { ...prev.db, txns: [...prev.db.txns, t] },
-      activeSheet: null,
-    }));
-    get().showToast(
-      `${poss(p.name)} ${side === 'customer' ? 'পুরনো বাকি' : 'পুরনো দেনা'} ${money(amount)} তোলা হলো`,
-      { txns: [t.id], created: [] }
-    );
+    const opKey = `txn:${t.id}`;
+    const batch: BasicShopMutationEntry[] = [
+      ...(newParty ? [buildPartyUpsertMutation(newParty)] : []),
+      ...buildTransactionUpsertBatch(t, opKey, makeOpKey),
+    ];
+    erpSync(getActiveScope(), batch, opKey, (res) => {
+      if (res.accepted) {
+        set((prev) => ({
+          db: {
+            ...prev.db,
+            parties:
+              newParty && !prev.db.parties.some((x) => x.id === newParty.id)
+                ? [...prev.db.parties, newParty]
+                : prev.db.parties,
+            txns: prev.db.txns.some((x) => x.id === t.id) ? prev.db.txns : [...prev.db.txns, t],
+          },
+          activeSheet: null,
+        }));
+        get().showToast(
+          `${poss(p.name)} ${side === 'customer' ? 'পুরনো বাকি' : 'পুরনো দেনা'} ${money(amount)} তোলা হলো`,
+          { txns: [t.id], created: newParty ? [{ kind: 'party', id: newParty.id }] : [] },
+        );
+      } else if (res.pending) {
+        get().showToast('নেটওয়ার্ক নেই — পুরনো হিসাব অপেক্ষমাণ আছে', null);
+      } else {
+        get().showToast(
+          res.error ? `পুরনো হিসাব সেভ হয়নি: ${res.error}` : 'পুরনো হিসাব সেভ হয়নি।',
+          null,
+        );
+      }
+    });
   },
 
   // AI Assistant Implementation

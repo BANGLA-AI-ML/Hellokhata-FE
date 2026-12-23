@@ -112,6 +112,7 @@ export interface SmeTransaction {
   expected?: number;
   counted?: number;
   reason?: string;
+  originalSaleId?: string | null;
 }
 
 export type SmsDeliveryStatus =
