@@ -4,40 +4,167 @@ on:
   push:
     branches: ["main"]
 
+permissions:
+  contents: read
+
 jobs:
+  verify:
+    name: Lint, typecheck, unit tests, and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci
+
+      - name: Lint core modules
+        run: |
+          set -euo pipefail
+          npx eslint \
+            src/app/layout.tsx \
+            "src/app/(auth)" \
+            "src/app/(sme-store)" \
+            src/components/ai \
+            src/components/sme \
+            src/components/layout/Sidebar.tsx \
+            src/hooks \
+            src/lib \
+            src/services \
+            src/stores \
+            src/types \
+            tests
+
+      - name: TypeScript typecheck
+        run: npx tsc --noEmit
+
+      - name: Run repository unit tests
+        run: |
+          set -euo pipefail
+          mapfile -t TEST_FILES < <(find tests -name '*.test.ts' | sort)
+          test "${#TEST_FILES[@]}" -gt 0
+          node --experimental-strip-types --test "${TEST_FILES[@]}"
+
+      - name: Production Next.js build
+        env:
+          NEXT_PUBLIC_APP_ENV: production
+          NEXT_PUBLIC_API_URL: https://api.hellokhata.com/api
+        run: npm run build
+
+      - name: Package immutable standalone artifact
+        run: |
+          set -euo pipefail
+          STAGE_DIR="$(mktemp -d)"
+          trap 'rm -rf "${STAGE_DIR}"' EXIT INT TERM
+          cp -a .next/standalone/. "${STAGE_DIR}/"
+          mkdir -p "${STAGE_DIR}/.next"
+          cp -a .next/static "${STAGE_DIR}/.next/static"
+          cp -a public "${STAGE_DIR}/public"
+          printf '{"commitSha":"%s","workflowRunId":"%s","nodeVersion":"%s","builtAt":"%s"}\n' \
+            "${{ github.sha }}" "${{ github.run_id }}" "$(node -v)" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+            > "${STAGE_DIR}/manifest.json"
+          tar -C "${STAGE_DIR}" -czf "fe-${{ github.sha }}.tar.gz" .
+          sha256sum "fe-${{ github.sha }}.tar.gz" > "fe-${{ github.sha }}.tar.gz.sha256"
+
+      - name: Upload verified build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fe-standalone-${{ github.sha }}
+          path: |
+            fe-${{ github.sha }}.tar.gz
+            fe-${{ github.sha }}.tar.gz.sha256
+          if-no-files-found: error
+          retention-days: 7
+
   deploy:
-    name: Deploy to VPS
+    name: Deploy verified artifact to VPS
+    needs: verify
+    environment: production
     runs-on: ubuntu-latest
     if: github.event_name == 'push' && github.ref_name == 'main'
 
     steps:
-      - name: Deploy via SSH
-        uses: appleboy/ssh-action@v1.0.3
+      - name: Download verified artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: fe-standalone-${{ github.sha }}
+          path: artifact
+
+      - name: Verify artifact SHA-256 on runner
+        run: |
+          set -euo pipefail
+          cd artifact
+          sha256sum -c "fe-${{ github.sha }}.tar.gz.sha256"
+
+      - name: Upload artifact to VPS
+        uses: appleboy/scp-action@v0.1.7
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
           port: ${{ secrets.DEPLOY_PORT }}
-          script_stop: true 
+          source: "artifact/fe-${{ github.sha }}.tar.gz,artifact/fe-${{ github.sha }}.tar.gz.sha256"
+          target: "/var/www/Hellokhata-FE/releases/${{ github.sha }}"
+          strip_components: 1
+
+      - name: Activate verified release atomically via SSH
+        uses: appleboy/ssh-action@v1.0.3
+        env:
+          DEPLOY_COMMIT_SHA: ${{ github.sha }}
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          port: ${{ secrets.DEPLOY_PORT }}
+          envs: DEPLOY_COMMIT_SHA
+          script_stop: true
           script: |
-            # 1. Load PATH (ensures node, npm, and pm2 are accessible in non-interactive SSH)
+            set -euo pipefail
+            if ! [[ "${DEPLOY_COMMIT_SHA}" =~ ^[0-9a-f]{40}$ ]]; then
+              echo "ERROR: Invalid DEPLOY_COMMIT_SHA" >&2
+              exit 1
+            fi
+
             export PATH=$PATH:/usr/bin:/usr/local/bin:$HOME/.nvm/versions/node/$(ls $HOME/.nvm/versions/node 2>/dev/null | tail -n 1)/bin
+            BASE_DIR="/var/www/Hellokhata-FE"
+            RELEASE_DIR="${BASE_DIR}/releases/${DEPLOY_COMMIT_SHA}"
+            PREV_TARGET="$(readlink -f "${BASE_DIR}/current" 2>/dev/null || true)"
 
-            # 2. Go to frontend directory
-            cd /var/www/Hellokhata-FE || exit 1
+            cd "${RELEASE_DIR}"
+            sha256sum -c "fe-${DEPLOY_COMMIT_SHA}.tar.gz.sha256"
+            tar -xzf "fe-${DEPLOY_COMMIT_SHA}.tar.gz" -C "${RELEASE_DIR}"
 
-            # 3. Pull latest code
-            git fetch origin main
-            git reset --hard origin/main
+            # Atomically activate release symlink
+            ln -sfn "${RELEASE_DIR}" "${BASE_DIR}/current.next"
+            mv -Tf "${BASE_DIR}/current.next" "${BASE_DIR}/current"
 
-            # 4. Install dependencies and build standalone output
-            npm ci
-            npm run build
-            rm -rf .next/standalone/public .next/standalone/.next/static
-            mkdir -p .next/standalone/.next
-            cp -r public .next/standalone/public
-            cp -r .next/static .next/standalone/.next/static
-
-            # 5. Restart standalone server cleanly with PM2
-            PORT=8200 HOSTNAME=0.0.0.0 pm2 restart hello-khata-frontend --update-env || PORT=8200 HOSTNAME=0.0.0.0 pm2 start .next/standalone/server.js --name "hello-khata-frontend"
+            cd "${BASE_DIR}/current"
+            PORT=8200 HOSTNAME=0.0.0.0 pm2 reload hello-khata-frontend --update-env || PORT=8200 HOSTNAME=0.0.0.0 pm2 start server.js --name "hello-khata-frontend"
             pm2 save
+
+            # Health check with automatic symlink rollback on failure
+            if ! curl -fsS -o /dev/null --retry 10 --retry-delay 2 --retry-connrefused http://127.0.0.1:8200/; then
+              echo "ERROR: Health check failed; rolling back symlink..." >&2
+              if [ -n "${PREV_TARGET}" ] && [ -d "${PREV_TARGET}" ]; then
+                ln -sfn "${PREV_TARGET}" "${BASE_DIR}/current.next"
+                mv -Tf "${BASE_DIR}/current.next" "${BASE_DIR}/current"
+                cd "${BASE_DIR}/current"
+                PORT=8200 HOSTNAME=0.0.0.0 pm2 reload hello-khata-frontend --update-env || true
+                pm2 save || true
+              fi
+              exit 1
+            fi
+
+            # Retain 5 most recent releases
+            ls -1dt "${BASE_DIR}/releases"/* 2>/dev/null | tail -n +6 | xargs -r rm -rf
+            echo "Deployed verified artifact SHA: ${DEPLOY_COMMIT_SHA}"

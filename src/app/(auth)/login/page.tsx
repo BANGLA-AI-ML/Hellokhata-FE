@@ -84,7 +84,7 @@ export default function LoginPage() {
       </div>
 
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={false}
         animate={{ opacity: 1, y: 0 }}
         className="w-full max-w-full md:max-w-2xl lg:max-w-3xl relative z-10"
       >
@@ -116,7 +116,7 @@ export default function LoginPage() {
                 handleLogin();
               }}
               key="phone"
-              initial={{ opacity: 0, x: -20 }}
+              initial={false}
               animate={{ opacity: 1, x: 0 }}
               exit={{ opacity: 0, x: 20 }}
               className="flex flex-col gap-5 md:gap-6 relative z-10"
