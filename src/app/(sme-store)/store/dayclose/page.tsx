@@ -42,7 +42,7 @@ export default function StoreDayClosePage() {
       if (t.method === 'cash') {
         cashDraw += t.dir === 'in' ? t.amount || 0 : -(t.amount || 0);
       }
-    } else if (t.type === 'close') {
+    } else if (t.type === 'dayclose' || t.type === 'close') {
       cashAdjustments += (t.counted || 0) - (t.expected || 0);
     }
   }

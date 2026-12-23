@@ -88,6 +88,7 @@ export type SmeTxnType =
   | 'draw'
   | 'return'
   | 'adjust'
+  | 'dayclose'
   | 'close'
   | 'wset';
 

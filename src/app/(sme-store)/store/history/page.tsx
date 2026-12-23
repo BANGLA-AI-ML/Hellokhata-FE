@@ -85,6 +85,7 @@ export default function StoreHistoryPage() {
           amt: t.dir === 'in' ? t.amount : -(t.amount || 0),
           cls: '',
         };
+      case 'dayclose':
       case 'close': {
         const diff = (t.counted || 0) - (t.expected || 0);
         return {

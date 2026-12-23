@@ -658,6 +658,7 @@ export const useSmeStore = create<SmeStoreState>((set, get) => ({
             return t.method ? { [t.method]: -(t.amount || 0) } : {};
           case 'draw':
             return t.method ? { [t.method]: t.dir === 'in' ? t.amount || 0 : -(t.amount || 0) } : {};
+          case 'dayclose':
           case 'close':
             return { cash: (t.counted || 0) - (t.expected || 0) };
           case 'wset':
@@ -721,45 +722,84 @@ export const useSmeStore = create<SmeStoreState>((set, get) => ({
 
   // Internal commit helper
   undo: () => {
-    const { toast } = get();
+    const { toast, db } = get();
     if (!toast || !toast.action) return;
     const a = toast.action;
     if (a.restore) {
       const restored = a.restore;
-      sqliteInsertTxn(restored);
-      set((prev) => ({
-        db: { ...prev.db, txns: [...prev.db.txns, restored] },
-      }));
-      get().showToast('এন্ট্রি ফেরত আনলাম', null);
+      const opKey = `txn:${restored.id}`;
+      const batch = buildTransactionUpsertBatch(restored, opKey, makeOpKey);
+      erpSync(getActiveScope(), batch, opKey, (res) => {
+        if (res.accepted) {
+          set((prev) => ({
+            db: {
+              ...prev.db,
+              txns: prev.db.txns.some((t) => t.id === restored.id)
+                ? prev.db.txns
+                : [...prev.db.txns, restored],
+            },
+          }));
+          get().showToast('এন্ট্রি ফেরত আনলাম', null);
+        } else if (res.pending) {
+          get().showToast('নেটওয়ার্ক নেই — ফেরত আনা অপেক্ষমাণ আছে', a);
+        } else {
+          get().showToast(
+            res.error ? `এন্ট্রি ফেরত আসেনি: ${res.error}` : 'এন্ট্রি ফেরত আসেনি। আবার চেষ্টা করুন।',
+            a,
+          );
+        }
+      });
       return;
     }
-    set((prev) => {
-      for (const tid of a.txns) {
-        sqliteDeleteTxn(tid);
+
+    const remainingTxns = db.txns.filter((t) => !a.txns.includes(t.id));
+    const batch: BasicShopMutationEntry[] = a.txns.map((tid) => ({
+      op: 'DELETE',
+      table: 'transactions',
+      id: tid,
+    }));
+    const removedPartyIds: string[] = [];
+    const removedProductIds: string[] = [];
+    for (const c of a.created) {
+      if (c.kind === 'party' && !remainingTxns.some((t) => t.partyId === c.id)) {
+        batch.push({ op: 'DELETE', table: 'parties', id: c.id });
+        removedPartyIds.push(c.id);
       }
-      let filteredTxns = prev.db.txns.filter((t) => !a.txns.includes(t.id));
-      let filteredParties = prev.db.parties;
-      let filteredProducts = prev.db.products;
-      for (const c of a.created) {
-        if (c.kind === 'party' && !filteredTxns.some((t) => t.partyId === c.id)) {
-          sqliteDeleteParty(c.id);
-          filteredParties = filteredParties.filter((p) => p.id !== c.id);
-        }
-        if (c.kind === 'product' && !filteredTxns.some((t) => (t.lines || []).some((l) => l.pid === c.id))) {
-          sqliteDeleteProduct(c.id);
-          filteredProducts = filteredProducts.filter((p: SmeProduct) => p.id !== c.id);
-        }
+      if (
+        c.kind === 'product' &&
+        !remainingTxns.some((t) => (t.lines || []).some((l) => l.pid === c.id))
+      ) {
+        batch.push({ op: 'DELETE', table: 'products', id: c.id });
+        removedProductIds.push(c.id);
       }
-      return {
-        db: {
-          ...prev.db,
-          txns: filteredTxns,
-          parties: filteredParties,
-          products: filteredProducts,
-        },
-      };
+    }
+    if (!batch.length) return;
+
+    const opKey = `undo:${[...a.txns].sort().join(',')}`;
+    erpSync(getActiveScope(), batch, opKey, (res) => {
+      if (res.accepted) {
+        set((prev) => ({
+          db: {
+            ...prev.db,
+            txns: prev.db.txns.filter((t) => !a.txns.includes(t.id)),
+            parties: removedPartyIds.length
+              ? prev.db.parties.filter((p) => !removedPartyIds.includes(p.id))
+              : prev.db.parties,
+            products: removedProductIds.length
+              ? prev.db.products.filter((p: SmeProduct) => !removedProductIds.includes(p.id))
+              : prev.db.products,
+          },
+        }));
+        get().showToast('শেষ এন্ট্রি বাতিল করলাম', null);
+      } else if (res.pending) {
+        get().showToast('নেটওয়ার্ক নেই — বাতিল অপেক্ষমাণ আছে', a);
+      } else {
+        get().showToast(
+          res.error ? `বাতিল হয়নি: ${res.error}` : 'বাতিল হয়নি। আবার চেষ্টা করুন।',
+          a,
+        );
+      }
     });
-    get().showToast('শেষ এন্ট্রি বাতিল করলাম', null);
   },
 
   findOrCreateParty: (name: string, type: 'customer' | 'supplier'): string => {
@@ -1268,8 +1308,8 @@ export const useSmeStore = create<SmeStoreState>((set, get) => ({
     const diff = counted - exp;
     const t: SmeTransaction = {
       id: uid(),
-      type: 'close',
-      date: new Date().toISOString(),
+      type: 'dayclose',
+      date: new Date().toISOString().slice(0, 10),
       expected: exp,
       counted,
       reason,
@@ -1407,15 +1447,28 @@ export const useSmeStore = create<SmeStoreState>((set, get) => ({
   },
 
   updateParty: (id: string, name: string, phone: string) => {
-    set((prev) => {
-      const updated = prev.db.parties.map((p) =>
-        p.id === id ? { ...p, name: name.trim(), phone: phone.trim() } : p
-      );
-      const target = updated.find((p) => p.id === id);
-      if (target) sqliteInsertParty(target);
-      return { db: { ...prev.db, parties: updated } };
+    const current = get().db.parties.find((p) => p.id === id);
+    if (!current) return;
+    const updatedParty: SmeParty = { ...current, name: name.trim(), phone: phone.trim() };
+    const opKey = `party-upd:${id}:${updatedParty.name}:${updatedParty.phone}`;
+    erpSync(getActiveScope(), [buildPartyUpsertMutation(updatedParty)], opKey, (res) => {
+      if (res.accepted) {
+        set((prev) => ({
+          db: {
+            ...prev.db,
+            parties: prev.db.parties.map((p) => (p.id === id ? updatedParty : p)),
+          },
+        }));
+        get().showToast('সেভ হলো', null);
+      } else if (res.pending) {
+        get().showToast('নেটওয়ার্ক নেই — আপডেট অপেক্ষমাণ আছে', null);
+      } else {
+        get().showToast(
+          res.error ? `আপডেট হয়নি: ${res.error}` : 'আপডেট হয়নি। আবার চেষ্টা করুন।',
+          null,
+        );
+      }
     });
-    get().showToast('সেভ হলো', null);
   },
 
   smsFill: (kind, p, vars) => {
@@ -1589,6 +1642,7 @@ export const useSmeStore = create<SmeStoreState>((set, get) => ({
   updateWallets: (walletUpdates) => {
     const current = get().wallets();
     const out: SmeTransaction[] = [];
+    const batch: BasicShopMutationEntry[] = [];
     for (const m of ['cash', 'bkash', 'nagad', 'bank'] as SmePaymentMethod[]) {
       const v = walletUpdates[m];
       if (v === undefined || isNaN(v) || v < 0) continue;
@@ -1601,16 +1655,33 @@ export const useSmeStore = create<SmeStoreState>((set, get) => ({
           expected: current[m] || 0,
           counted: v,
         };
-        sqliteInsertTxn(t);
         out.push(t);
+        batch.push(...buildTransactionUpsertBatch(t, `txn:${t.id}`, makeOpKey));
       }
     }
-    if (out.length) {
-      set((prev) => ({
-        db: { ...prev.db, txns: [...prev.db.txns, ...out] },
-      }));
-      get().showToast('ব্যালেন্স ঠিক করলাম', { txns: out.map((t) => t.id), created: [] });
-    }
+    if (!out.length) return;
+    const opKey = `wset:${out.map((t) => t.id).sort().join(',')}`;
+    erpSync(getActiveScope(), batch, opKey, (res) => {
+      if (res.accepted) {
+        set((prev) => ({
+          db: {
+            ...prev.db,
+            txns: [
+              ...prev.db.txns,
+              ...out.filter((t) => !prev.db.txns.some((x) => x.id === t.id)),
+            ],
+          },
+        }));
+        get().showToast('ব্যালেন্স ঠিক করলাম', { txns: out.map((t) => t.id), created: [] });
+      } else if (res.pending) {
+        get().showToast('নেটওয়ার্ক নেই — ব্যালেন্স ঠিক করা অপেক্ষমাণ আছে', null);
+      } else {
+        get().showToast(
+          res.error ? `ব্যালেন্স সেভ হয়নি: ${res.error}` : 'ব্যালেন্স সেভ হয়নি। আবার চেষ্টা করুন।',
+          null,
+        );
+      }
+    });
   },
 
   resetDatabase: async (type) => {
