@@ -202,35 +202,34 @@ function SalesReturnDetailsContent() {
       : reason;
   };
 
-  const statusConfig: Record<string, { label: string; labelBn: string; color: string }> = {
-    completed: {
-      label: "Completed",
-      labelBn: "সম্পন্ন",
-      color: "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
-    },
-    pending: {
-      label: "Pending",
-      labelBn: "অপেক্ষমান",
-      color: "text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20",
-    },
-    approved: {
-      label: "Approved",
-      labelBn: "অনুমোদিত",
-      color: "text-blue-600 dark:text-blue-400 bg-blue-500/10 border-blue-500/20",
-    },
-    rejected: {
-      label: "Rejected",
-      labelBn: "বাতিল",
-      color: "text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/20",
-    },
-    refunded: {
-      label: "Refunded",
-      labelBn: "রিফান্ডেড",
-      color: "text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 border-indigo-500/20",
-    },
-  };
-
   const status = useMemo(() => {
+    const statusConfig: Record<string, { label: string; labelBn: string; color: string }> = {
+      completed: {
+        label: "Completed",
+        labelBn: "সম্পন্ন",
+        color: "text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20",
+      },
+      pending: {
+        label: "Pending",
+        labelBn: "অপেক্ষমান",
+        color: "text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20",
+      },
+      approved: {
+        label: "Approved",
+        labelBn: "অনুমোদিত",
+        color: "text-blue-600 dark:text-blue-400 bg-blue-500/10 border-blue-500/20",
+      },
+      rejected: {
+        label: "Rejected",
+        labelBn: "বাতিল",
+        color: "text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/20",
+      },
+      refunded: {
+        label: "Refunded",
+        labelBn: "রিফান্ডেড",
+        color: "text-indigo-600 dark:text-indigo-400 bg-indigo-500/10 border-indigo-500/20",
+      },
+    };
     const st = returnData?.status?.toLowerCase() || "completed";
     return (
       statusConfig[st] || {

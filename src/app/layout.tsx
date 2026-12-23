@@ -56,7 +56,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="bn" suppressHydrationWarning>
+    <html lang="bn" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body
         className={`${notoSansBengali.variable} ${inter.variable} font-sans antialiased bg-background text-foreground`}
       >

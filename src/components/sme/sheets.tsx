@@ -3,7 +3,7 @@
 
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useSmeStore } from './store';
 import {
   money,
@@ -66,9 +66,14 @@ export function SmeSheetManager() {
 
   const [formState, setFormState] = useState<Record<string, any>>({});
   const [error, setError] = useState('');
+  const sheetTransitionKey = activeSheet
+    ? `${activeSheet}:${activeSheetData?.id ?? ''}:${activeSheetData?.index ?? ''}:${activeSheetData?.name ?? ''}:${activeSheetData?.what ?? ''}`
+    : '';
+  const [prevSheetKey, setPrevSheetKey] = useState('');
 
-  // Reset local state whenever sheet opens
-  useEffect(() => {
+  // Reset local state synchronously when a new sheet opens (avoids cascading useEffect render)
+  if (prevSheetKey !== sheetTransitionKey) {
+    setPrevSheetKey(sheetTransitionKey);
     setError('');
     if (activeSheet === 'checkout') {
       setFormState({ mode: 'part', name: '', paid: '', rcpt: false });
@@ -96,7 +101,6 @@ export function SmeSheetManager() {
       setFormState({ amount: '', dir: 'out', method: 'cash' });
     } else if (activeSheet === 'cartLine') {
       const line = cart[activeSheetData?.index];
-      const p = line ? db.products.find((x) => x.id === line.pid) : null;
       setFormState({
         qty: line ? String(line.qty) : '1',
         price: line ? String(line.price) : '',
@@ -129,7 +133,7 @@ export function SmeSheetManager() {
     } else if (activeSheet === 'bhai') {
       setFormState({ query: '', result: null });
     }
-  }, [activeSheet, activeSheetData]);
+  }
 
   if (!activeSheet) return null;
 

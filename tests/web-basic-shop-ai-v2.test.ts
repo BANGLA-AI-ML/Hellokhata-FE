@@ -1,23 +1,80 @@
-import test from "node:test";
 import assert from "node:assert/strict";
-import { createV2Transport } from "../src/services/ai-v2.transport.ts";
-import {
-  createV2StateClient,
-  type RecoveryTarget,
-} from "../src/services/ai-v2.state-client.ts";
-import {
+import fs from "node:fs";
+import { registerHooks } from "node:module";
+import path from "node:path";
+import test from "node:test";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import ts from "typescript";
+
+const REPO_ROOT = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  "..",
+);
+
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (context.parentURL?.startsWith("file:")) {
+      const parentDir = path.dirname(fileURLToPath(context.parentURL));
+      const clean = specifier.split("?")[0];
+      const base = clean.startsWith("@/")
+        ? path.join(REPO_ROOT, "src", clean.slice(2))
+        : clean.startsWith("./") || clean.startsWith("../")
+          ? path.resolve(parentDir, clean)
+          : null;
+      if (base) {
+        for (const candidate of [base, `${base}.ts`, `${base}.tsx`, path.join(base, "index.ts")]) {
+          if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
+            return { url: pathToFileURL(candidate).href, shortCircuit: true };
+          }
+        }
+      }
+    }
+    return nextResolve(specifier, context);
+  },
+  load(url, context, nextLoad) {
+    if (url.startsWith("file:") && (url.endsWith(".ts") || url.endsWith(".tsx"))) {
+      const filePath = fileURLToPath(url);
+      if (!filePath.endsWith(`${path.sep}tests${path.sep}web-basic-shop-ai-v2.test.ts`)) {
+        const source = fs.readFileSync(filePath, "utf8");
+        const transpiled = ts.transpileModule(source, {
+          fileName: filePath,
+          compilerOptions: {
+            module: ts.ModuleKind.ESNext,
+            target: ts.ScriptTarget.ES2022,
+          },
+        });
+        return {
+          format: "module",
+          source: transpiled.outputText,
+          shortCircuit: true,
+        };
+      }
+    }
+    return nextLoad(url, context);
+  },
+});
+
+const { createV2Transport } = await import("../src/services/ai-v2.transport.ts");
+const { createV2StateClient } = await import("../src/services/ai-v2.state-client.ts");
+type RecoveryTarget = import("../src/services/ai-v2.state-client.ts").RecoveryTarget;
+const {
   canStartNewV2Chat,
   hasUnresolvedV2Recovery,
   loadRecovery,
   saveRecovery,
-} from "../src/services/ai-v2.recovery.ts";
+} = await import("../src/services/ai-v2.recovery.ts");
 
 function compileAlwaysValid() {
   return () => true;
 }
 
 test("HKA-15 Web Basic Shop AI V2 transport sends x-app-mode, x-source-operation-key on CONFIRM, and recovers receipts", async () => {
-  const calls = [];
+  const calls: Array<{
+    url: string;
+    method?: string;
+    headers: Record<string, string>;
+    body?: BodyInit | null;
+  }> = [];
   const actionId = "11111111-1111-4111-8111-111111111111";
   const requestId = "22222222-2222-4222-8222-222222222222";
   const conversationId = "33333333-3333-4333-8333-333333333333";
@@ -27,8 +84,9 @@ test("HKA-15 Web Basic Shop AI V2 transport sends x-app-mode, x-source-operation
   const operationId = "77777777-7777-4777-8777-777777777777";
   const receiptId = "88888888-8888-4888-8888-888888888888";
 
-  const fakeFetch = async (url, init) => {
-    calls.push({ url: String(url), method: init?.method, headers: init?.headers, body: init?.body });
+  const fakeFetch: typeof fetch = async (url, init) => {
+    const hdrs = Object.fromEntries(new Headers(init?.headers).entries());
+    calls.push({ url: String(url), method: init?.method, headers: hdrs, body: init?.body });
     const u = String(url);
     if (u.endsWith("/ai/v2/requests")) {
       return new Response(
@@ -114,8 +172,11 @@ test("HKA-15 Web Basic Shop AI V2 transport sends x-app-mode, x-source-operation
   const proposal = await transport.submit({
     contractVersion: "2.0.0",
     clientRequestId,
-    text: "Miniket চাল যোগ করো",
-    language: "bn-BD",
+    input: {
+      modality: "text",
+      text: "Miniket চাল যোগ করো",
+      language: "bn",
+    },
   });
   assert.equal(proposal.status, 200);
   assert.equal(calls[0].headers["x-app-mode"], "BASIC_SHOP");

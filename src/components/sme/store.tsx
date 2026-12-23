@@ -6,6 +6,7 @@
 import React, { useEffect } from 'react';
 import { create } from 'zustand';
 import { useRouter, usePathname } from 'next/navigation';
+import { useSessionStore } from '@/stores/sessionStore';
 import {
   SmeProduct,
   SmeParty,
@@ -43,22 +44,72 @@ import {
   qtyNum,
 } from './utils';
 import {
-  initSqliteDb,
   createSeedData,
-  loadSmeDatabaseFromSqlite,
-  sqliteInsertProduct,
-  sqliteDeleteProduct,
-  sqliteInsertParty,
-  sqliteDeleteParty,
-  sqliteInsertTxn,
-  sqliteDeleteTxn,
-  sqliteSaveMeta,
-  sqliteInsertSmsLog,
-  sqliteInsertSmsBuy,
-  resetSqlite,
-  importSqliteBinary,
-  persistSqlite,
 } from './sqlite';
+import {
+  buildPartyUpsertMutation,
+  buildProductUpsertMutation,
+  buildTransactionUpsertBatch,
+  dispatchBasicShopCommand,
+  fetchBasicShopSnapshot,
+  loadPendingBasicShopCommands,
+  mapSnapshotToSmeDatabase,
+  retryPendingBasicShopCommands,
+  type BasicShopMutationEntry,
+  type BasicShopSyncState,
+} from '@/services/basicshop.services';
+
+const makeOpKey = () =>
+  typeof globalThis.crypto?.randomUUID === 'function'
+    ? globalThis.crypto.randomUUID()
+    : uid();
+
+// Authoritative ERP-backed write helpers (DEF-FE-005 Option B).
+// Local sql.js / IndexedDB is preserved read-only and never written by store mutations.
+const erpSync = (
+  scopeId: string | null | undefined,
+  batch: BasicShopMutationEntry[],
+  opKey: string = makeOpKey(),
+  onResult?: (res: { accepted: boolean; pending: boolean; rejected: boolean; error?: string }) => void,
+) => {
+  void dispatchBasicShopCommand(scopeId, batch, opKey).then((res) => {
+    onResult?.(res);
+  });
+};
+
+const getActiveScope = () => useSessionStore.getState().business?.id ?? null;
+
+const sqliteInsertProduct = (p: SmeProduct) =>
+  erpSync(getActiveScope(), [buildProductUpsertMutation(p)], `prod:${p.id}:${Date.now()}`);
+const sqliteDeleteProduct = (id: string) =>
+  erpSync(getActiveScope(), [{ op: 'DELETE', table: 'products', id }], `prod-del:${id}`);
+const sqliteInsertParty = (p: SmeParty) =>
+  erpSync(getActiveScope(), [buildPartyUpsertMutation(p)], `party:${p.id}:${Date.now()}`);
+const sqliteDeleteParty = (id: string) =>
+  erpSync(getActiveScope(), [{ op: 'DELETE', table: 'parties', id }], `party-del:${id}`);
+const sqliteInsertTxn = (t: SmeTransaction) => {
+  const opKey = `txn:${t.id}`;
+  erpSync(getActiveScope(), buildTransactionUpsertBatch(t, opKey, makeOpKey), opKey);
+};
+const sqliteDeleteTxn = (id: string) =>
+  erpSync(getActiveScope(), [{ op: 'DELETE', table: 'transactions', id }], `txn-del:${id}`);
+const sqliteSaveMeta = (key: string, val: string) => {
+  if (key === 'shop' || key === 'openingCash') {
+    erpSync(
+      getActiveScope(),
+      [{ op: 'PUT', table: 'settings', id: `setting-${key}`, data: { key, value: val } }],
+      `setting:${key}:${Date.now()}`,
+    );
+  }
+};
+const sqliteInsertSmsLog = (_l: unknown) => {
+  // SMS dispatch logs are local UI-only / separate SMS server domain; never written to sql.js ledger.
+};
+const sqliteInsertSmsBuy = (_b: unknown) => {
+  // SMS pack purchases are managed by the ERP SMS module; never written to sql.js ledger.
+};
+const persistSqlite = async () => {};
+const resetSqlite = async (_type: 'sample' | 'blank'): Promise<SmeDatabase> => createSeedData();
 
 let globalRouter: any = null;
 export function setGlobalRouter(router: any) {
@@ -104,6 +155,10 @@ export function viewToPath(view: SmeView, partyId?: string | null): string {
 export interface SmeStoreState {
   db: SmeDatabase;
   sqliteReady: boolean;
+  sqliteScopeId: string | null;
+  syncState: BasicShopSyncState;
+  syncError: string | null;
+  pendingCount: number;
   currentView: SmeView;
   selectedPartyId: string | null;
   activeSheet: SmeSheetType | null;
@@ -125,7 +180,9 @@ export interface SmeStoreState {
   aiTab: string;
 
   // Actions
-  initSqlite: () => Promise<void>;
+  initSqlite: (businessId?: string | null) => Promise<void>;
+  refreshFromErp: () => Promise<void>;
+  retryPendingCommands: () => Promise<void>;
   setView: (view: SmeView, partyId?: string | null) => void;
   setSelectedPartyId: (id: string | null) => void;
   openSheet: (type: SmeSheetType, data?: any) => void;
@@ -254,6 +311,10 @@ const initialSeed = createSeedData();
 export const useSmeStore = create<SmeStoreState>((set, get) => ({
   db: initialSeed,
   sqliteReady: false,
+  sqliteScopeId: null,
+  syncState: 'idle',
+  syncError: null,
+  pendingCount: 0,
   currentView: 'home',
   selectedPartyId: null,
   activeSheet: null,
@@ -272,14 +333,91 @@ export const useSmeStore = create<SmeStoreState>((set, get) => ({
   aiTyping: false,
   aiTab: 'write',
 
-  initSqlite: async () => {
-    if (get().sqliteReady) return;
+  initSqlite: async (businessId?: string | null) => {
+    const targetScope = businessId?.trim() || 'anonymous';
+    if (get().sqliteReady && get().sqliteScopeId === targetScope) return;
+    const pending = loadPendingBasicShopCommands(targetScope);
+    set({
+      db: createSeedData(),
+      sqliteReady: false,
+      sqliteScopeId: targetScope,
+      syncState: 'loading',
+      syncError: null,
+      pendingCount: pending.length,
+      cart: [],
+      discount: 0,
+      selectedPartyId: null,
+      activeSheet: null,
+      activeSheetData: null,
+      bakiMode: false,
+      bakiFor: null,
+      bakiNew: null,
+    });
+    if (targetScope === 'anonymous') {
+      set({ sqliteReady: true, syncState: 'idle', pendingCount: 0 });
+      return;
+    }
     try {
-      const dbInstance = await initSqliteDb();
-      const freshDb = loadSmeDatabaseFromSqlite(dbInstance);
-      set({ db: freshDb, sqliteReady: true });
+      const snapshot = await fetchBasicShopSnapshot();
+      // Ignore stale snapshot if business switched while request was in flight.
+      if (get().sqliteScopeId !== targetScope) return;
+      const freshDb = mapSnapshotToSmeDatabase(snapshot);
+      const remaining = loadPendingBasicShopCommands(targetScope).length;
+      set({
+        db: freshDb,
+        sqliteReady: true,
+        sqliteScopeId: targetScope,
+        syncState: remaining > 0 ? 'pending' : 'synced',
+        syncError: null,
+        pendingCount: remaining,
+      });
     } catch (err) {
-      console.warn('SQLite init fallback:', err);
+      if (get().sqliteScopeId !== targetScope) return;
+      const message = err instanceof Error ? err.message : 'Unable to load ERP data';
+      set({
+        sqliteReady: true,
+        syncState: 'error',
+        syncError: message,
+        pendingCount: loadPendingBasicShopCommands(targetScope).length,
+      });
+    }
+  },
+
+  refreshFromErp: async () => {
+    const scopeId = get().sqliteScopeId ?? getActiveScope();
+    if (!scopeId || scopeId === 'anonymous') return;
+    set({ syncState: 'loading', syncError: null });
+    try {
+      const snapshot = await fetchBasicShopSnapshot();
+      if ((get().sqliteScopeId ?? getActiveScope()) !== scopeId) return;
+      const remaining = loadPendingBasicShopCommands(scopeId).length;
+      set({
+        db: mapSnapshotToSmeDatabase(snapshot),
+        syncState: remaining > 0 ? 'pending' : 'synced',
+        syncError: null,
+        pendingCount: remaining,
+      });
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Unable to refresh ERP data';
+      set({
+        syncState: 'error',
+        syncError: message,
+        pendingCount: loadPendingBasicShopCommands(scopeId).length,
+      });
+    }
+  },
+
+  retryPendingCommands: async () => {
+    const scopeId = get().sqliteScopeId ?? getActiveScope();
+    if (!scopeId || scopeId === 'anonymous') return;
+    const result = await retryPendingBasicShopCommands(scopeId);
+    const remaining = loadPendingBasicShopCommands(scopeId).length;
+    set({
+      pendingCount: remaining,
+      syncState: remaining > 0 ? (result.rejected > 0 ? 'error' : 'pending') : 'synced',
+    });
+    if (result.accepted > 0) {
+      await get().refreshFromErp();
     }
   },
 
@@ -646,13 +784,23 @@ export const useSmeStore = create<SmeStoreState>((set, get) => ({
     paid: number | null,
     shouldSendSms: boolean
   ) => {
-    const { cart, cartTotal, discount, findOrCreateParty, db, balance, smsFill, sendSms } = get();
+    const { cart, cartTotal, discount, db, balance, smsFill, sendSms } = get();
     const tot = cartTotal();
     if (!cart.length) return;
-    const created: Array<{ kind: 'party' | 'product'; id: string }> = [];
     let partyId: string | null = null;
+    let newParty: SmeParty | null = null;
     if (name && name.trim()) {
-      partyId = findOrCreateParty(name.trim(), 'customer');
+      const trimmed = name.trim();
+      const n = norm(trimmed);
+      const existing = db.parties.find(
+        (p) => p.type === 'customer' && (norm(p.name) === n || norm(p.name).startsWith(n))
+      );
+      if (existing) {
+        partyId = existing.id;
+      } else {
+        partyId = uid();
+        newParty = { id: partyId, type: 'customer', name: trimmed, phone: '' };
+      }
     }
     const actualPaid = paid === null ? tot : paid;
     const lines = cart.map((l) => ({ pid: l.pid, qty: l.qty, price: l.price }));
@@ -667,28 +815,54 @@ export const useSmeStore = create<SmeStoreState>((set, get) => ({
       partyId,
       discount,
     };
-    sqliteInsertTxn(t);
-    const p = partyId ? db.parties.find((x) => x.id === partyId) : null;
+    const opKey = `txn:${t.id}`;
+    const batch: BasicShopMutationEntry[] = [
+      ...(newParty ? [buildPartyUpsertMutation(newParty)] : []),
+      ...buildTransactionUpsertBatch(t, opKey, makeOpKey),
+    ];
+    const p = partyId ? (newParty ?? db.parties.find((x) => x.id === partyId) ?? null) : null;
     const dueRemaining = tot - actualPaid;
-    let msg = `${money(tot)} বিক্রি হলো`;
-    if (p && dueRemaining > 0) {
-      msg += `। ${poss(p.name)} বাকি এখন ${money(balance(p.id) + dueRemaining)}`;
-    }
-    set((prev) => ({
-      db: { ...prev.db, txns: [...prev.db.txns, t] },
-      cart: [],
-      discount: 0,
-      activeSheet: null,
-      bakiMode: false,
-      bakiFor: null,
-      bakiNew: null,
-    }));
-    get().showToast(msg, { txns: [t.id], created });
+    const successMsg =
+      p && dueRemaining > 0
+        ? `${money(tot)} বিক্রি হলো। ${poss(p.name)} বাকি এখন ${money((newParty ? 0 : balance(p.id)) + dueRemaining)}`
+        : `${money(tot)} বিক্রি হলো`;
 
-    if (partyId && shouldSendSms && p) {
-      const text = smsFill(dueRemaining > 0 ? 'due' : 'receipt', p, { amount: tot });
-      sendSms(partyId, dueRemaining > 0 ? 'due' : 'receipt', text, { txnId: t.id, delayMs: 8000 });
-    }
+    // Close sheet while server processes; only commit UI state and success toast after acceptance.
+    erpSync(getActiveScope(), batch, opKey, (res) => {
+      if (res.accepted) {
+        set((prev) => ({
+          db: {
+            ...prev.db,
+            parties:
+              newParty && !prev.db.parties.some((x) => x.id === newParty!.id)
+                ? [...prev.db.parties, newParty!]
+                : prev.db.parties,
+            txns: prev.db.txns.some((x) => x.id === t.id) ? prev.db.txns : [...prev.db.txns, t],
+          },
+          cart: [],
+          discount: 0,
+          activeSheet: null,
+          bakiMode: false,
+          bakiFor: null,
+          bakiNew: null,
+        }));
+        get().showToast(successMsg, {
+          txns: [t.id],
+          created: newParty ? [{ kind: 'party', id: newParty.id }] : [],
+        });
+        if (partyId && shouldSendSms && p) {
+          const text = smsFill(dueRemaining > 0 ? 'due' : 'receipt', p, { amount: tot });
+          sendSms(partyId, dueRemaining > 0 ? 'due' : 'receipt', text, { txnId: t.id, delayMs: 8000 });
+        }
+      } else if (res.pending) {
+        get().showToast('নেটওয়ার্ক নেই — বিক্রি অপেক্ষমাণ আছে', null);
+      } else {
+        get().showToast(
+          res.error ? `বিক্রি সেভ হয়নি: ${res.error}` : 'বিক্রি সেভ হয়নি। অনুগ্রহ করে আবার চেষ্টা করুন।',
+          null
+        );
+      }
+    });
   },
 
   doQuickSale: (amount: number, method: SmePaymentMethod) => {
@@ -1224,7 +1398,17 @@ export const useSmeStore = create<SmeStoreState>((set, get) => ({
           if (parsed.settings?.openingCash != null)
             sqliteSaveMeta('openingCash', String(parsed.settings.openingCash));
           persistSqlite();
-          const restored = loadSmeDatabaseFromSqlite();
+          const restored: SmeDatabase = {
+            ...fresh,
+            ...parsed,
+            products: parsed.products ?? [],
+            parties: parsed.parties ?? [],
+            txns: parsed.txns ?? [],
+            settings: {
+              shop: parsed.settings?.shop ?? fresh.settings.shop,
+              openingCash: parsed.settings?.openingCash ?? fresh.settings.openingCash,
+            },
+          };
           set({ db: restored, cart: [], discount: 0 });
           get().setView('home');
           get().showToast('ব্যাকআপ থেকে সব ফেরত আনলাম', null);
@@ -1468,14 +1652,15 @@ function extractProducts(s: string, products: SmeProduct[]): AiParsedItem[] {
 export function SmeStoreProvider({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
+  const businessId = useSessionStore((s) => s.business?.id ?? null);
   const initSqlite = useSmeStore((s) => s.initSqlite);
   const setView = useSmeStore((s) => s.setView);
   const setSelectedPartyId = useSmeStore((s) => s.setSelectedPartyId);
 
   useEffect(() => {
     setGlobalRouter(router);
-    initSqlite();
-  }, [router, initSqlite]);
+    void initSqlite(businessId);
+  }, [router, initSqlite, businessId]);
 
   useEffect(() => {
     if (!pathname) return;

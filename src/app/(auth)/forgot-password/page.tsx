@@ -84,11 +84,11 @@ export default function ForgotPasswordPage() {
         {/* Logo */}
         <div className="text-center mb-8 md:mb-10">
           <Image
-            className="mx-auto"
+            className="mx-auto h-auto w-[200px]"
             src="/logo.png"
             alt="Logo"
             width={200}
-            height={200}
+            height={58}
           />
           <p
             className="mt-1 text-sm md:text-base whitespace-nowrap"

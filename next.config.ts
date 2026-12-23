@@ -1,5 +1,12 @@
 import type { NextConfig } from "next";
 
+const rawProxyTarget =
+  process.env.ERP_API_PROXY_TARGET?.trim() ||
+  (process.env.NODE_ENV === "development" ? "http://127.0.0.1:8000" : "");
+const normalizedProxyTarget = rawProxyTarget
+  .replace(/\/api\/?$/i, "")
+  .replace(/\/+$/, "");
+
 const nextConfig: NextConfig = {
   output: "standalone",
   /* config options here */
@@ -7,6 +14,17 @@ const nextConfig: NextConfig = {
     ignoreBuildErrors: false,
   },
   reactStrictMode: false,
+  async rewrites() {
+    if (!normalizedProxyTarget) {
+      return [];
+    }
+    return [
+      {
+        source: "/api/:path*",
+        destination: `${normalizedProxyTarget}/api/:path*`,
+      },
+    ];
+  },
   images: {
     remotePatterns: [
       {

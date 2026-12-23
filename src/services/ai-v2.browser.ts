@@ -3,7 +3,7 @@ import Ajv from "ajv";
 import type { SchemaCompiler } from "../types/ai-integration/generic-tool.contract";
 import { useSessionStore } from "../stores/sessionStore";
 import { useBranchStore } from "../stores/branchStore";
-import { WEB_API_BASE_URL } from "../lib/api-url";
+import { WEB_API_BASE_URL, WEB_API_ORIGIN } from "../lib/api-url";
 import { fetchWithSessionRefresh } from "./ai-v2.auth";
 
 const validator = new Ajv({
@@ -28,7 +28,7 @@ export async function transcribeRecordedAudio(
   if (!audio.size || audio.size > 25 * 1024 * 1024)
     throw new Error("INVALID_AUDIO_SIZE");
   const session = useSessionStore.getState();
-  if (!session.token) throw new Error("AUTH_REQUIRED");
+  if (!session.isAuthenticated && !session.token) throw new Error("AUTH_REQUIRED");
   const branch = useBranchStore.getState().currentBranchId;
   const body = new FormData();
   const mime = audio.type.split(";")[0];
@@ -49,7 +49,7 @@ export async function transcribeRecordedAudio(
     {
       method: "POST",
       headers: {
-        Authorization: "Bearer " + session.token,
+        ...(session.token ? { Authorization: "Bearer " + session.token } : {}),
         ...(appMode === "BASIC_SHOP" ? { "x-app-mode": "basic-shop" } : {}),
         ...(branch === undefined ? {} : { "x-branch-id": branch ?? "" }),
       },
@@ -313,10 +313,10 @@ export async function openWebSpeechStream(
 ): Promise<WebLiveSpeechStream> {
   if (signal?.aborted) throw new Error("REQUEST_CANCELLED");
   const session = useSessionStore.getState();
-  if (!session.token) throw new Error("AUTH_REQUIRED");
+  if (!session.isAuthenticated && !session.token) throw new Error("AUTH_REQUIRED");
   const branch = useBranchStore.getState().currentBranchId;
   const headers: Record<string, string> = {
-    Authorization: "Bearer " + session.token,
+    ...(session.token ? { Authorization: "Bearer " + session.token } : {}),
     "Content-Type": "application/json",
     "x-app-mode": "basic-shop",
   };
@@ -357,7 +357,12 @@ export async function openWebSpeechStream(
       response.status === 401 ? "AUTH_REQUIRED" : "LIVE_STT_TICKET_FAILED",
     );
   }
-  const wsUrl = new URL(data.wsPath as string, WEB_API_BASE_URL);
+  const wsBase =
+    WEB_API_ORIGIN ||
+    (typeof window !== "undefined"
+      ? window.location.origin
+      : "http://127.0.0.1:8000");
+  const wsUrl = new URL(data.wsPath as string, wsBase);
   wsUrl.protocol = wsUrl.protocol === "https:" ? "wss:" : "ws:";
   wsUrl.searchParams.set("ticket", data.ticket as string);
   const socket = new WebSocket(wsUrl.toString());

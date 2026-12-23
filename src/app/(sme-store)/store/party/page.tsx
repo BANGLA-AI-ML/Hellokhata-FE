@@ -53,50 +53,64 @@ export default function StorePartyPage({ partyId }: { partyId?: string } = {}) {
     .filter((t) => t.partyId === party.id)
     .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 
-  let running = 0;
-  const historyRows = partyTxns.map((t) => {
-    let eff = 0;
-    let label = '';
-    let sub = fmtDate(t.date);
+  const historyRows = partyTxns
+    .reduce<{
+      running: number;
+      rows: Array<{
+        t: (typeof partyTxns)[number];
+        eff: number;
+        label: string;
+        sub: string;
+        running: number;
+      }>;
+    }>(
+      (acc, t) => {
+        let eff = 0;
+        let label = '';
+        let sub = fmtDate(t.date);
 
-    if (t.type === 'sale') {
-      eff = (t.total || 0) - (t.paid || 0);
-      label = eff > 0 ? 'বিক্রি (বাকিতে)' : 'বিক্রি (নগদ)';
-      const itemsText = t.lines?.length
-        ? t.lines
-            .map((x) => db.products.find((p) => p.id === x.pid)?.name || '')
-            .slice(0, 3)
-            .join(', ')
-        : 'দ্রুত বিক্রি';
-      sub += ` · ${itemsText}`;
-      if (t.paid) sub += ` · ${money(t.paid)} নগদ`;
-    } else if (t.type === 'due') {
-      eff = t.amount || 0;
-      label = t.opening ? (isCustomer ? 'পুরনো বাকি' : 'পুরনো দেনা') : 'বাকি দিলাম';
-      if (t.note) sub += ` · ${t.note}`;
-    } else if (t.type === 'payin') {
-      eff = -(t.amount || 0);
-      label = 'জমা দিলেন';
-      sub += ` · ${t.method || 'cash'}`;
-    } else if (t.type === 'purchase') {
-      eff = (t.total || 0) - (t.paid || 0);
-      label = 'কেনাকাটা';
-      sub += ` · মোট ${money(t.total || 0)}`;
-      if (t.paid) sub += `, দিলাম ${money(t.paid)}`;
-    } else if (t.type === 'payout') {
-      eff = -(t.amount || 0);
-      label = 'টাকা দিলাম';
-      sub += ` · ${t.method || 'cash'}`;
-    } else if (t.type === 'return') {
-      eff = t.refund === 'due' ? -(t.total || 0) : 0;
-      label = 'ফেরত দিলেন';
-      if (t.refund === 'cash') sub += ` · ${money(t.total || 0)} নগদ ফেরত`;
-      else sub += ' · বাকি থেকে কাটা';
-    }
+        if (t.type === 'sale') {
+          eff = (t.total || 0) - (t.paid || 0);
+          label = eff > 0 ? 'বিক্রি (বাকিতে)' : 'বিক্রি (নগদ)';
+          const itemsText = t.lines?.length
+            ? t.lines
+                .map((x) => db.products.find((p) => p.id === x.pid)?.name || '')
+                .slice(0, 3)
+                .join(', ')
+            : 'দ্রুত বিক্রি';
+          sub += ` · ${itemsText}`;
+          if (t.paid) sub += ` · ${money(t.paid)} নগদ`;
+        } else if (t.type === 'due') {
+          eff = t.amount || 0;
+          label = t.opening ? (isCustomer ? 'পুরনো বাকি' : 'পুরনো দেনা') : 'বাকি দিলাম';
+          if (t.note) sub += ` · ${t.note}`;
+        } else if (t.type === 'payin') {
+          eff = -(t.amount || 0);
+          label = 'জমা দিলেন';
+          sub += ` · ${t.method || 'cash'}`;
+        } else if (t.type === 'purchase') {
+          eff = (t.total || 0) - (t.paid || 0);
+          label = 'কেনাকাটা';
+          sub += ` · মোট ${money(t.total || 0)}`;
+          if (t.paid) sub += `, দিলাম ${money(t.paid)}`;
+        } else if (t.type === 'payout') {
+          eff = -(t.amount || 0);
+          label = 'টাকা দিলাম';
+          sub += ` · ${t.method || 'cash'}`;
+        } else if (t.type === 'return') {
+          eff = t.refund === 'due' ? -(t.total || 0) : 0;
+          label = 'ফেরত দিলেন';
+          if (t.refund === 'cash') sub += ` · ${money(t.total || 0)} নগদ ফেরত`;
+          else sub += ' · বাকি থেকে কাটা';
+        }
 
-    running += eff;
-    return { t, eff, label, sub, running };
-  }).reverse();
+        const nextRunning = acc.running + eff;
+        acc.rows.push({ t, eff, label, sub, running: nextRunning });
+        return { running: nextRunning, rows: acc.rows };
+      },
+      { running: 0, rows: [] },
+    )
+    .rows.reverse();
 
   // SMS status
   const lastSms = db.sms.log

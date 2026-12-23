@@ -17,12 +17,24 @@ import { uid, sum, SMS_DEF_TPL } from './utils';
 
 const IDB_NAME = 'HelloKhata_SmeDB';
 const IDB_STORE = 'sqlite_file';
-const IDB_KEY = 'hellokhata.sqlite';
-const FALLBACK_STORAGE_KEY = 'hk-sqlite-v1';
 
+let activeScopeId = 'anonymous';
 let SQL: SqlJsStatic | null = null;
 let dbInstance: Database | null = null;
 let initPromise: Promise<Database> | null = null;
+
+function normalizeSqliteScopeId(businessId?: string | null): string {
+  const trimmed = businessId?.trim();
+  return trimmed ? trimmed : 'anonymous';
+}
+
+function getScopedIdbKey(scopeId = activeScopeId): string {
+  return `hellokhata:${scopeId}.sqlite`;
+}
+
+function getScopedFallbackStorageKey(scopeId = activeScopeId): string {
+  return `hk-sqlite-v1:${scopeId}`;
+}
 
 // IndexedDB persistence helpers
 function openIdb(): Promise<IDBDatabase> {
@@ -48,7 +60,7 @@ async function loadBinaryFromIdb(): Promise<Uint8Array | null> {
     return new Promise((resolve) => {
       const tx = idb.transaction(IDB_STORE, 'readonly');
       const store = tx.objectStore(IDB_STORE);
-      const req = store.get(IDB_KEY);
+      const req = store.get(getScopedIdbKey());
       req.onsuccess = () => {
         if (req.result instanceof Uint8Array) {
           resolve(req.result);
@@ -71,7 +83,7 @@ async function saveBinaryToIdb(bytes: Uint8Array): Promise<void> {
     return new Promise((resolve, reject) => {
       const tx = idb.transaction(IDB_STORE, 'readwrite');
       const store = tx.objectStore(IDB_STORE);
-      const req = store.put(bytes, IDB_KEY);
+      const req = store.put(bytes, getScopedIdbKey());
       req.onsuccess = () => resolve();
       req.onerror = () => reject(req.error);
     });
@@ -84,7 +96,7 @@ async function saveBinaryToIdb(bytes: Uint8Array): Promise<void> {
         for (let i = 0; i < len; i++) {
           binaryStr += String.fromCharCode(bytes[i]);
         }
-        localStorage.setItem(FALLBACK_STORAGE_KEY, btoa(binaryStr));
+        localStorage.setItem(getScopedFallbackStorageKey(), btoa(binaryStr));
       }
     } catch {}
   }
@@ -582,7 +594,18 @@ export function sqliteInsertSmsBuy(b: SmsBuyRecord) {
   ]);
 }
 
-export async function initSqliteDb(): Promise<Database> {
+export async function initSqliteDb(businessId?: string | null): Promise<Database> {
+  const targetScope = normalizeSqliteScopeId(businessId);
+  if (activeScopeId !== targetScope) {
+    if (dbInstance) {
+      try {
+        dbInstance.close();
+      } catch {}
+    }
+    dbInstance = null;
+    initPromise = null;
+    activeScopeId = targetScope;
+  }
   if (dbInstance) return dbInstance;
   if (initPromise) return initPromise;
 

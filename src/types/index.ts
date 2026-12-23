@@ -53,6 +53,7 @@ export interface FeatureFlags {
 // ============================================
 
 export type BusinessType =
+  | 'basic-shop'
   | 'retail'
   | 'wholesale'
   | 'restaurant'

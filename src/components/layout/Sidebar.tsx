@@ -74,10 +74,10 @@ export function Sidebar() {
               <div className="flex flex-col">
                 <Link href="/">
                   <Image
-                    className="w-full h-full"
+                    className="h-auto w-[140px] object-contain"
                     src="/logo.png"
                     width={150}
-                    height={150}
+                    height={43}
                     alt="logo"
                   />
                 </Link>

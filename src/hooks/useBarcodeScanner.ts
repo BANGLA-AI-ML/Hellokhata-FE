@@ -24,7 +24,9 @@ export function useBarcodeScanner(
       : optionsOrHandler?.onScan;
 
   const onScanRef = useRef(handler);
-  onScanRef.current = handler;
+  useEffect(() => {
+    onScanRef.current = handler;
+  }, [handler]);
 
   useEffect(() => {
     let barcode = "";

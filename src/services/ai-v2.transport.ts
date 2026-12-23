@@ -24,12 +24,15 @@ export type V2Result =
       retryAfterMs: number;
     };
 export class V2TransportError extends Error {
-  constructor(
-    readonly code: string,
-    readonly status: number,
-    readonly retryable: boolean,
-  ) {
+  readonly code: string;
+  readonly status: number;
+  readonly retryable: boolean;
+
+  constructor(code: string, status: number, retryable: boolean) {
     super(code);
+    this.code = code;
+    this.status = status;
+    this.retryable = retryable;
   }
 }
 const uuid =

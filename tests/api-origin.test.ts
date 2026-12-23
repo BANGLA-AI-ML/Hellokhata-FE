@@ -336,3 +336,35 @@ test("axios client uses configured staging origin for requests and 401 token ref
     else process.env.NEXT_PUBLIC_APP_ENV = prevEnv;
   }
 });
+
+test("next.config.ts configures same-origin /api/:path* rewrite proxy in development or when ERP_API_PROXY_TARGET is set, preventing /api/auth/* 404s", () => {
+  const nextCfgSource = fs.readFileSync(path.join(REPO_ROOT, "next.config.ts"), "utf8");
+  assert.match(nextCfgSource, /ERP_API_PROXY_TARGET/);
+  assert.match(nextCfgSource, /source:\s*"\/api\/:path\*"/);
+  assert.match(nextCfgSource, /destination:\s*`\$\{normalizedProxyTarget\}\/api\/:path\*`/);
+});
+
+test("sessionStore never persists access tokens in localStorage and sme sqlite scopes storage by businessId", () => {
+  const sessionStoreSrc = fs.readFileSync(
+    path.join(REPO_ROOT, "src/stores/sessionStore.ts"),
+    "utf8",
+  );
+  const partializeStart = sessionStoreSrc.indexOf("partialize:");
+  assert.ok(partializeStart > 0);
+  const partializeSlice = sessionStoreSrc.slice(partializeStart, partializeStart + 260);
+  assert.doesNotMatch(partializeSlice, /token:\s*state\.token/);
+
+  const sqliteSrc = fs.readFileSync(
+    path.join(REPO_ROOT, "src/components/sme/sqlite.ts"),
+    "utf8",
+  );
+  assert.match(sqliteSrc, /hellokhata:\$\{scopeId\}\.sqlite/);
+  assert.match(sqliteSrc, /hk-sqlite-v1:\$\{scopeId\}/);
+
+  const browserVoiceSrc = fs.readFileSync(
+    path.join(REPO_ROOT, "src/services/ai-v2.browser.ts"),
+    "utf8",
+  );
+  assert.match(browserVoiceSrc, /!session\.isAuthenticated && !session\.token/);
+  assert.match(browserVoiceSrc, /new URL\(data\.wsPath as string,\s*wsBase\)/);
+});

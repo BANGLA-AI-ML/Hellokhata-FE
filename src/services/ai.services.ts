@@ -1,4 +1,4 @@
-import client from '@/lib/axios';
+import { api } from '@/lib/api-client';
 import {
   AI_CONTRACT_VERSION,
   type AiLanguage,
@@ -34,7 +34,7 @@ export async function submitAiTextRequest(
     },
   };
 
-  const response = await client.post<AiProposalResponse>('/ai/requests', request);
+  const response = await api.post<AiProposalResponse>('/ai/requests', request);
 
   if (!response.data) {
     throw new Error('The ERP backend returned an empty AI proposal response.');
@@ -54,10 +54,11 @@ export async function transcribeAiAudioRequest(
   formData.append('file', new Blob([audio], { type: mimeType }), 'voice.' + extension);
   formData.append('language', language);
 
-  const response = await client.post<{ transcript: string; language: string }>(
+  const response = await api.postForm<{ transcript: string; language: string }>(
     '/ai/v2/speech-to-text',
     formData,
-    { headers: { 'x-app-mode': 'BASIC_SHOP' } },
+    undefined,
+    { 'x-app-mode': 'BASIC_SHOP' },
   );
   const transcript = response.data?.transcript?.trim();
   if (!transcript) {
@@ -67,32 +68,25 @@ export async function transcribeAiAudioRequest(
 }
 
 export async function createActionFromRequest(requestId: string) {
-  const response = await client.post<{ success: true; data: unknown }>(
-    `/ai/actions/from-request/${requestId}`,
-  );
-  return response.data;
+  return api.post<unknown>(`/ai/actions/from-request/${requestId}`);
 }
 
 export async function confirmAiAction(
   actionId: string,
   decisionNotes?: string,
 ) {
-  const response = await client.post<{ success: true; data: unknown }>(
-    `/ai/actions/${actionId}/confirm`,
-    { decisionNotes },
-  );
-  return response.data;
+  return api.post<unknown>(`/ai/actions/${actionId}/confirm`, {
+    decisionNotes,
+  });
 }
 
 export async function rejectAiAction(
   actionId: string,
   decisionNotes?: string,
 ) {
-  const response = await client.post<{ success: true; data: unknown }>(
-    `/ai/actions/${actionId}/reject`,
-    { decisionNotes },
-  );
-  return response.data;
+  return api.post<unknown>(`/ai/actions/${actionId}/reject`, {
+    decisionNotes,
+  });
 }
 
 export function formatAiProposalText(

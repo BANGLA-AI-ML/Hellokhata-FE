@@ -300,16 +300,32 @@ export const useSessionStore = create<SessionState>()(
     {
       name: 'hello-khata-session',
       storage: createJSONStorage(() => localStorage),
+      // Never persist sensitive access tokens in localStorage; rely on HttpOnly cookies
+      // across reloads while keeping any active token strictly in memory.
       partialize: (state) => ({
         user: state.user,
-        token: state.token,
         business: state.business,
         plan: state.plan,
         features: state.features,
         isAuthenticated: state.isAuthenticated,
       }),
       onRehydrateStorage: () => (state) => {
-        if (state) state.isLoading = false;
+        if (state) {
+          state.token = null;
+          state.isLoading = false;
+        }
+        try {
+          if (typeof localStorage !== 'undefined') {
+            const raw = localStorage.getItem('hello-khata-session');
+            if (raw && raw.includes('"token"')) {
+              const parsed = JSON.parse(raw) as { state?: Record<string, unknown> };
+              if (parsed?.state && 'token' in parsed.state) {
+                delete parsed.state.token;
+                localStorage.setItem('hello-khata-session', JSON.stringify(parsed));
+              }
+            }
+          }
+        } catch {}
       },
     }
   )

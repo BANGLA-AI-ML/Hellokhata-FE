@@ -30,10 +30,14 @@ jobs:
             git fetch origin main
             git reset --hard origin/main
 
-            # 4. Install dependencies and build
+            # 4. Install dependencies and build standalone output
             npm ci
             npm run build
+            rm -rf .next/standalone/public .next/standalone/.next/static
+            mkdir -p .next/standalone/.next
+            cp -r public .next/standalone/public
+            cp -r .next/static .next/standalone/.next/static
 
-            # 5. Restart app cleanly with PM2
-            pm2 restart hello-khata-frontend --update-env || pm2 start ./node_modules/.bin/next --name "hello-khata-frontend" -- start -p 8200
+            # 5. Restart standalone server cleanly with PM2
+            PORT=8200 HOSTNAME=0.0.0.0 pm2 restart hello-khata-frontend --update-env || PORT=8200 HOSTNAME=0.0.0.0 pm2 start .next/standalone/server.js --name "hello-khata-frontend"
             pm2 save
