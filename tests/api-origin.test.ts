@@ -205,7 +205,7 @@ test("web source clients contain no hardcoded legacy production origins, preserv
     path.join(REPO_ROOT, "src/services/ai.services.ts"),
     "utf8",
   );
-  assert.match(aiServiceSource, /api\.post<AiProposalResponse>\('\/ai\/requests'/);
+  assert.match(aiServiceSource, /client\.post<AiProposalResponse>\('\/ai\/requests'/);
 });
 
 test("registerUser preserves leading /api path under both same-origin fallback and absolute staging origin", async () => {

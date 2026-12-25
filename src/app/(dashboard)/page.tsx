@@ -320,7 +320,6 @@ export default function DashboardPage() {
 
   // api data
   const { data, isLoading: isLoadingDashboardStats } = useDashboardStats();
-  const totalExpense = data?.totalExpense || 0;
   const totalProfit = data?.totalProfit || 0;
   const totalRevenue = data?.totalRevenue || 0;
   const totalSales = data?.totalSales || 0;
@@ -336,10 +335,6 @@ export default function DashboardPage() {
   const { data: items = [], isLoading: isLoadingItems } = useGetItems();
   const { data: expenseData, isLoading: isLoadingExpenseBreakdown } =
     useGetExpenseBreakDown();
-
-  const expenseBreakdown: any[] = Array.isArray(expenseData?.categories)
-    ? expenseData.categories
-    : [];
 
   // const { revenue, sales } = dashboardStats;
   const salesCategories: any[] = whatDroveSales1?.categories?.data || [];
